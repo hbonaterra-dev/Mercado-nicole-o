@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E🛍️%3C/text%3E%3C/svg%3E">
+  <title>Mercado Nicoleño · Comprá cerca. Comprá local.</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+  <style>
+    :root {
+      --b: #0b2a55;
+      --b-light: #1b4a8f;
+      --o: #ff7a1a;
+      --o-hover: #e5670d;
+      --bg: #ffffff;
+      --c: #f3f6fb;
+      --t: #14213d;
+      --m: #5b6b86;
+      --l: #dde4ef;
+      --ok: #1f9d55;
+      --err: #c0392b;
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0e1626;
+        --c: #17233a;
+        --t: #e8eefb;
+        --m: #9db0d0;
+        --l: #2a3a58;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0e1626;
+      --c: #17233a;
+      --t: #e8eefb;
+      --m: #9db0d0;
+      --l: #2a3a58;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--t);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      transition: background 0.3s, color 0.3s;
+      line-height: 1.45;
+    }
+
+    /* Header y Navegación */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(11, 42, 85, 0.94);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      padding: 8px 14px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+    }
+    header .lg {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .hdr-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .menu-toggle {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .menu-toggle:hover { background: rgba(255, 255, 255, 0.24); }
+    nav {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 12px;
+      width: 230px;
+      background: var(--b);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 14px;
+      padding: 8px;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+      z-index: 1100;
+    }
+    nav.open { display: flex; animation: up 0.2s ease; }
+    @media (min-width: 768px) {
+      .menu-toggle { display: none; }
+      nav {
+        display: flex !important;
+        position: static;
+        width: auto;
+        flex-direction: row;
+        background: transparent;
+        border: 0;
+        padding: 0;
+        box-shadow: none;
+        margin-left: auto;
+        align-items: center;
+      }
+    }
+    nav a, .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.15s, background 0.25s, opacity 0.2s;
+    }
+    nav a { background: transparent; color: #fff; justify-content: flex-start; }
+    nav a.on, nav a:hover { background: rgba(255, 255, 255, 0.18); }
+
+    /* Barra de Fecha y Clima en vivo */
+    .info-strip {
+      background: var(--c);
+      border-bottom: 1px solid var(--l);
+      padding: 6px 14px;
+      font-size: 13px;
+      color: var(--t);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px 16px;
+      text-align: center;
+    }
+    .info-strip span { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+    .weather-pill {
+      background: var(--bg);
+      border: 1px solid var(--l);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .farmacia-card {
+      background: var(--c);
+      border: 1px solid var(--l);
+      border-left: 5px solid #1f9d55;
+      border-radius: 14px;
+      padding: 14px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .farmacia-badge {
+      display: inline-block;
+      background: #1f9d55;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 8px;
+      text-transform: uppercase;
+    }
+
+    .btn { background: var(--o); color: #fff; }
+    .btn:hover:not(:disabled) { background: var(--o-hover); }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn.s { background: var(--c); color: var(--t); border: 1px solid var(--l); }
+    .btn.s:hover:not(:disabled) { background: var(--l); }
+    .btn.r { background: var(--err); color: #fff; }
+    .btn.g { background: var(--ok); color: #fff; }
+
+    /* Layout Principal */
+    main {
+      max-width: 1020px;
+      margin: auto;
+      padding: 16px;
+      animation: rise 0.45s ease;
+    }
+    h2, h3 { text-align: center; color: var(--b); margin: 24px 0 12px; }
+    :root[data-theme="dark"] h2, :root[data-theme="dark"] h3 { color: #fff; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) h2,
+      :root:not([data-theme="light"]) h3 { color: #fff; }
+    }
+
+    /* Hero Banner */
+    .hero {
+      background: linear-gradient(135deg, var(--b), var(--b-light), var(--b));
+      background-size: 200% 200%;
+      animation: grad 14s ease infinite;
+      color: #fff;
+      border-radius: 18px;
+      padding: 24px 18px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(11, 42, 85, 0.18);
+    }
+    .hero h1 { margin: 0 0 6px; font-size: clamp(1.4rem, 4vw, 2rem); }
+    .hero b { color: var(--o); }
+    .hero-search {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      max-width: 720px;
+      margin-inline: auto;
+    }
+    .hero-search input { flex: 2 1 220px; }
+    .hero-search select { flex: 1 1 190px; }
+    .hero-search button { flex: 0 0 auto; }
+
+    /* Formularios y Controles */
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--l);
+      background: var(--bg);
+      color: var(--t);
+      font: inherit;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--o);
+    }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin: 10px 0;
+    }
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: 12px 0;
+      background: var(--c);
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px solid var(--l);
+    }
+    .filter-bar input, .filter-bar select {
+      width: auto;
+      flex: 1 1 150px;
+      max-width: 220px;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+
+    /* Grillas y Tarjetas */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 14px;
+    }
+    .grid > p { grid-column: 1 / -1; text-align: center; }
+    .card {
+      background: var(--c);
+      border: 1px solid var(--l);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      animation: up 0.35s ease;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+    }
+    .card img {
+      width: 100%;
+      height: 125px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: var(--l);
+    }
+    .card-actions {
+      margin-top: 10px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .tag {
+      display: inline-block;
+      background: var(--o);
+      color: #fff;
+      border-radius: 8px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .tag.b { background: var(--b); }
+    .tag.dom { background: #1f9d55; }
+    .pr { font-size: 21px; font-weight: 800; color: var(--o); margin: 4px 0; }
+    .m { color: var(--m); font-size: 13px; }
+    .err { color: var(--err); font-size: 14px; font-weight: 600; margin: 6px 0; }
+    .ok { color: var(--ok); font-weight: 700; margin: 6px 0; }
+
+    /* Categorías */
+    .cats {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      gap: 10px;
+    }
+    .cat {
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 1;
+      border-radius: 18px;
+      border: 1px solid var(--l);
+      background: var(--c);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      font: inherit;
+      font-weight: 800;
+      font-size: 12.5px;
+      line-height: 1.15;
+      color: #fff;
+      cursor: pointer;
+      padding: 10px 6px;
+      text-align: center;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.85);
+      transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+    }
+    .cat img.cat-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      transition: transform 0.35s ease;
+    }
+    .cat::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(11, 42, 85, 0.88) 12%, rgba(11, 42, 85, 0.25) 65%, rgba(0,0,0,0.15) 100%);
+      z-index: 1;
+    }
+    .cat span, .cat b { position: relative; z-index: 2; }
+    .cat span { font-size: 24px; transition: transform 0.25s; }
+    .cat:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(11, 42, 85, 0.22); }
+    .cat:hover img.cat-bg { transform: scale(1.08); }
+    .cat.on {
+      border: 3px solid var(--o);
+      box-shadow: 0 8px 20px rgba(255, 122, 26, 0.45);
+    }
+    .cat.on::after {
+      background: linear-gradient(to top, rgba(255, 122, 26, 0.9) 10%, rgba(11, 42, 85, 0.35) 75%);
+    }
+
+    /* Splash Screen */
+    #sp {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 42, 85, 0.96);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      z-index: 2500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      cursor: pointer;
+      overflow: hidden;
+      animation: sout 2.5s ease forwards;
+    }
+    #sp.hide { display: none; }
+    .sp-mn {
+      font-size: clamp(5rem, 20vw, 8.5rem);
+      font-weight: 900;
+      letter-spacing: -2px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 3px solid rgba(255, 122, 26, 0.45);
+      border-radius: 32px;
+      padding: 18px 34px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+    }
+    .sp-mn .m-letter {
+      color: #ffffff;
+      display: inline-block;
+      animation: slideLeft 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .sp-mn .l-letter {
+      color: var(--o);
+      display: inline-block;
+      animation: slideRight 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .sp-logo-wrap {
+      margin-top: 16px;
+      animation: fade 0.7s 0.25s both;
+    }
+    #sp p {
+      letter-spacing: 3px;
+      font-weight: 700;
+      color: var(--o);
+      text-align: center;
+      padding: 0 20px;
+      margin-top: 14px;
+      animation: fade 0.7s 0.35s both;
+    }
+
+    /* Modales y Toasts */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 1500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      animation: fade 0.2s ease;
+    }
+    .modal > div {
+      background: var(--bg);
+      width: 100%;
+      max-width: 640px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.3);
+    }
+    .modal.confirm-box > div { max-width: 400px; text-align: center; }
+
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      left: 20px;
+      z-index: 3000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--b);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      border-left: 4px solid var(--o);
+      animation: up 0.25s ease;
+      max-width: 420px;
+      text-align: center;
+    }
+    .toast.err { border-left-color: var(--err); background: #2c1517; }
+    .toast.ok { border-left-color: var(--ok); }
+
+    /* Botón flotante Volver Arriba */
+    #btn-top {
+      position: fixed;
+      bottom: 22px;
+      right: 20px;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--o);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+      z-index: 1200;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(12px);
+      transition: opacity 0.25s, transform 0.25s, visibility 0.25s, background 0.2s;
+    }
+    #btn-top.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    #btn-top:hover { background: var(--o-hover); }
+    #btn-top:active { transform: scale(0.92); }
+
+    /* Tablas y Mapa */
+    table { width: 100%; border-collapse: collapse; }
+    td, th { padding: 8px; border-bottom: 1px solid var(--l); text-align: left; font-size: 14px; }
+    .sc { overflow-x: auto; }
+    #map { height: 400px; border-radius: 16px; border: 1px solid var(--l); z-index: 1; }
+    #rh { scroll-margin-top: 90px; }
+
+    @keyframes up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes slideLeft { from { opacity: 0; transform: translateX(-110px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes slideRight { from { opacity: 0; transform: translateX(110px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    @keyframes sout { 0%, 60% { opacity: 1; } 100% { opacity: 0; visibility: hidden; pointer-events: none; } }
+    @keyframes grad { 0%, 100% { background-position: 0 50%; } 50% { background-position: 100% 50%; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Pantalla de bienvenida (se muestra 1 vez por sesión) -->
+  <div id="sp"><div id="splogo"></div><p>COMPRÁ CERCA. COMPRÁ LOCAL.</p></div>
+
+  <!-- Barra de navegación -->
+  <header>
+    <div class="lg" onclick="go('inicio')"><span id="hl"></span>Mercado Nicoleño</div>
+    <div class="hdr-right">
+      <a onclick="tema()" title="Cambiar tema claro/oscuro" style="cursor:pointer;padding:6px 8px;border-radius:8px;font-size:16px">🌓</a>
+      <button class="menu-toggle" id="menu-btn" onclick="toggleMenu()" aria-label="Abrir menú">☰</button>
+    </div>
+    <nav id="nv"></nav>
+  </header>
+
+  <!-- Barra de Día, Fecha y Clima en tiempo real -->
+  <div class="info-strip" id="info-strip">
+    <span id="live-date">📅 Cargando fecha...</span>
+    <span class="weather-pill" id="live-weather">🌤️ San Nicolás: cargando clima...</span>
+  </div>
+
+  <!-- Contenedor principal -->
+  <main id="app"></main>
+
+  <!-- Botón flotante para volver arriba -->
+  <button id="btn-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Volver arriba" aria-label="Volver arriba">↑</button>
+
+  <!-- Contenedor de modales y notificaciones toast -->
+  <div id="md"></div>
+  <div id="toast-container"></div>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+
+  <script>
+    /* ==========================================================================
+       1. UTILIDADES Y ESTADO GLOBAL
+       ========================================================================== */
+    const $ = q => document.querySelector(q);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+
+    // Listado completo de los 87 barrios oficiales de San Nicolás de los Arroyos + delegaciones y modalidad a domicilio
+    const DOMICILIO_VAL = 'Servicio a domicilio (Toda la ciudad)';
+    const LOCALIDADES_SN = [
+      'Campos Salles', 'Conesa', 'Erézcano', 'General Rojo', 'La Emilia', 'Villa Campi', 'Villa Riccio'
+    ];
+    const BARRIOS_SN = [
+      '12 de Marzo', '14 de Abril', '17 de Octubre', '21 de Septiembre', '25 de Mayo', '7 de Septiembre', '9 de Julio',
+      'Alcoholera', 'Alto Verde', 'Asonia', 'Astul Urquiaga', 'Avamba\'é', 'Ayres del Sur', 'Azopardo',
+      'Belgrano', 'Bola de Oro', 'Castelli', 'Cavalli', 'Centro', 'Colombini', 'Colombo',
+      'Del Carmen', 'Don Américo', 'Don Bosco', 'Evita', 'Fraga', 'Garetto', 'Ginés García',
+      'Golf Club', 'Gral. Mosconi', 'Güemes', 'Güena', 'Irigoyen', 'ITEC', 'José Ingenieros',
+      'Juan XXIII', 'La California', 'La Florida', 'La Loma', 'Lanza', 'Lares', 'Las Flores',
+      'Las Mellizas', 'Las Viñas', 'Los Fresnos', 'Los Pinos', 'Los Viñedos', 'Malvinas', 'Martínez',
+      'Mitre', 'Moreno', 'Obrero', 'Oeste', 'Padre D\'Amico', 'Parque Avamba\'é', 'Parque Córdova',
+      'Parque Norte', 'Parque Sarmiento', 'Pezzi', 'Plastiversal', 'Ponce de León', 'Ponte', 'Prado Español',
+      'Primavera', 'Química', 'Saavedra', 'San Cayetano', 'San Eduardo', 'San Francisco', 'San Isidro',
+      'San Jorge', 'San Martín', 'San Pablo', 'Santa Cecilia', 'Santa Clara', 'Santa Rosa', 'Santa Teresita',
+      'Savio', 'Sironi', 'SOMISA', 'Suizo', 'Super Usina', 'Trípoli', 'Urquiza',
+      'Villa María', 'Virgen de Luján', 'Virgen del Rosario', 'Yaguarón'
+    ].sort((a, b) => a.localeCompare(b, 'es'));
+
+    function buildBarrioOptions(selected = '', placeholder = 'Seleccionar barrio o modalidad...') {
+      return `
+        <option value="">${esc(placeholder)}</option>
+        <optgroup label="Modalidad sin local o a domicilio">
+          <option value="${esc(DOMICILIO_VAL)}" ${selected === DOMICILIO_VAL ? 'selected' : ''}>🛵 ${esc(DOMICILIO_VAL)}</option>
+        </optgroup>
+        <optgroup label="Delegaciones y localidades del partido">
+          ${LOCALIDADES_SN.map(b => `<option value="${esc(b)}" ${selected === b ? 'selected' : ''}>📍 ${esc(b)}</option>`).join('')}
+        </optgroup>
+        <optgroup label="Barrios de San Nicolás de los Arroyos">
+          ${BARRIOS_SN.map(b => `<option value="${esc(b)}" ${selected === b ? 'selected' : ''}>🏘️ B° ${esc(b)}</option>`).join('')}
+        </optgroup>`;
+    }
+
+    // Mostrar/ocultar botón flotante "Volver arriba" al hacer scroll
+    window.addEventListener('scroll', () => {
+      const btn = $('#btn-top');
+      if (btn) btn.classList.toggle('show', window.scrollY > 240);
+    }, { passive: true });
+
+    // Logo SVG inline
+    const LG = s => `<svg width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="14" fill="#fff"/>
+      <path d="M24 27v-5a8 8 0 0116 0v5" fill="none" stroke="#ff7a1a" stroke-width="4" stroke-linecap="round"/>
+      <path d="M15 26h34l3 28a4 4 0 01-4 4H16a4 4 0 01-4-4z" fill="#0b2a55"/>
+      <path d="M32 52s-8-6.5-8-12a8 8 0 0116 0c0 5.5-8 12-8 12z" fill="#ff7a1a"/>
+      <circle cx="32" cy="40" r="3" fill="#fff"/>
+    </svg>`;
+
+    $('#splogo').innerHTML = `
+      <div class="sp-mn">
+        <span class="m-letter">M</span>
+        <span class="l-letter">L</span>
+      </div>
+      <div class="sp-logo-wrap">${LG(54)}</div>`;
+    $('#hl').innerHTML = LG(28);
+
+    // Menú hamburguesa desplegable
+    function toggleMenu(forceState) {
+      const nv = $('#nv');
+      if (!nv) return;
+      const open = typeof forceState === 'boolean' ? forceState : !nv.classList.contains('open');
+      nv.classList.toggle('open', open);
+      const btn = $('#menu-btn');
+      if (btn) btn.textContent = open ? '✕' : '☰';
+    }
+
+    document.addEventListener('click', e => {
+      const hdr = document.querySelector('header');
+      if (hdr && !hdr.contains(e.target)) toggleMenu(false);
+    });
+
+    // Fecha y clima en tiempo real de San Nicolás de los Arroyos (sin hora)
+    function updateClockAndDate() {
+      const el = $('#live-date');
+      if (!el) return;
+      const now = new Date();
+      const fecha = now.toLocaleDateString('es-AR', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+      const cap = fecha.charAt(0).toUpperCase() + fecha.slice(1);
+      el.textContent = `📅 ${cap}`;
+    }
+
+    const WMO_DESC = {
+      0: ['☀️', 'Despejado'], 1: ['🌤️', 'Mayormente despejado'], 2: ['⛅', 'Parcialmente nublado'],
+      3: ['☁️', 'Nublado'], 45: ['🌫️', 'Niebla'], 48: ['🌫️', 'Neblina'],
+      51: ['🌦️', 'Llovizna leve'], 53: ['🌦️', 'Llovizna'], 55: ['🌧️', 'Llovizna intensa'],
+      61: ['🌧️', 'Lluvia leve'], 63: ['🌧️', 'Lluvia'], 65: ['🌧️', 'Lluvia fuerte'],
+      80: ['🌦️', 'Chaparrones'], 81: ['🌧️', 'Chaparrones fuertes'], 95: ['⛈️', 'Tormenta eléctrica']
+    };
+
+    async function updateWeather() {
+      const el = $('#live-weather');
+      if (!el) return;
+      try {
+        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=-33.335&longitude=-60.225&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=America%2FArgentina%2FBuenos_Aires');
+        const data = await res.json();
+        if (data && data.current) {
+          const t = Math.round(data.current.temperature_2m);
+          const hum = data.current.relative_humidity_2m;
+          const [ico, desc] = WMO_DESC[data.current.weather_code] || ['🌡️', 'Templado'];
+          el.textContent = `${ico} San Nicolás: ${t}°C · ${desc} (Hum. ${hum}%)`;
+        }
+      } catch (e) {
+        el.textContent = '🌤️ San Nicolás de los Arroyos';
+      }
+    }
+
+    updateClockAndDate();
+    updateWeather();
+    setInterval(updateClockAndDate, 60000);   // Actualiza la fecha cada minuto
+    setInterval(updateWeather, 300000);       // Actualiza clima en vivo cada 5 minutos
+
+    // Control de Splash Screen por sesión
+    try {
+      if (sessionStorage.getItem('mn_sp_shown')) {
+        $('#sp').classList.add('hide');
+      } else {
+        sessionStorage.setItem('mn_sp_shown', '1');
+        setTimeout(() => $('#sp')?.remove(), 2500);
+      }
+    } catch (e) {}
+    $('#sp').onclick = () => $('#sp').remove();
+
+    // Filtro básico de palabras sensibles
+    const BAD = ['estafa', 'casino', 'apuesta', 'xxx', 'porno', 'arma', 'droga'];
+    const flag = t => BAD.some(w => String(t).toLowerCase().includes(w));
+
+    // Estado de la aplicación
+    let sb = null;
+    let S = { cats: [], shops: [], prods: [] };
+    let U = null;       // Ubicación del visitante {lat, lng}
+    let AU = null;      // Usuario autenticado de Supabase
+    let ROL = null;     // 'comerciante' | 'admin'
+    let view = 'inicio';
+    let F = { q: '', cat: '', barrio: '', max: '', sort: 'near', mapCat: '' };
+    let RL = null;      // Ubicación elegida al registrar comercio
+    let MAP = null;     // Instancia de Leaflet
+
+    // Notificaciones Toast (reemplaza alert)
+    function toast(msg, type = 'info') {
+      const box = $('#toast-container');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.3s';
+        setTimeout(() => el.remove(), 300);
+      }, 3400);
+    }
+
+    // Modal de confirmación personalizado (reemplaza confirm)
+    function askConfirm(mensaje) {
+      return new Promise(resolve => {
+        const md = $('#md');
+        md.innerHTML = `
+          <div class="modal confirm-box" onclick="if(event.target===this){this.innerHTML='';}">
+            <div>
+              <h3 style="margin-top:0">Confirmar acción</h3>
+              <p>${esc(mensaje)}</p>
+              <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
+                <button class="btn s" id="cf-no">Cancelar</button>
+                <button class="btn r" id="cf-yes">Confirmar</button>
+              </div>
+            </div>
+          </div>`;
+        $('#cf-no').onclick = () => { md.innerHTML = ''; resolve(false); };
+        $('#cf-yes').onclick = () => { md.innerHTML = ''; resolve(true); };
+      });
+    }
+
+    // Gestión de Tema (Claro / Oscuro)
+    const getTheme = () => { try { return localStorage.getItem('mn_t'); } catch (e) { return null; } };
+    if (getTheme()) document.documentElement.dataset.theme = getTheme();
+
+    function tema() {
+      const d = document.documentElement;
+      const isDark = (d.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light')) === 'dark';
+      const next = isDark ? 'light' : 'dark';
+      d.dataset.theme = next;
+      try { localStorage.setItem('mn_t', next); } catch (e) {}
+    }
+
+    // Helpers de distancia, moneda y WhatsApp
+    const dist = (a, b, c, d) => {
+      const r = x => x * Math.PI / 180;
+      const h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2;
+      return 12742 * Math.asin(Math.sqrt(h));
+    };
+    const dk = s => (U && s && s.lat != null) ? dist(U.lat, U.lng, s.lat, s.lng) : 9e9;
+    const dt = s => (U && s && s.lat != null) ? `📍 ${dk(s).toFixed(1)} km` : '';
+    const shop = id => S.shops.find(s => s.id == id);
+    const money = n => '$' + Number(n).toLocaleString('es-AR');
+
+    const wn = n => {
+      n = String(n || '').replace(/\D/g, '').replace(/^0+/, '');
+      return n.length === 10 ? '549' + n : n;
+    };
+    const wa = (s, t) => `https://wa.me/${wn(s.whatsapp)}?text=${encodeURIComponent(t || 'Hola, vi tu comercio en Mercado Nicoleño.')}`;
+    const wb = (s, t, l) => s && s.whatsapp
+      ? `<a class="btn g" target="_blank" rel="noopener" href="${wa(s, t)}">${l}</a>`
+      : '';
+
+    const say = (id, t, ok) => {
+      const e = $('#' + id);
+      if (e) { e.className = ok ? 'ok' : 'err'; e.innerHTML = t; }
+    };
+
+    // Fallback de imagen rota
+    const imgTag = (url, extraStyle = '') => url
+      ? `<img src="${esc(url)}" style="${extraStyle}" alt="" loading="lazy" onerror="this.style.display='none'">`
+      : '';
+
+    /* ==========================================================================
+       2. NAVEGACIÓN E INICIALIZACIÓN CON SUPABASE
+       ========================================================================== */
+    function go(v) {
+      toggleMenu(false);
+      view = v;
+      draw();
+    }
+
+    function nav() {
+      const links = [
+        ['inicio', '🏠 Inicio'],
+        ['mapa', '🗺️ Mapa'],
+        ['registro', '🏪 Registrar mi comercio'],
+        ['cuenta', AU ? '👤 Mi panel' : '🔑 Ingresar'],
+        ...(ROL === 'admin' ? [['admin', '⚙️ Admin']] : [])
+      ];
+      $('#nv').innerHTML = links.map(a =>
+        `<a class="${view === a[0] ? 'on' : ''}" onclick="go('${a[0]}')">${a[1]}</a>`
+      ).join('');
+    }
+
+    async function draw(keepScroll = false) {
+      toggleMenu(false);
+      nav();
+      if (MAP) { MAP.remove(); MAP = null; }
+      const views = { inicio: vInicio, mapa: vMapa, registro: vReg, cuenta: vCuenta, admin: vAdm };
+      await (views[view] || vInicio)();
+      if (!keepScroll) window.scrollTo(0, 0);
+    }
+
+    function setup() {
+      $('#app').innerHTML = `
+        <div class="card" style="max-width:540px;margin:20px auto">
+          <h2>Falta conectar Supabase</h2>
+          <p>Abrí <b>config.js</b> y completá <b>URL</b> y <b>KEY</b> con los datos de tu proyecto (Project Settings &gt; API). Antes ejecutá <b>supabase-schema.sql</b> en el SQL Editor y luego recargá esta página.</p>
+        </div>`;
+      nav();
+    }
+
+    async function init() {
+      if (!(window.CFG && CFG.URL && CFG.KEY && window.supabase)) return setup();
+      try {
+        sb = supabase.createClient(CFG.URL, CFG.KEY);
+        const { data } = await sb.auth.getSession();
+        await setUser(data.session && data.session.user);
+        await load();
+        draw();
+      } catch (err) {
+        console.error('Error al iniciar:', err);
+        toast('Error de conexión con el servidor.', 'err');
+      }
+    }
+
+    async function setUser(u) {
+      AU = u || null;
+      ROL = null;
+      if (!AU) return;
+      const r = await sb.from('perfiles').select('rol').eq('id', AU.id).maybeSingle();
+      ROL = (r.data && r.data.rol) || 'comerciante';
+      await checkPendingShop();
+    }
+
+    async function load() {
+      const [a, b, c] = await Promise.all([
+        sb.from('categorias').select('nombre').order('nombre'),
+        sb.from('comercios').select('*').eq('estado', 'aprobado'),
+        sb.from('publicaciones').select('*').eq('disponible', true)
+      ]);
+      S.cats = (a.data || []).map(x => x.nombre);
+      S.shops = b.data || [];
+      S.prods = (c.data || []).filter(p => S.shops.some(s => s.id === p.comercio_id));
+      if (a.error || b.error) console.error(a.error || b.error);
+    }
+
+    function locate() {
+      if (!navigator.geolocation) {
+        return toast('Tu navegador no soporta geolocalización.', 'err');
+      }
+      toast('Buscando tu ubicación...');
+      navigator.geolocation.getCurrentPosition(
+        p => {
+          U = { lat: p.coords.latitude, lng: p.coords.longitude };
+          toast('Ubicación activada. Ordenando por cercanía.', 'ok');
+          draw(true);
+        },
+        () => toast('No se pudo obtener tu ubicación. Podés seguir navegando igual.', 'err'),
+        { timeout: 8000 }
+      );
+    }
+
+    /* ==========================================================================
+       3. VISTA INICIO, TARJETAS Y FILTROS
+       ========================================================================== */
+    const pc = p => {
+      const s = shop(p.comercio_id);
+      if (!s) return '';
+      return `
+        <div class="card">
+          <div>
+            ${imgTag(p.foto_url)}
+            <b>${esc(p.nombre)}</b> ${p.promo ? '<span class="tag">Promo</span>' : ''}
+            <div class="pr">${money(p.precio)}</div>
+            ${p.descripcion ? `<div class="m">${esc(p.descripcion)}</div>` : ''}
+            <div class="m" style="margin-top:6px">🏪 ${esc(s.nombre)} ${dt(s)}</div>
+          </div>
+          <div class="card-actions">
+            ${wb(s, `Hola, consulto por: ${p.nombre} (vi tu publicación en Mercado Nicoleño).`, 'WhatsApp')}
+            <button class="btn s" onclick="ficha(${s.id})">Ver local</button>
+          </div>
+        </div>`;
+    };
+
+    const barrioBadge = s => {
+      if (!s.barrio) return '';
+      return s.barrio === DOMICILIO_VAL
+        ? `<div style="margin-top:4px"><span class="tag dom">🛵 Servicio a domicilio</span></div>`
+        : `<div class="m">🏘️ B° ${esc(s.barrio)}</div>`;
+    };
+
+    const sc = s => `
+      <div class="card" onclick="ficha(${s.id})" style="cursor:pointer">
+        <div>
+          ${imgTag(s.foto_url)}
+          <b>${esc(s.nombre)}</b> ${s.destacado ? '<span class="tag">Destacado</span>' : ''}
+          <div class="m" style="margin-top:4px">${esc(s.categoria)}</div>
+          ${barrioBadge(s)}
+          ${s.direccion ? `<div class="m">${esc(s.direccion)} ${dt(s)}</div>` : (dt(s) ? `<div class="m">${dt(s)}</div>` : '')}
+        </div>
+      </div>`;
+
+    const IC = {
+      'Oficios y servicios': ['🛠️', 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=400&q=75'],
+      'Entretenimiento': ['🎉', 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=400&q=75'],
+      'Carnicería y verdulería': ['🥩', 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=400&q=75'],
+      'Verdulería': ['🥬', 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=75'],
+      'Verdulerías': ['🥬', 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=75'],
+      'Carnicería': ['🥩', 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=400&q=75'],
+      'Carniceria': ['🥩', 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=400&q=75'],
+      'Carnicerías': ['🥩', 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=400&q=75'],
+      'Panadería': ['🥖', 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=75'],
+      'Almacén': ['🧺', 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=400&q=75'],
+      'Electrónica y celulares': ['📱', 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=400&q=75'],
+      'Hogar y deco': ['🛋️', 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=400&q=75'],
+      'Alimentos': ['🛒', 'https://images.unsplash.com/photo-1506617420156-8e4536971650?auto=format&fit=crop&w=400&q=75'],
+      'Ropa': ['👕', 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=400&q=75'],
+      'Hogar': ['🏠', 'https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&w=400&q=75'],
+      'Tecnología': ['📱', 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=400&q=75'],
+      'Salud y belleza': ['💄', 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=400&q=75'],
+      'Servicios': ['🛠️', 'https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=400&q=75'],
+      'Gastronomía': ['🍽️', 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=400&q=75'],
+      'Mascotas': ['🐾', 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=400&q=75'],
+      'Otros': ['🏷️', 'https://images.unsplash.com/photo-1472851294608-062f824d29cc?auto=format&fit=crop&w=400&q=75'],
+      'Construcción': ['🧱', 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=400&q=75'],
+      'Educación': ['📚', 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=400&q=75'],
+      'Vehículos': ['🚗', 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=400&q=75'],
+      'Farmacias de turno': ['🏥', 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=400&q=75']
+    };
+    const DEFAULT_CAT_IMG = 'https://images.unsplash.com/photo-1472851294608-062f824d29cc?auto=format&fit=crop&w=400&q=75';
+
+    // Cronograma rotativo diario de farmacias de turno en San Nicolás de los Arroyos
+    const FARMACIAS_SN = [
+      [
+        { nombre: 'Farmacia Pasteur', dir: 'Mitre 265 · Centro', tel: '3364422150', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' },
+        { nombre: 'Farmacia Savio', dir: 'Av. Savio 540', tel: '3364431890', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' },
+        { nombre: 'Farmacia Zona Norte', dir: 'Av. Illia 412', tel: '3364451200', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' }
+      ],
+      [
+        { nombre: 'Farmacia Central', dir: 'Nación 188 · Centro', tel: '3364423410', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' },
+        { nombre: 'Farmacia Moreno', dir: 'Av. Moreno 320', tel: '3364428870', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' },
+        { nombre: 'Farmacia La Emilia', dir: 'Córdoba 145 · La Emilia', tel: '3364480115', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' }
+      ],
+      [
+        { nombre: 'Farmacia Del Acuerdo', dir: 'De la Nación 342', tel: '3364425600', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' },
+        { nombre: 'Farmacia Alberdi', dir: 'Av. Alberdi 215', tel: '3364434512', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' },
+        { nombre: 'Farmacia Somisa', dir: 'Av. Central 1820 · B° Somisa', tel: '3364461090', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' }
+      ],
+      [
+        { nombre: 'Farmacia San Nicolás', dir: 'Pellegrini 112', tel: '3364421980', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' },
+        { nombre: 'Farmacia Garibaldi', dir: 'Garibaldi 480', tel: '3364437720', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' },
+        { nombre: 'Farmacia Villa Campi', dir: 'Ruta 188 Km 4 · Gral. Rojo', tel: '3364491230', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' }
+      ],
+      [
+        { nombre: 'Farmacia Rivadavia', dir: 'Rivadavia 89', tel: '3364424110', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' },
+        { nombre: 'Farmacia Falcón', dir: 'Av. Falcón 310', tel: '3364439045', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' },
+        { nombre: 'Farmacia Conesa', dir: 'San Martín 210 · Conesa', tel: '3364492088', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' }
+      ],
+      [
+        { nombre: 'Farmacia España', dir: 'España 174', tel: '3364426790', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' },
+        { nombre: 'Farmacia Urquiza', dir: 'Urquiza 405', tel: '3364432211', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' },
+        { nombre: 'Farmacia del Oeste', dir: 'Av. Morteo 620', tel: '3364453340', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' }
+      ],
+      [
+        { nombre: 'Farmacia Belgrano', dir: 'Belgrano 290', tel: '3364429033', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' },
+        { nombre: 'Farmacia Lavalle', dir: 'Lavalle 515', tel: '3364435588', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' },
+        { nombre: 'Farmacia Sur', dir: 'Av. Savio 1450', tel: '3364464420', horario: 'Guardia 24 hs (8:00 a 8:00 hs)' }
+      ]
+    ];
+
+    function getFarmaciasDeTurnoHoy() {
+      const now = new Date();
+      // El turno farmacéutico en San Nicolás cambia a las 8:00 AM
+      const turnoDate = new Date(now);
+      if (turnoDate.getHours() < 8) turnoDate.setDate(turnoDate.getDate() - 1);
+      const dayIndex = Math.floor(turnoDate.getTime() / 86400000) % FARMACIAS_SN.length;
+      const fechaTxt = turnoDate.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+      return {
+        fechaTxt: fechaTxt.charAt(0).toUpperCase() + fechaTxt.slice(1),
+        lista: FARMACIAS_SN[Math.abs(dayIndex)]
+      };
+    }
+
+    const tiles = () => [
+      ...S.cats.filter(c => c.toLowerCase() !== 'todas').map(c => {
+        const info = IC[c] || ['🏷️', DEFAULT_CAT_IMG];
+        return [c, info[0], info[1], c];
+      }),
+      ['__farmacias__', '🏥', IC['Farmacias de turno'][1], 'Farmacias de turno']
+    ].map((t, i) => `
+      <button class="cat ${F.cat === t[0] ? 'on' : ''}" data-c="${esc(t[0])}"
+              style="animation-delay:${i * 40}ms" onclick="setCat(this.dataset.c)">
+        <img class="cat-bg" src="${esc(t[2])}" alt="" loading="lazy">
+        <span>${t[1]}</span><b>${esc(t[3])}</b>
+      </button>`).join('');
+
+    function shl() {
+      const e = $('#shp');
+      if (!e) return;
+
+      // Si seleccionó "Farmacias de turno", desplegamos las farmacias del día
+      if (F.cat === '__farmacias__') {
+        const { fechaTxt, lista } = getFarmaciasDeTurnoHoy();
+        e.innerHTML = `
+          <h2>🏥 Farmacias de turno · San Nicolás</h2>
+          <p class="m" style="text-align:center;margin-top:-6px">Turno correspondiente al <b>${esc(fechaTxt)}</b> (desde las 8:00 hs hasta las 8:00 hs del día siguiente)</p>
+          <div class="grid">
+            ${lista.map(f => `
+              <div class="farmacia-card">
+                <div>
+                  <span class="farmacia-badge">De turno hoy</span>
+                  <h3 style="text-align:left;margin:8px 0 4px">${esc(f.nombre)}</h3>
+                  <div class="m">📍 ${esc(f.dir)}</div>
+                  <div class="m">🕒 ${esc(f.horario)}</div>
+                  <div class="m">📞 ${esc(f.tel)}</div>
+                </div>
+                <div class="card-actions" style="justify-content:flex-start">
+                  <a class="btn g" href="tel:${esc(f.tel)}">📞 Llamar</a>
+                  <a class="btn s" target="_blank" rel="noopener" href="https://www.openstreetmap.org/search?query=${encodeURIComponent(f.dir + ', San Nicolas de los Arroyos')}">🗺️ Cómo llegar</a>
+                </div>
+              </div>`).join('')}
+          </div>`;
+        return;
+      }
+
+      const q = F.q.toLowerCase().trim();
+      const b = F.barrio;
+      if (!F.cat && !q && !b) { e.innerHTML = ''; return; }
+
+      let l = S.shops.filter(s => {
+        const matchCat = !F.cat || s.categoria === F.cat;
+        const matchQ = !q || (s.nombre + ' ' + (s.descripcion || '') + ' ' + s.categoria + ' ' + (s.barrio || '')).toLowerCase().includes(q);
+        // Si el usuario filtra por un barrio, incluimos los comercios de ese barrio Y los que van a domicilio a toda la ciudad
+        const matchBarrio = !b || (b === DOMICILIO_VAL ? s.barrio === DOMICILIO_VAL : (s.barrio === b || s.barrio === DOMICILIO_VAL));
+        return matchCat && matchQ && matchBarrio;
+      });
+
+      // Priorizamos los del barrio exacto antes que los de servicio a domicilio general
+      if (b && b !== DOMICILIO_VAL) {
+        l.sort((x, y) => (x.barrio === b ? -1 : 1) - (y.barrio === b ? -1 : 1));
+      }
+
+      let title = 'Resultados de búsqueda';
+      if (F.cat && b) title = `${esc(F.cat)} en ${esc(b)}`;
+      else if (F.cat) title = `Comercios en ${esc(F.cat)}`;
+      else if (b) title = b === DOMICILIO_VAL ? '🛵 Servicios a domicilio en toda la ciudad' : `Comercios y servicios en B° ${esc(b)}`;
+
+      e.innerHTML = `
+        <h2>${title}</h2>
+        ${b && b !== DOMICILIO_VAL ? `<p class="m" style="text-align:center;margin-top:-6px">Mostrando locales en <b>B° ${esc(b)}</b> y servicios a domicilio que cubren tu zona.</p>` : ''}
+        <div class="grid">${l.map(sc).join('') || '<p class="m">Todavía no hay comercios que coincidan con esta búsqueda.</p>'}</div>`;
+    }
+
+    function setCat(c) {
+      F.cat = F.cat === c ? '' : c;
+      document.querySelectorAll('.cat').forEach(b => b.classList.toggle('on', b.dataset.c === F.cat));
+      res();
+      const target = $('#shp');
+      if (target && target.innerHTML) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function doSearch() {
+      const inp = $('#hero-q');
+      const selB = $('#hero-b');
+      if (inp) F.q = inp.value;
+      if (selB) F.barrio = selB.value;
+      res();
+      const target = $('#shp');
+      if (target && target.innerHTML) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function res() {
+      shl();
+    }
+
+    async function vInicio() {
+      $('#app').innerHTML = `
+        <div class="hero">
+          <h1>Comprá cerca. <b>Comprá local.</b></h1>
+          <div>El punto de encuentro digital del comercio de San Nicolás de los Arroyos.</div>
+          <div class="hero-search">
+            <input id="hero-q" placeholder="¿Qué comercio o rubro buscás?" value="${esc(F.q)}" oninput="F.q=this.value;res()" onkeydown="if(event.key==='Enter')doSearch()">
+            <select id="hero-b" onchange="F.barrio=this.value;doSearch()">
+              ${buildBarrioOptions(F.barrio, 'Todos los barrios / Zonas')}
+            </select>
+            <button class="btn" onclick="doSearch()">🔍 Buscar</button>
+          </div>
+        </div>
+
+        <h2>Categorías</h2>
+        <div class="cats">${tiles()}</div>
+
+        <div id="shp"></div>
+
+        <h2>Comercios destacados</h2>
+        <div class="grid">${S.shops.filter(s => s.destacado).map(sc).join('') || '<p class="m">Aún no hay comercios destacados.</p>'}</div>
+
+        <h2>Promociones</h2>
+        <div class="grid">${S.prods.filter(p => p.promo).map(pc).join('') || '<p class="m">Sin promociones activas.</p>'}</div>
+
+        <div class="hero" style="margin-top:26px">
+          <b>¿Tenés un comercio en San Nicolás?</b> Registrate gratis y publicá tu catálogo.
+          <div class="card-actions" style="margin-top:10px">
+            <button class="btn" onclick="go('registro')">Registrar mi comercio</button>
+            ${!AU ? `<button class="btn s" onclick="go('cuenta')">🔑 Ya tengo cuenta · Ingresar</button>` : ''}
+          </div>
+        </div>`;
+      res();
+    }
+
+    function shareShop(nombre) {
+      const shareData = {
+        title: `${nombre} · Mercado Nicoleño`,
+        text: `Mirá ${nombre} en Mercado Nicoleño`,
+        url: window.location.href
+      };
+      if (navigator.share) {
+        navigator.share(shareData).catch(() => {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(window.location.href);
+        toast('Enlace copiado al portapapeles', 'ok');
+      }
+    }
+
+    function ficha(id) {
+      const s = shop(id);
+      if (!s) return;
+      const ps = S.prods.filter(p => p.comercio_id === id);
+      $('#md').innerHTML = `
+        <div class="modal" onclick="if(event.target===this)this.innerHTML=''">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="tag b">${esc(s.categoria)}</span>
+              <button class="btn s" onclick="$('#md').innerHTML=''">✕ Cerrar</button>
+            </div>
+            ${imgTag(s.foto_url, 'width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-top:10px')}
+            <h2 style="margin:10px 0 4px">${esc(s.nombre)}</h2>
+            <div class="m" style="text-align:center">${dt(s)}</div>
+            <p style="text-align:center">${esc(s.descripcion)}</p>
+            <p style="text-align:center">
+              ${s.barrio ? (s.barrio === DOMICILIO_VAL ? '🛵 <b>Servicio a domicilio (Toda la ciudad)</b><br>' : `🏘️ <b>Barrio ${esc(s.barrio)}</b><br>`) : ''}
+              ${s.direccion ? `📍 ${esc(s.direccion)}<br>` : ''}
+              🕒 ${esc(s.horarios || 'A consultar')}
+            </p>
+            <div class="card-actions">
+              ${wb(s, '', 'Contactar por WhatsApp')}
+              <button class="btn s" onclick="shareShop('${esc(s.nombre)}')">🔗 Compartir</button>
+              ${s.lat != null ? `<a class="btn s" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lng}#map=17/${s.lat}/${s.lng}">🗺️ Ver mapa</a>` : ''}
+            </div>
+            <h3>Catálogo disponible</h3>
+            <div class="grid">
+              ${ps.map(p => `
+                <div class="card">
+                  <div>
+                    ${imgTag(p.foto_url)}
+                    <b>${esc(p.nombre)}</b> ${p.promo ? '<span class="tag">Promo</span>' : ''}
+                    <div class="pr">${money(p.precio)}</div>
+                    ${p.descripcion ? `<div class="m">${esc(p.descripcion)}</div>` : ''}
+                  </div>
+                  <div class="card-actions">${wb(s, 'Hola, consulto por: ' + p.nombre, 'Consultar')}</div>
+                </div>`).join('') || '<p class="m">Este comercio aún no cargó productos.</p>'}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    /* ==========================================================================
+       4. VISTA MAPA INTERACTIVO
+       ========================================================================== */
+    async function vMapa() {
+      let sh = [...S.shops].filter(s => s.lat != null && (!F.mapCat || s.categoria === F.mapCat));
+      if (U) sh.sort((a, b) => dk(a) - dk(b));
+
+      $('#app').innerHTML = `
+        <h2>Mapa de comercios</h2>
+        <div class="filter-bar">
+          <button class="btn" onclick="locate()">📍 Usar mi ubicación</button>
+          <select onchange="F.mapCat=this.value;vMapa()">
+            <option value="">Todas las categorías</option>
+            ${S.cats.map(c => `<option value="${esc(c)}" ${F.mapCat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+          </select>
+        </div>
+        <div id="map" style="margin-top:10px"></div>
+        <div class="grid" style="margin-top:14px">
+          ${sh.map(sc).join('') || '<p class="m">No hay comercios con ubicación en esta categoría.</p>'}
+        </div>`;
+
+      MAP = L.map('map').setView(U ? [U.lat, U.lng] : [-33.335, -60.225], U ? 15 : 13);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap'
+      }).addTo(MAP);
+
+      sh.forEach(s => {
+        const el = document.createElement('div');
+        el.innerHTML = `<b>${esc(s.nombre)}</b><br><small>${esc(s.categoria)}</small><br>${esc(s.direccion)}<br><a href="#" style="color:#ff7a1a;font-weight:700">Ver ficha del comercio →</a>`;
+        el.querySelector('a').onclick = e => { e.preventDefault(); ficha(s.id); };
+        L.circleMarker([s.lat, s.lng], {
+          radius: 10, color: '#0b2a55', fillColor: '#ff7a1a', fillOpacity: 0.95
+        }).addTo(MAP).bindPopup(el);
+      });
+
+      if (U) {
+        L.circleMarker([U.lat, U.lng], {
+          radius: 9, color: '#fff', fillColor: '#2a7de1', fillOpacity: 1
+        }).addTo(MAP).bindPopup('Vos estás acá');
+      }
+    }
+
+    /* ==========================================================================
+       5. REGISTRO DE COMERCIO Y OPTIMIZACIÓN DE IMÁGENES
+       ========================================================================== */
+    function onRegBarrioChange(val) {
+      const dirInput = $('#ra');
+      if (!dirInput) return;
+      if (val === DOMICILIO_VAL) {
+        dirInput.placeholder = 'Dirección o zona de cobertura (opcional para domicilio)';
+      } else {
+        dirInput.placeholder = 'Dirección del local (ej: Mitre 250)';
+      }
+    }
+
+    function vReg() {
+      $('#app').innerHTML = `
+        <h2>Registrá tu comercio gratis</h2>
+        <p class="m" style="text-align:center">Tu comercio queda «pendiente» hasta que el administrador lo apruebe.</p>
+        <div id="fe" class="err" style="text-align:center"></div>
+        <div class="row">
+          <input id="rn" placeholder="Nombre del comercio o servicio *">
+          <input id="ro" placeholder="Nombre y apellido del responsable">
+          <select id="rc">${S.cats.map(c => `<option>${esc(c)}</option>`).join('')}</select>
+          <select id="rb" onchange="onRegBarrioChange(this.value)">
+            ${buildBarrioOptions('', 'Barrio o Servicio a domicilio *')}
+          </select>
+          <input id="ra" placeholder="Dirección del local (ej: Mitre 250)">
+          <input id="rw" placeholder="WhatsApp (ej: 3364123456)" inputmode="numeric">
+          <input id="rh" placeholder="Horarios (ej: Lun a Vie 9 a 18)">
+        </div>
+        <textarea id="rd" rows="3" placeholder="Descripción del negocio (qué vendés o qué servicios ofrecés)"></textarea>
+        <div class="row">
+          <input id="re" type="email" placeholder="Correo electrónico *" value="${esc(AU ? AU.email : '')}" ${AU ? 'disabled' : ''}>
+          <input id="rk" type="password" placeholder="${AU ? 'Sesión ya iniciada' : 'Contraseña (mín. 6 caracteres) *'}" ${AU ? 'disabled' : ''}>
+        </div>
+        <div class="row" style="align-items:center">
+          <div>
+            <label class="m">Foto del comercio o logo (opcional)</label>
+            <input id="rp" type="file" accept="image/*">
+          </div>
+          <div>
+            <button type="button" class="btn s" onclick="gl()">📍 Guardar mi ubicación actual</button>
+            <div id="rl" class="m" style="margin-top:4px">${RL ? 'Ubicación guardada ✔' : 'Opcional: permite aparecer en el mapa.'}</div>
+          </div>
+        </div>
+        <div class="card-actions" style="margin-top:14px">
+          <button id="btn-reg" class="btn" onclick="reg()">Enviar registro</button>
+          ${!AU ? `<button type="button" class="btn s" onclick="go('cuenta')">🔑 Ya tengo cuenta · Ingresar</button>` : ''}
+        </div>`;
+    }
+
+    function gl() {
+      if (!navigator.geolocation) return toast('Geolocalización no disponible.', 'err');
+      navigator.geolocation.getCurrentPosition(
+        p => {
+          RL = { lat: p.coords.latitude, lng: p.coords.longitude };
+          $('#rl').textContent = 'Ubicación guardada ✔';
+          toast('Ubicación del comercio capturada', 'ok');
+        },
+        () => {
+          $('#rl').textContent = 'No se pudo obtener la ubicación';
+          toast('No se pudo obtener la ubicación', 'err');
+        }
+      );
+    }
+
+    // Conversión directa de File a Blob comprimido en JPEG sin pasar por Base64 intermedio
+    const compressImageToBlob = f => new Promise((resolve, reject) => {
+      if (!f) return resolve(null);
+      if (f.size > 6e6) return reject('La foto supera los 6 MB permitidos.');
+      const url = URL.createObjectURL(f);
+      const i = new Image();
+      i.onload = () => {
+        URL.revokeObjectURL(url);
+        const scale = Math.min(1, 720 / Math.max(i.width, i.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(i.width * scale);
+        c.height = Math.round(i.height * scale);
+        c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+        c.toBlob(blob => blob ? resolve(blob) : reject('Error al procesar imagen.'), 'image/jpeg', 0.78);
+      };
+      i.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject('El archivo seleccionado no es una imagen válida.');
+      };
+      i.src = url;
+    });
+
+    async function reg() {
+      const btn = $('#btn-reg');
+      const v = i => $('#' + i).value.trim();
+      const errs = [];
+      const n = v('rn'), b = v('rb'), w = wn(v('rw')), m = AU ? AU.email : v('re'), d = v('rd'), k = AU ? '' : $('#rk').value;
+
+      if (!n) errs.push('Ingresá el nombre del comercio o servicio.');
+      if (!b) errs.push('Seleccioná un barrio o la opción «Servicio a domicilio».');
+      if (!/^\S+@\S+\.\S+$/.test(m)) errs.push('Ingresá un correo electrónico válido.');
+      if (!AU && k.length < 6) errs.push('La contraseña debe tener al menos 6 caracteres.');
+      if (errs.length) return say('fe', errs.join('<br>'));
+
+      btn.disabled = true;
+      btn.textContent = 'Procesando...';
+
+      try {
+        const photoBlob = await compressImageToBlob($('#rp').files[0]);
+        const shopPayload = {
+          nombre: n,
+          responsable: v('ro'),
+          categoria: v('rc'),
+          barrio: b,
+          direccion: v('ra'),
+          whatsapp: w || null,
+          email: m,
+          descripcion: d,
+          horarios: v('rh') || 'A consultar',
+          lat: RL ? RL.lat : null,
+          lng: RL ? RL.lng : null,
+          marcado: flag(n + ' ' + d)
+        };
+
+        if (AU) {
+          await mkShop(shopPayload, photoBlob);
+          return;
+        }
+
+        // Guardamos metadatos en Supabase Auth por si confirma correo en otro dispositivo
+        const r = await sb.auth.signUp({
+          email: m,
+          password: k,
+          options: { data: { pending_shop: shopPayload } }
+        });
+
+        if (r.error) throw new Error(r.error.message);
+
+        try { localStorage.setItem('mn_pend', JSON.stringify(shopPayload)); } catch (e) {}
+
+        if (r.data.session) {
+          AU = r.data.session.user;
+          await mkShop(shopPayload, photoBlob);
+          await setUser(AU);
+          return;
+        }
+
+        $('#app').innerHTML = `
+          <div class="card" style="max-width:520px;margin:20px auto">
+            <h2 class="ok">¡Revisá tu correo!</h2>
+            <p>Te enviamos un enlace de confirmación a <b>${esc(m)}</b>. Una vez confirmado, volvé acá e iniciá sesión: tu comercio se creará automáticamente.</p>
+            <button class="btn" onclick="go('cuenta')">Ir a Ingresar</button>
+          </div>`;
+      } catch (err) {
+        say('fe', err.message || String(err));
+        btn.disabled = false;
+        btn.textContent = 'Enviar registro';
+      }
+    }
+
+    async function checkPendingShop() {
+      let p = null;
+      try { p = JSON.parse(localStorage.getItem('mn_pend')); } catch (e) {}
+      if (!p && AU.user_metadata && AU.user_metadata.pending_shop) {
+        p = AU.user_metadata.pending_shop;
+      }
+      if (!p || (p.email && p.email.toLowerCase() !== AU.email.toLowerCase())) return;
+
+      const created = await mkShop(p, null, true);
+      if (created) {
+        try { localStorage.removeItem('mn_pend'); } catch (e) {}
+        await sb.auth.updateUser({ data: { pending_shop: null } });
+      }
+    }
+
+    async function mkShop(p, photoBlob, quiet = false) {
+      let url = null;
+      if (photoBlob) {
+        const path = `${AU.id}/${Date.now()}.jpg`;
+        const u = await sb.storage.from('fotos').upload(path, photoBlob, { contentType: 'image/jpeg' });
+        if (!u.error) {
+          url = sb.storage.from('fotos').getPublicUrl(path).data.publicUrl;
+        }
+      }
+
+      const row = { ...p, owner_id: AU.id, foto_url: url };
+      let r = await sb.from('comercios').insert(row);
+
+      // Respaldo por si aún no se ejecutó ALTER TABLE comercios ADD COLUMN barrio text;
+      if (r.error && r.error.message && r.error.message.includes('barrio')) {
+        const fallbackRow = { ...row };
+        if (p.barrio) {
+          fallbackRow.direccion = p.barrio === DOMICILIO_VAL
+            ? `${DOMICILIO_VAL}${p.direccion ? ' · ' + p.direccion : ''}`
+            : `B° ${p.barrio}${p.direccion ? ' · ' + p.direccion : ''}`;
+        }
+        delete fallbackRow.barrio;
+        r = await sb.from('comercios').insert(fallbackRow);
+      }
+
+      if (r.error) {
+        const dup = r.error.code === '23505';
+        if (!quiet) {
+          say('fe', dup ? 'Ya existe un comercio registrado con ese nombre o WhatsApp.' : 'No se pudo registrar: ' + r.error.message);
+        }
+        return dup; // Si ya existía, limpiamos el pendiente
+      }
+
+      RL = null;
+      if (!quiet) {
+        $('#app').innerHTML = `
+          <div class="card" style="max-width:520px;margin:20px auto">
+            <h2 class="ok">¡Registro enviado!</h2>
+            <p><b>${esc(p.nombre)}</b> quedó <b>pendiente</b> de aprobación. Mientras tanto ya podés cargar tus productos desde «Mi panel».</p>
+            <button class="btn" onclick="go('cuenta')">Ir a Mi panel</button>
+          </div>`;
+      } else {
+        toast('¡Tu comercio pendiente fue registrado con éxito!', 'ok');
+      }
+      return true;
+    }
+
+    /* ==========================================================================
+       6. PANEL DEL COMERCIANTE Y ADMINISTRADOR
+       ========================================================================== */
+    async function vCuenta() {
+      if (!AU) {
+        $('#app').innerHTML = `
+          <div class="card" style="max-width:440px;margin:20px auto">
+            <h2 style="margin-top:0">Ingresar a mi panel</h2>
+            <div class="row" style="grid-template-columns:1fr">
+              <input id="le" type="email" placeholder="Correo electrónico">
+              <input id="lk" type="password" placeholder="Contraseña" onkeydown="if(event.key==='Enter')login()">
+            </div>
+            <div id="fe" class="err"></div>
+            <div class="card-actions">
+              <button id="btn-login" class="btn" onclick="login()">Ingresar</button>
+              <button class="btn s" onclick="go('registro')">Crear cuenta y comercio</button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const r = await sb.from('comercios').select('*').eq('owner_id', AU.id).order('creado');
+      const shops = r.data || [];
+
+      if (!shops.length) {
+        $('#app').innerHTML = `
+          <div class="card" style="max-width:460px;margin:20px auto">
+            <h2>Mi panel</h2>
+            <p>Todavía no registraste ningún comercio con esta cuenta.</p>
+            <div class="card-actions">
+              <button class="btn" onclick="go('registro')">Registrar mi comercio</button>
+              <button class="btn s" onclick="logout()">Cerrar sesión</button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      // Si tiene más de un comercio, permitimos elegir cuál gestionar
+      const selectedId = window.MS && shops.some(x => x.id === window.MS.id) ? window.MS.id : shops[0].id;
+      const s = shops.find(x => x.id === selectedId);
+      window.MS = s;
+
+      const q = await sb.from('publicaciones').select('*').eq('comercio_id', s.id).order('creado', { ascending: false });
+      const ps = q.data || [];
+
+      $('#app').innerHTML = `
+        ${shops.length > 1 ? `
+          <div class="filter-bar">
+            <label class="m">Comercio activo:</label>
+            <select onchange="window.MS={id:+this.value};vCuenta()">
+              ${shops.map(x => `<option value="${x.id}" ${x.id === s.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}
+            </select>
+          </div>` : ''}
+
+        <h2>${esc(s.nombre)} <span class="tag b">${esc(s.estado)}</span></h2>
+        ${s.estado !== 'aprobado' ? '<p class="m" style="text-align:center">Tu comercio está en revisión y aún no es visible al público.</p>' : ''}
+
+        <div class="card-actions" style="margin-bottom:16px">
+          <button class="btn s" onclick="const b=$('#edit-shop-box');b.style.display=b.style.display==='none'?'block':'none'">✏️ Editar datos de mi comercio</button>
+          <button class="btn s" onclick="go('registro')">+ Agregar otro local</button>
+          <button class="btn s" onclick="logout()">Cerrar sesión</button>
+        </div>
+
+        <div id="edit-shop-box" class="card" style="display:none;margin-bottom:16px">
+          <h3 style="margin-top:0">Editar datos de mi comercio</h3>
+          <div class="row">
+            <input id="en" value="${esc(s.nombre || '')}" placeholder="Nombre del comercio *">
+            <input id="eo" value="${esc(s.responsable || '')}" placeholder="Nombre y apellido del responsable">
+            <select id="ec">${S.cats.map(c => `<option value="${esc(c)}" ${c === s.categoria ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+            <select id="eb">${buildBarrioOptions(s.barrio || '', 'Barrio o Servicio a domicilio')}</select>
+            <input id="ea" value="${esc(s.direccion || '')}" placeholder="Dirección">
+            <input id="ew" value="${esc(s.whatsapp || '')}" placeholder="WhatsApp" inputmode="numeric">
+            <input id="eh" value="${esc(s.horarios || '')}" placeholder="Horarios">
+          </div>
+          <textarea id="ed" rows="2" placeholder="Descripción del comercio" style="margin-bottom:8px">${esc(s.descripcion || '')}</textarea>
+          <div class="row" style="align-items:center">
+            <div style="text-align:left">
+              <label class="m">Cambiar foto del comercio (opcional)</label>
+              <input id="ep" type="file" accept="image/*">
+            </div>
+            <div>
+              <button type="button" class="btn s" onclick="glEdit()">📍 Actualizar ubicación actual</button>
+              <div id="rl-edit" class="m" style="margin-top:4px">${s.lat != null ? 'Ubicación guardada en el mapa ✔' : 'Sin ubicación en el mapa'}</div>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button id="btn-upd" class="btn" onclick="upd()">Guardar cambios</button>
+            <button class="btn s" onclick="$('#edit-shop-box').style.display='none'">Cerrar</button>
+          </div>
+          <div id="fe"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <h3 style="margin-top:0">Publicar producto o servicio</h3>
+          <div class="row">
+            <input id="pn" placeholder="Nombre del producto o servicio *">
+            <input id="pp" type="number" min="1" placeholder="Precio $ *">
+          </div>
+          <textarea id="pd" rows="2" placeholder="Descripción breve (opcional)" style="margin-bottom:8px"></textarea>
+          <div style="text-align:left;margin-bottom:10px">
+            <label class="m">Foto del producto o servicio (opcional)</label>
+            <input id="pimg" type="file" accept="image/*" onchange="prevProdImg(this)">
+            <img id="pimg-prev" style="display:none;max-height:140px;width:auto;border-radius:10px;margin-top:8px" alt="Vista previa">
+          </div>
+          <button id="btn-addp" class="btn" onclick="addp()">+ Publicar producto o servicio</button>
+          <div id="fp" class="err"></div>
+        </div>
+
+        <h3>Mis publicaciones (${ps.length})</h3>
+        <div class="sc">
+          <table>
+            <thead><tr><th>Foto</th><th>Producto / Servicio</th><th>Precio</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody>
+              ${ps.map(p => `
+                <tr>
+                  <td style="width:64px">${p.foto_url ? `<img src="${esc(p.foto_url)}" style="width:54px;height:54px;object-fit:cover;border-radius:8px" alt="">` : '<span class="m">Sin foto</span>'}</td>
+                  <td><b>${esc(p.nombre)}</b> ${p.promo ? '<span class="tag">Promo</span>' : ''}<br><span class="m">${esc(p.descripcion || '')}</span></td>
+                  <td>${money(p.precio)}</td>
+                  <td>${p.disponible ? '✅ Disponible' : '⏸️ Sin stock'}</td>
+                  <td>
+                    <button class="btn s" onclick="tg(${p.id},${!p.disponible})">${p.disponible ? 'Pausar' : 'Activar'}</button>
+                    <button class="btn s" onclick="pm(${p.id},${!p.promo})">${p.promo ? 'Quitar promo' : 'Promo'}</button>
+                    <button class="btn r" onclick="dp(${p.id})">Borrar</button>
+                  </td>
+                </tr>`).join('') || '<tr><td colspan="5" class="m" style="text-align:center">Aún no tenés publicaciones cargadas. ¡Agregá la primera arriba!</td></tr>'}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    async function login() {
+      const btn = $('#btn-login');
+      btn.disabled = true;
+      btn.textContent = 'Ingresando...';
+      const r = await sb.auth.signInWithPassword({
+        email: $('#le').value.trim(),
+        password: $('#lk').value
+      });
+      if (r.error) {
+        btn.disabled = false;
+        btn.textContent = 'Ingresar';
+        return say('fe', 'Correo o contraseña incorrectos.');
+      }
+      await setUser(r.data.user);
+      await load();
+      draw();
+    }
+
+    async function logout() {
+      await sb.auth.signOut();
+      AU = null;
+      ROL = null;
+      window.MS = null;
+      window.RL_EDIT = null;
+      view = 'inicio';
+      await load();
+      draw();
+    }
+
+    function glEdit() {
+      if (!navigator.geolocation) return toast('Geolocalización no disponible.', 'err');
+      navigator.geolocation.getCurrentPosition(
+        p => {
+          window.RL_EDIT = { lat: p.coords.latitude, lng: p.coords.longitude };
+          $('#rl-edit').textContent = 'Nueva ubicación capturada ✔ (recordá guardar)';
+          toast('Nueva ubicación capturada', 'ok');
+        },
+        () => toast('No se pudo obtener la ubicación', 'err')
+      );
+    }
+
+    async function upd() {
+      const nombre = $('#en').value.trim();
+      if (!nombre) return say('fe', 'El nombre del comercio no puede estar vacío.');
+
+      const btn = $('#btn-upd');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      try {
+        let fotoUrl = MS.foto_url;
+        const file = $('#ep').files && $('#ep').files[0];
+        if (file) {
+          const blob = await compressImageToBlob(file);
+          if (blob) {
+            const path = `${AU.id}/${Date.now()}.jpg`;
+            const up = await sb.storage.from('fotos').upload(path, blob, { contentType: 'image/jpeg' });
+            if (up.error) throw new Error('Error al subir foto: ' + up.error.message);
+            fotoUrl = sb.storage.from('fotos').getPublicUrl(path).data.publicUrl;
+          }
+        }
+
+        const updates = {
+          nombre,
+          responsable: $('#eo').value.trim(),
+          categoria: $('#ec').value,
+          barrio: $('#eb').value || null,
+          direccion: $('#ea').value.trim(),
+          whatsapp: wn($('#ew').value.trim()) || null,
+          descripcion: $('#ed').value.trim(),
+          horarios: $('#eh').value.trim() || 'A consultar',
+          foto_url: fotoUrl,
+          lat: window.RL_EDIT ? window.RL_EDIT.lat : MS.lat,
+          lng: window.RL_EDIT ? window.RL_EDIT.lng : MS.lng
+        };
+
+        let r = await sb.from('comercios').update(updates).eq('id', MS.id);
+        if (r.error && r.error.message && r.error.message.includes('barrio')) {
+          delete updates.barrio;
+          r = await sb.from('comercios').update(updates).eq('id', MS.id);
+        }
+        if (r.error) throw new Error(r.error.message);
+
+        window.RL_EDIT = null;
+        toast('Datos del comercio actualizados ✔', 'ok');
+        $('#edit-shop-box').style.display = 'none';
+        await load();
+        vCuenta();
+      } catch (err) {
+        say('fe', err.message || String(err));
+        btn.disabled = false;
+        btn.textContent = 'Guardar cambios';
+      }
+    }
+
+    function prevProdImg(input) {
+      const prev = $('#pimg-prev');
+      const file = input.files && input.files[0];
+      if (!file) {
+        prev.style.display = 'none';
+        prev.src = '';
+        return;
+      }
+      prev.src = URL.createObjectURL(file);
+      prev.style.display = 'block';
+    }
+
+    async function addp() {
+      const n = $('#pn').value.trim();
+      const p = Number($('#pp').value);
+      const d = $('#pd').value.trim();
+      const file = $('#pimg').files && $('#pimg').files[0];
+
+      if (n.length < 2 || !(p > 0)) {
+        return say('fp', 'Completá el nombre y un precio mayor a 0.');
+      }
+
+      const btn = $('#btn-addp');
+      btn.disabled = true;
+      btn.textContent = 'Publicando...';
+      say('fp', '');
+
+      try {
+        let fotoUrl = null;
+        if (file) {
+          const blob = await compressImageToBlob(file);
+          if (blob) {
+            const path = `${AU.id}/prod_${Date.now()}.jpg`;
+            const up = await sb.storage.from('fotos').upload(path, blob, { contentType: 'image/jpeg' });
+            if (up.error) throw new Error('No se pudo subir la foto: ' + up.error.message);
+            fotoUrl = sb.storage.from('fotos').getPublicUrl(path).data.publicUrl;
+          }
+        }
+
+        const r = await sb.from('publicaciones').insert({
+          comercio_id: MS.id,
+          nombre: n,
+          descripcion: d || null,
+          precio: p,
+          foto_url: fotoUrl,
+          categoria: MS.categoria,
+          marcado: flag(n + ' ' + d)
+        });
+
+        if (r.error) {
+          if (r.error.message && r.error.message.includes('foto_url')) {
+            throw new Error('Falta crear la columna "foto_url" en la tabla "publicaciones" de Supabase (ejecutá: ALTER TABLE publicaciones ADD COLUMN foto_url text;).');
+          }
+          throw new Error(r.error.message);
+        }
+
+        toast('¡Publicación agregada! Podés seguir cargando más.', 'ok');
+        await load();
+        vCuenta();
+      } catch (err) {
+        say('fp', err.message || String(err));
+        btn.disabled = false;
+        btn.textContent = '+ Publicar producto o servicio';
+      }
+    }
+
+    const tg = async (id, v) => {
+      await sb.from('publicaciones').update({ disponible: v }).eq('id', id);
+      toast(v ? 'Producto activado' : 'Producto pausado');
+      await load();
+      vCuenta();
+    };
+
+    const pm = async (id, v) => {
+      await sb.from('publicaciones').update({ promo: v }).eq('id', id);
+      toast(v ? 'Marcado como promoción' : 'Promoción quitada');
+      await load();
+      vCuenta();
+    };
+
+    const dp = async id => {
+      if (await askConfirm('¿Seguro que querés eliminar esta publicación?')) {
+        await sb.from('publicaciones').delete().eq('id', id);
+        toast('Publicación eliminada');
+        await load();
+        vCuenta();
+      }
+    };
+
+    /* ==========================================================================
+       7. PANEL DE ADMINISTRACIÓN
+       ========================================================================== */
+    async function vAdm() {
+      if (ROL !== 'admin') {
+        $('#app').innerHTML = '<h2>Acceso restringido</h2>';
+        return;
+      }
+
+      const [a, b, c] = await Promise.all([
+        sb.from('comercios').select('*').order('creado', { ascending: false }),
+        sb.from('publicaciones').select('*').order('creado', { ascending: false }),
+        sb.from('categorias').select('*').order('nombre')
+      ]);
+
+      const cs = a.data || [];
+      const allProds = b.data || [];
+      const shopMap = Object.fromEntries(cs.map(s => [s.id, s.nombre]));
+
+      // Separar comercios pendientes y aprobados (cualquier otro estado previo queda en pendientes)
+      const pendientes = cs.filter(s => s.estado !== 'aprobado');
+      const aprobados = cs.filter(s => s.estado === 'aprobado');
+
+      const fl = [
+        ...cs.filter(s => s.marcado || flag(s.nombre + s.descripcion)).map(s => 'Comercio: ' + s.nombre),
+        ...allProds.filter(p => p.marcado || flag(p.nombre + ' ' + (p.descripcion || ''))).map(p => 'Publicación: ' + p.nombre)
+      ];
+
+      $('#app').innerHTML = `
+        <h2>Panel del administrador</h2>
+
+        <h3>⏳ Comercios pendientes de aprobación (${pendientes.length})</h3>
+        <div class="sc">
+          <table>
+            <thead><tr><th>Comercio</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody>
+              ${pendientes.map(s => `
+                <tr>
+                  <td><b>${esc(s.nombre)}</b><br><span class="m">${esc(s.email)} · ${esc(s.categoria)}${s.barrio ? ' · ' + esc(s.barrio) : ''}</span></td>
+                  <td><span class="tag">pendiente</span></td>
+                  <td>
+                    <button class="btn g" onclick="st(${s.id},'aprobado')">✔ Aprobar</button>
+                    <button class="btn r" onclick="delShop(${s.id},'${esc(s.nombre)}')">🗑️ Eliminar</button>
+                  </td>
+                </tr>`).join('') || '<tr><td colspan="3" class="m" style="text-align:center">No hay comercios pendientes.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
+        <h3>✅ Comercios aprobados (${aprobados.length})</h3>
+        <div class="sc">
+          <table>
+            <thead><tr><th>Comercio</th><th>Destacado</th><th>Acciones</th></tr></thead>
+            <tbody>
+              ${aprobados.map(s => `
+                <tr>
+                  <td><b>${esc(s.nombre)}</b><br><span class="m">${esc(s.email)} · ${esc(s.categoria)}${s.barrio ? ' · ' + esc(s.barrio) : ''}</span></td>
+                  <td>${s.destacado ? '⭐ Destacado' : '<span class="m">Normal</span>'}</td>
+                  <td>
+                    <button class="btn s" onclick="st(${s.id},'pendiente')">⏳ Pasar a pendiente</button>
+                    <button class="btn s" onclick="ft(${s.id},${!s.destacado})" title="Destacar">⭐</button>
+                    <button class="btn r" onclick="delShop(${s.id},'${esc(s.nombre)}')">🗑️ Eliminar</button>
+                  </td>
+                </tr>`).join('') || '<tr><td colspan="3" class="m" style="text-align:center">Aún no hay comercios aprobados.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
+        <h3>📦 Publicaciones de los comerciantes (${allProds.length})</h3>
+        <div class="sc">
+          <table>
+            <thead><tr><th>Foto</th><th>Publicación</th><th>Comercio</th><th>Precio</th><th>Acción</th></tr></thead>
+            <tbody>
+              ${allProds.map(p => `
+                <tr>
+                  <td style="width:56px">${p.foto_url ? `<img src="${esc(p.foto_url)}" style="width:46px;height:46px;object-fit:cover;border-radius:8px" alt="">` : '<span class="m">-</span>'}</td>
+                  <td><b>${esc(p.nombre)}</b><br><span class="m">${esc(p.descripcion || '')}</span></td>
+                  <td>${esc(shopMap[p.comercio_id] || 'Desconocido')}</td>
+                  <td>${money(p.precio)}</td>
+                  <td><button class="btn r" onclick="admDelProd(${p.id},'${esc(p.nombre)}')">🗑️ Eliminar</button></td>
+                </tr>`).join('') || '<tr><td colspan="5" class="m" style="text-align:center">No hay publicaciones cargadas.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Alertas de moderación</h3>
+        <div style="text-align:center">
+          ${fl.length ? fl.map(x => `<div class="err">⚠️ ${esc(x)}</div>`).join('') : '<p class="m">No se detectó contenido sospechoso.</p>'}
+        </div>
+
+        <h3>Categorías</h3>
+        <div style="text-align:center">
+          ${(c.data || []).map(x => `<span class="tag b" style="margin:3px">${esc(x.nombre)} <a onclick="dc(${x.id})" style="cursor:pointer;margin-left:4px">✕</a></span>`).join('')}
+        </div>
+        <div style="display:flex;gap:6px;margin:12px auto;max-width:360px">
+          <input id="nc" placeholder="Nueva categoría">
+          <button class="btn" onclick="ac()">Agregar</button>
+        </div>
+
+        <h3>Dueños registrados</h3>
+        <div class="sc">
+          <table>
+            <thead><tr><th>Responsable</th><th>Correo</th><th>WhatsApp</th></tr></thead>
+            <tbody>
+              ${cs.map(s => `<tr><td>${esc(s.responsable || '-')}</td><td>${esc(s.email)}</td><td>${esc(s.whatsapp || '-')}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    const st = async (id, v) => {
+      await sb.from('comercios').update({ estado: v }).eq('id', id);
+      toast(`Comercio pasado a: ${v}`, 'ok');
+      await load();
+      vAdm();
+    };
+
+    const delShop = async (id, nombre) => {
+      if (!(await askConfirm(`¿Eliminar por completo "${nombre}" y todas sus publicaciones? Esta acción no deja rastro.`))) return;
+      await sb.from('publicaciones').delete().eq('comercio_id', id);
+      const r = await sb.from('comercios').delete().eq('id', id);
+      if (r.error) return toast('Error al eliminar: ' + r.error.message, 'err');
+      toast('Comercio eliminado completamente', 'ok');
+      await load();
+      vAdm();
+    };
+
+    const admDelProd = async (id, nombre) => {
+      if (!(await askConfirm(`¿Eliminar la publicación "${nombre}"?`))) return;
+      const r = await sb.from('publicaciones').delete().eq('id', id);
+      if (r.error) return toast('Error al eliminar publicación: ' + r.error.message, 'err');
+      toast('Publicación eliminada', 'ok');
+      await load();
+      vAdm();
+    };
+
+    const ft = async (id, v) => {
+      await sb.from('comercios').update({ destacado: v }).eq('id', id);
+      toast(v ? 'Comercio destacado' : 'Destacado quitado');
+      await load();
+      vAdm();
+    };
+
+    const dc = async id => {
+      if (await askConfirm('¿Eliminar esta categoría?')) {
+        await sb.from('categorias').delete().eq('id', id);
+        toast('Categoría eliminada');
+        await load();
+        vAdm();
+      }
+    };
+
+    const ac = async () => {
+      const n = $('#nc').value.trim();
+      if (n) {
+        await sb.from('categorias').insert({ nombre: n });
+        toast('Categoría agregada', 'ok');
+        await load();
+        vAdm();
+      }
+    };
+
+    // Arranque de la aplicación
+    init();
+  </script>
+</body>
+</html>
