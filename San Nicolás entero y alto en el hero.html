@@ -1,0 +1,2381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E🛍️%3C/text%3E%3C/svg%3E">
+  <title>Mercado Nicoleño · COMPRÁ CERCA. COMPRÁ LOCAL.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+  <style>
+    :root {
+      --b: #0b2a55;
+      --b-light: #1b4a8f;
+      --o: #ff7a1a;
+      --o-hover: #e5670d;
+      --bg: #ffffff;
+      --bg-grad: linear-gradient(180deg, #f4f8ff 0%, #dceaff 52%, #c2dcff 100%);
+      --c: #eef5ff;
+      --c-grad: linear-gradient(145deg, #ffffff 0%, #eaf3ff 58%, #cfe3ff 100%);
+      --t: #14213d;
+      --m: #5b6b86;
+      --l: #b7d2f5;
+      --ok: #1f9d55;
+      --err: #c0392b;
+      --hard-shadow: 2px 2px 0px rgba(11, 42, 85, 0.25);
+      --hard-shadow-hero: 4px 4px 0px #061833;
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0a1220;
+        --bg-grad: linear-gradient(180deg, #10203b 0%, #091324 55%, #050b16 100%);
+        --c: #111f36;
+        --c-grad: linear-gradient(145deg, #1a3154 0%, #101e36 58%, #091222 100%);
+        --t: #f2f5f9;
+        --m: #9fb0c7;
+        --l: #263b5e;
+        --hard-shadow: 2px 2px 0px #050912;
+        --hard-shadow-hero: 4px 4px 0px #050912;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0a1220;
+      --bg-grad: linear-gradient(180deg, #10203b 0%, #091324 55%, #050b16 100%);
+      --c: #111f36;
+      --c-grad: linear-gradient(145deg, #1a3154 0%, #101e36 58%, #091222 100%);
+      --t: #f2f5f9;
+      --m: #9fb0c7;
+      --l: #263b5e;
+      --hard-shadow: 2px 2px 0px #050912;
+      --hard-shadow-hero: 4px 4px 0px #050912;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg-grad);
+      background-attachment: fixed;
+      color: var(--t);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      transition: background 0.3s, color 0.3s;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: linear-gradient(90deg, rgba(11, 42, 85, 0.97) 0%, rgba(27, 74, 143, 0.95) 55%, rgba(11, 42, 85, 0.97) 100%);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      padding: 8px 14px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid rgba(255, 122, 26, 0.45);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.22);
+    }
+    header .lg {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      font-size: clamp(0.92rem, 3.6vw, 1.08rem);
+      line-height: 1.1;
+      letter-spacing: 0.2px;
+      text-shadow: 2px 2px 0px #061833;
+      cursor: pointer;
+      min-width: 0;
+    }
+    header .lg > span:last-child { overflow-wrap: anywhere; }
+    .hdr-right { display: flex; align-items: center; gap: 6px; }
+    .menu-toggle {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .menu-toggle:hover { background: rgba(255, 255, 255, 0.24); }
+    nav {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 12px;
+      width: 230px;
+      background: linear-gradient(160deg, var(--b) 0%, var(--b-light) 100%);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 14px;
+      padding: 8px;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+      z-index: 1100;
+    }
+    nav.open { display: flex; animation: up 0.2s ease; }
+    @media (min-width: 768px) {
+      .menu-toggle { display: none; }
+      nav {
+        display: flex !important;
+        position: static;
+        width: auto;
+        flex-direction: row;
+        background: transparent;
+        border: 0;
+        padding: 0;
+        box-shadow: none;
+        margin-left: auto;
+        align-items: center;
+      }
+    }
+    nav a, .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.15s, background 0.25s, opacity 0.2s, box-shadow 0.2s;
+    }
+    nav a { background: transparent; color: #fff; justify-content: flex-start; }
+    nav a.on, nav a:hover { background: rgba(255, 255, 255, 0.18); }
+
+    .info-strip {
+      background: var(--c-grad);
+      border-bottom: 1px solid var(--l);
+      padding: 6px 14px;
+      font-size: 13px;
+      color: var(--t);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px 16px;
+      text-align: center;
+    }
+    .info-strip span { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+    .weather-pill {
+      background: var(--bg);
+      border: 1px solid var(--l);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .farmacia-card {
+      background: var(--c-grad);
+      border: 1px solid var(--l);
+      border-left: 5px solid #1f9d55;
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .farmacia-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #1f9d55 0%, #177a41 100%);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 8px;
+      text-transform: uppercase;
+    }
+
+    .emerg-card {
+      background: var(--c-grad);
+      border: 1px solid var(--l);
+      border-left: 5px solid var(--err);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .emerg-card.serv { border-left-color: var(--b-light); }
+    .emerg-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #d64535 0%, var(--err) 100%);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 8px;
+      text-transform: uppercase;
+    }
+    .emerg-badge.serv { background: linear-gradient(135deg, var(--b-light) 0%, var(--b) 100%); }
+    .emerg-num {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--err);
+      text-shadow: 1.5px 1.5px 0px rgba(0, 0, 0, 0.14);
+      letter-spacing: 0.5px;
+      margin: 2px 0;
+    }
+    .emerg-card.serv .emerg-num { color: var(--o); }
+
+    .btn {
+      background: linear-gradient(135deg, #ff8c33 0%, var(--o) 55%, var(--o-hover) 100%);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(255, 122, 26, 0.28);
+    }
+    .btn:hover:not(:disabled) {
+      background: linear-gradient(135deg, var(--o) 0%, var(--o-hover) 100%);
+      box-shadow: 0 5px 14px rgba(255, 122, 26, 0.38);
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn.s { background: var(--c-grad); color: var(--t); border: 1px solid var(--l); box-shadow: none; }
+    .btn.s:hover:not(:disabled) { background: var(--l); }
+    .btn.r { background: linear-gradient(135deg, #d64535 0%, var(--err) 100%); color: #fff; box-shadow: 0 3px 10px rgba(192, 57, 43, 0.25); }
+    .btn.g { background: linear-gradient(135deg, #25b864 0%, var(--ok) 100%); color: #fff; box-shadow: 0 3px 10px rgba(31, 157, 85, 0.25); }
+
+    main {
+      max-width: 1020px;
+      margin: auto;
+      padding: 16px;
+      animation: rise 0.45s ease;
+    }
+    h2, h3 {
+      text-align: center;
+      color: var(--b);
+      font-weight: 900;
+      letter-spacing: 0.2px;
+      text-shadow: var(--hard-shadow);
+      margin: 24px 0 12px;
+    }
+    :root[data-theme="dark"] h2, :root[data-theme="dark"] h3 { color: #fff; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) h2,
+      :root:not([data-theme="light"]) h3 { color: #fff; }
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #061833 0%, #0b2a55 42%, #1b4a8f 76%, #2c67bd 100%);
+      background-size: 200% 200%;
+      animation: grad 12s ease infinite;
+      color: #fff;
+      border-radius: 22px;
+      padding: 28px 18px;
+      text-align: center;
+      border: 1px solid rgba(194, 220, 255, 0.35);
+      box-shadow: 0 12px 28px rgba(11, 42, 85, 0.28);
+    }
+    .hero-wm {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: clamp(3.3rem, 12.2vw, 7.2rem);
+      font-weight: 800;
+      line-height: 0.9;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+      user-select: none;
+      text-align: center;
+      padding: 6px 12px;
+      z-index: 0;
+    }
+    .hero-wm span {
+      display: block;
+      max-width: 100%;
+    }
+    .hero > *:not(.hero-wm) {
+      position: relative;
+      z-index: 1;
+    }
+    .hero h1 {
+      margin: 0 auto 12px;
+      max-width: 820px;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      font-size: clamp(1.7rem, 5.2vw, 2.95rem);
+      font-weight: 800;
+      line-height: 1.1;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+      text-shadow: var(--hard-shadow-hero);
+    }
+    .hero b {
+      color: var(--o);
+      text-shadow: 3px 3px 0px #061833;
+    }
+    .hero-search {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      margin-top: 16px;
+      max-width: 640px;
+      margin-inline: auto;
+    }
+    .hero-search input { flex: 1 1 260px; }
+    .hero-search button { flex: 0 0 auto; min-width: 140px; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--l);
+      background: var(--bg);
+      color: var(--t);
+      font: inherit;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--o);
+    }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin: 10px 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 14px;
+    }
+    .grid > p { grid-column: 1 / -1; text-align: center; }
+    .card {
+      background: var(--c-grad);
+      border: 1px solid var(--l);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      animation: up 0.35s ease;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(11, 42, 85, 0.1);
+    }
+    .card h4 {
+      font-weight: 800;
+      text-shadow: 1px 1px 0px rgba(11, 42, 85, 0.12);
+    }
+    .card img {
+      width: 100%;
+      height: 125px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: var(--l);
+    }
+    .card-actions {
+      margin-top: 10px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .tag {
+      display: inline-block;
+      background: linear-gradient(135deg, #ff8c33 0%, var(--o) 100%);
+      color: #fff;
+      border-radius: 8px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .tag.b { background: linear-gradient(135deg, var(--b-light) 0%, var(--b) 100%); }
+    .tag.dom { background: linear-gradient(135deg, #25b864 0%, #1f9d55 100%); }
+    .pr {
+      font-size: 21px;
+      font-weight: 900;
+      color: var(--o);
+      text-shadow: 1.5px 1.5px 0px rgba(11, 42, 85, 0.16);
+      margin: 4px 0;
+    }
+    .m { color: var(--m); font-size: 13px; }
+    .err { color: var(--err); font-size: 14px; font-weight: 600; margin: 6px 0; }
+    .ok { color: var(--ok); font-weight: 700; margin: 6px 0; }
+
+    .cats {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 10px;
+    }
+    .cats-util {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--l);
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .cats-util .cat { width: 118px; flex: 0 0 118px; }
+    .cat {
+      position: relative;
+      overflow: hidden;
+      min-height: 112px;
+      aspect-ratio: 1;
+      border-radius: 20px;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      background: radial-gradient(circle at 30% 20%, #2b65bd 0%, var(--b-light) 48%, var(--b) 100%);
+      box-shadow: 0 8px 18px rgba(6, 24, 51, 0.26), inset 0 2px 6px rgba(255, 255, 255, 0.35), inset 0 -4px 8px rgba(6, 24, 51, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font: inherit;
+      font-weight: 800;
+      font-size: 12.5px;
+      line-height: 1.15;
+      color: #fff;
+      cursor: pointer;
+      padding: 10px 6px;
+      text-align: center;
+      text-shadow: 1.5px 1.5px 0px #061833;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s, border-color 0.25s;
+    }
+    .cat::before {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 12%;
+      right: 12%;
+      height: 36%;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0) 100%);
+      pointer-events: none;
+    }
+    .cat.cat-farmacia {
+      border: 2.5px solid #25b864;
+      box-shadow: 0 8px 18px rgba(31, 157, 85, 0.32), inset 0 2px 6px rgba(255, 255, 255, 0.35), inset 0 -4px 8px rgba(6, 24, 51, 0.45);
+    }
+    .cat.cat-emergencia {
+      border: 2.5px solid #e74c3c;
+      box-shadow: 0 8px 18px rgba(192, 57, 43, 0.36), inset 0 2px 6px rgba(255, 255, 255, 0.35), inset 0 -4px 8px rgba(6, 24, 51, 0.45);
+    }
+    .cat .cat-ico {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.08) 70%, rgba(6, 24, 51, 0.22) 100%);
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.45), 0 4px 10px rgba(6, 24, 51, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+      line-height: 1;
+      text-shadow: 0 4px 8px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.35);
+      filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.35)) saturate(1.18) contrast(1.06);
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .cat .cat-ico.ico-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2px;
+      padding: 5px;
+      font-size: 18px;
+    }
+    .cat .cat-ico.ico-2 {
+      gap: 2px;
+      font-size: 22px;
+    }
+    .cat .cat-ico .green-cross {
+      width: 32px;
+      height: 32px;
+      position: relative;
+      display: inline-block;
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+    }
+    .cat .cat-ico .green-cross::before,
+    .cat .cat-ico .green-cross::after {
+      content: '';
+      position: absolute;
+      background: linear-gradient(145deg, #4be38a 0%, #1f9d55 60%, #146c3a 100%);
+      border-radius: 4px;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.55);
+    }
+    .cat .cat-ico .green-cross::before {
+      top: 0;
+      left: 10px;
+      width: 12px;
+      height: 32px;
+    }
+    .cat .cat-ico .green-cross::after {
+      top: 10px;
+      left: 0;
+      width: 32px;
+      height: 12px;
+    }
+    .cat b { display: block; max-width: 100%; overflow-wrap: anywhere; }
+    .cat:hover {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: 0 12px 22px rgba(11, 42, 85, 0.3), inset 0 2px 6px rgba(255, 255, 255, 0.45);
+    }
+    .cat:hover .cat-ico { transform: scale(1.15) translateY(-2px) rotate(-3deg); }
+    .cat.on {
+      border: 3px solid #ffd2a6;
+      background: radial-gradient(circle at 30% 20%, #ffa857 0%, var(--o) 55%, #c95200 100%);
+      box-shadow: 0 10px 22px rgba(255, 122, 26, 0.48), inset 0 2px 6px rgba(255, 255, 255, 0.45), inset 0 -4px 8px rgba(130, 45, 0, 0.45);
+    }
+
+    #sp {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 30% 25%, rgba(27, 74, 143, 0.96) 0%, rgba(11, 42, 85, 0.98) 65%, rgba(6, 24, 51, 0.99) 100%);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      z-index: 2500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      cursor: pointer;
+      overflow: hidden;
+      animation: sout 3s ease forwards;
+    }
+    #sp.hide { display: none; }
+    .sp-mn {
+      font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+      font-size: clamp(5.5rem, 22vw, 9rem);
+      font-weight: 700;
+      letter-spacing: 2px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 122, 26, 0.14));
+      border: 3px solid rgba(255, 122, 26, 0.6);
+      border-radius: 38px;
+      padding: 20px 38px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35), inset 0 2px 12px rgba(255, 255, 255, 0.15);
+    }
+    .sp-mn .m-letter {
+      color: #ffffff;
+      display: inline-block;
+      text-shadow: 4px 4px 0px #061833;
+      animation: slideLeft 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    .sp-mn .n-letter {
+      color: var(--o);
+      display: inline-block;
+      text-shadow: 4px 4px 0px #061833;
+      animation: slideRight 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    .sp-logo-wrap {
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      animation: fade 0.7s 0.25s both;
+    }
+    .sp-logo-wrap svg { display: block; margin: 0 auto; }
+    #sp p {
+      letter-spacing: 3px;
+      font-weight: 800;
+      color: var(--o);
+      text-shadow: 2px 2px 0px #061833;
+      text-align: center;
+      padding: 0 20px;
+      margin-top: 14px;
+      animation: fade 0.7s 0.35s both;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 1500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      animation: fade 0.2s ease;
+    }
+    .modal > div {
+      background: var(--bg-grad);
+      width: 100%;
+      max-width: 640px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.3);
+    }
+    .modal.confirm-box > div { max-width: 400px; text-align: center; }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 11, 22, 0.92);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      z-index: 2200;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      animation: fade 0.2s ease;
+      cursor: zoom-out;
+    }
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 82vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 14px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+      background: #0b1628;
+      cursor: default;
+    }
+    .lightbox-bar {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #fff;
+      margin-bottom: 10px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      left: 20px;
+      z-index: 3000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: linear-gradient(135deg, var(--b) 0%, var(--b-light) 100%);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      border-left: 4px solid var(--o);
+      animation: up 0.25s ease;
+      max-width: 420px;
+      text-align: center;
+    }
+    .toast.err { border-left-color: var(--err); background: linear-gradient(135deg, #3b191c 0%, #240f11 100%); }
+    .toast.ok { border-left-color: var(--ok); }
+
+    #btn-top {
+      position: fixed;
+      bottom: 22px;
+      right: 20px;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 0;
+      background: linear-gradient(135deg, #ff8c33 0%, var(--o) 55%, var(--o-hover) 100%);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+      z-index: 1200;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(12px);
+      transition: opacity 0.25s, transform 0.25s, visibility 0.25s, background 0.2s;
+    }
+    #btn-top.show { opacity: 1; visibility: visible; transform: translateY(0); }
+    #btn-top:hover { background: linear-gradient(135deg, var(--o) 0%, var(--o-hover) 100%); }
+    #btn-top:active { transform: scale(0.92); }
+
+    table { width: 100%; border-collapse: collapse; }
+    td, th { padding: 8px; border-bottom: 1px solid var(--l); text-align: left; font-size: 14px; }
+    .sc { overflow-x: auto; }
+    #map { height: 400px; border-radius: 16px; border: 1px solid var(--l); z-index: 1; }
+    #rh { scroll-margin-top: 90px; }
+
+    @keyframes up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes slideLeft { from { opacity: 0; transform: translateX(-110px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes slideRight { from { opacity: 0; transform: translateX(110px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    @keyframes sout { 0%, 66.67% { opacity: 1; } 100% { opacity: 0; visibility: hidden; pointer-events: none; } }
+    @keyframes grad { 0%, 100% { background-position: 0 50%; } 50% { background-position: 100% 50%; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="sp"><div id="splogo"></div><p>COMPRÁ CERCA. COMPRÁ LOCAL.</p></div>
+
+  <header>
+    <div class="lg" onclick="go('inicio')"><span id="hl"></span>Mercado Nicoleño</div>
+    <div class="hdr-right">
+      <a onclick="tema()" title="Cambiar tema claro/oscuro" style="cursor:pointer;padding:6px 8px;border-radius:8px;font-size:16px">🌓</a>
+      <button class="menu-toggle" id="menu-btn" onclick="toggleMenu()" aria-label="Abrir menú">☰</button>
+    </div>
+    <nav id="nv"></nav>
+  </header>
+
+  <div class="info-strip" id="info-strip">
+    <span id="live-date">📅 Cargando fecha...</span>
+    <span class="weather-pill" id="live-weather">🌤️ San Nicolás: cargando clima...</span>
+  </div>
+
+  <main id="app"></main>
+
+  <button id="btn-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Volver arriba" aria-label="Volver arriba">↑</button>
+
+  <div id="md"></div>
+  <div id="lb"></div>
+  <div id="toast-container"></div>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+
+  <script>
+    const $ = q => document.querySelector(q);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+
+    const DOMICILIO_TXT = 'Servicio a domicilio (sin local físico)';
+
+    window.addEventListener('scroll', () => {
+      const btn = $('#btn-top');
+      if (btn) btn.classList.toggle('show', window.scrollY > 240);
+    }, { passive: true });
+
+    let sb = null;
+    let MAP = null;
+    let S = {
+      cats: [
+        'Almacén', 'Carnicería', 'Verdulería y frutería', 'Panadería',
+        'Ropa y calzado', 'Electrónica y celulares', 'Oficios y servicios',
+        'Ferretería', 'Hogar y deco', 'Estética y cuidado', 'Farmacias de turno',
+        'Teléfonos de emergencia'
+      ],
+      shops: [],
+      prods: [],
+      loc: null
+    };
+    let AU = null;
+    let ROL = null;
+    let view = 'inicio';
+    let F = { q: '', cat: '', max: '', sort: 'near', mapCat: '' };
+    let RL = null;
+
+    function normalizeCat(c) {
+      if (c === 'Verdulería') return 'Verdulería y frutería';
+      if (c === 'Servicios') return 'Oficios y servicios';
+      if (c === 'Ferretería y bazar' || c === 'Hogar y ferretería') return 'Ferretería';
+      if (c === 'Salud y belleza') return 'Estética y cuidado';
+      return c;
+    }
+
+    function toast(msg, type = 'info') {
+      const box = $('#toast-container');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.3s';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function confirmar(msg) {
+      return new Promise(resolve => {
+        $('#md').innerHTML = `
+          <div class="modal confirm-box">
+            <div>
+              <h3 style="margin-top:0">Confirmar acción</h3>
+              <p>${esc(msg)}</p>
+              <div class="card-actions" style="margin-top:16px">
+                <button class="btn r" id="cfm-yes">Sí, confirmar</button>
+                <button class="btn s" id="cfm-no">Cancelar</button>
+              </div>
+            </div>
+          </div>`;
+        $('#cfm-yes').onclick = () => { $('#md').innerHTML = ''; resolve(true); };
+        $('#cfm-no').onclick = () => { $('#md').innerHTML = ''; resolve(false); };
+      });
+    }
+
+    const logoSvg = w => `
+      <svg width="${w}" height="${w}" viewBox="0 0 64 64" fill="none">
+        <rect width="64" height="64" rx="18" fill="#fff"/>
+        <path d="M21 24c0-6.2 4.9-11 11-11s11 4.8 11 11" stroke="#0b2a55" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M14 23h36l-2.5 26a5 5 0 0 1-5 4.5h-21a5 5 0 0 1-5-4.5L14 23Z" fill="#ff7a1a"/>
+        <path d="M14 23h36l-1.2 10H15.2L14 23Z" fill="#e5670d"/>
+        <circle cx="24" cy="27" r="2.2" fill="#fff"/>
+        <circle cx="40" cy="27" r="2.2" fill="#fff"/>
+        <path d="M26 41l4.2 4.2L38.5 37" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`;
+
+    $('#hl').innerHTML = logoSvg(32);
+    $('#splogo').innerHTML = `
+      <div class="sp-mn" aria-label="Mercado Nicoleño">
+        <span class="m-letter">M</span><span class="n-letter">N</span>
+      </div>
+      <div class="sp-logo-wrap">${logoSvg(56)}</div>`;
+
+    const closeSplash = () => $('#sp').classList.add('hide');
+    $('#sp').onclick = closeSplash;
+    setTimeout(closeSplash, 3000);
+
+    const savedTheme = localStorage.getItem('mn_tema');
+    if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+    function tema() {
+      const isDark = getComputedStyle(document.documentElement).colorScheme === 'dark';
+      const next = isDark ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('mn_tema', next);
+    }
+
+    const money = n => '$' + Number(n || 0).toLocaleString('es-AR');
+    const wn = p => {
+      let d = String(p || '').replace(/\D/g, '');
+      if (d.startsWith('00')) d = d.slice(2);
+      if (d.startsWith('549')) return d;
+      if (d.startsWith('54')) d = d.slice(2);
+      if (d.startsWith('0')) d = d.slice(1);
+      if (d.length === 10) return '549' + d;
+      return d.length >= 11 ? '549' + d.slice(-10) : '';
+    };
+    const wb = (s, t, l) => {
+      const n = wn(s && s.whatsapp);
+      return n ? `<a class="btn g" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(t)}">💬 ${l}</a>` : '';
+    };
+
+    const km = (a, b, c, d) => {
+      if ([a, b, c, d].some(x => x == null)) return null;
+      const r = Math.PI / 180, R = 6371;
+      const x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(x));
+    };
+    const dist = s => S.loc ? km(S.loc.lat, S.loc.lng, s.lat, s.lng) : null;
+    const dt = s => {
+      const d = dist(s);
+      return d == null ? '' : `· a ${d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'}`;
+    };
+
+    const sameId = (a, b) => a != null && b != null && String(a).trim() === String(b).trim();
+    const shop = id => S.shops.find(x => sameId(x.id, id));
+    const say = (id, m) => { const el = $('#' + id); if (el) el.innerHTML = m; };
+    const flag = t => /armas?|drogas?|medicamentos?|coca[ií]na|marihuana|falso|estafa/i.test(t || '');
+
+    const FALLBACK_IMG = 'https://placehold.co/400x250/dde4ef/14213d?text=Sin+Foto';
+    const imgTag = (url, alt = '', zoomable = true) => url
+      ? `<img src="${esc(url)}" alt="${esc(alt)}" loading="lazy" ${zoomable ? `onclick="event.stopPropagation();verFoto(this.src, this.alt)" title="Tocar para ampliar foto" style="cursor:zoom-in"` : ''} onerror="this.onerror=null;this.src='${FALLBACK_IMG}'">`
+      : '';
+
+    function verFoto(url, titulo = '') {
+      if (!url || url === FALLBACK_IMG) return;
+      $('#lb').innerHTML = `
+        <div class="lightbox" onclick="if(event.target===this)$('#lb').innerHTML=''">
+          <div class="lightbox-bar" onclick="event.stopPropagation()">
+            <span>${esc(titulo || 'Vista ampliada')}</span>
+            <button class="btn s" onclick="$('#lb').innerHTML=''" aria-label="Cerrar visor">✕ Cerrar</button>
+          </div>
+          <img src="${esc(url)}" alt="${esc(titulo)}" onclick="event.stopPropagation()">
+        </div>`;
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && $('#lb') && $('#lb').innerHTML) $('#lb').innerHTML = '';
+    });
+
+    const getProductShareUrl = id => `${location.origin}${location.pathname}#producto-${id}`;
+
+    const pc = p => {
+      const s = shop(p.comercio_id) || {};
+      const nombreProdEsc = esc(p.nombre).replace(/'/g, '&#39;');
+      return `
+        <div class="card" id="prod-card-${p.id}">
+          <div>
+            ${imgTag(p.foto_url, p.nombre)}
+            <div>
+              ${p.en_promocion ? '<span class="tag">Promo</span>' : ''}
+            </div>
+            <h4 style="margin:8px 0 2px">${esc(p.nombre)}</h4>
+            <div class="pr">${money(p.precio)}</div>
+            <div class="m" style="white-space:pre-line">${esc(p.descripcion || '')}</div>
+            <div class="m" style="margin-top:4px">
+              <a href="#" onclick="event.preventDefault();ficha(${s.id})" style="color:inherit;font-weight:600">${esc(s.nombre || '')}</a> ${dt(s)}
+            </div>
+          </div>
+          <div class="card-actions">
+            ${wb(s, `¡Hola ${s.nombre || 'comerciante'}! ¿Cómo estás? Te escribo desde Mercado Nicoleño porque me interesa consultar por "${p.nombre}".`, 'WhatsApp')}
+            <button class="btn s" onclick="ficha(${s.id}, ${p.id})">Ver local</button>
+            <button class="btn s" onclick="compartirProducto('${nombreProdEsc}', ${p.id}, ${s.id || 'null'})">📤 Compartir</button>
+          </div>
+        </div>`;
+    };
+
+    const esServicioDomicilio = s => s && (
+      String(s.direccion || '').toLowerCase().includes('a domicilio') ||
+      (s.lat == null && !String(s.direccion || '').trim())
+    );
+
+    const modBadge = s => esServicioDomicilio(s)
+      ? `<div style="margin-top:4px"><span class="tag dom">🛵 Servicio a domicilio</span></div>`
+      : '';
+
+    const sc = s => `
+      <div class="card" onclick="ficha(${s.id})" style="cursor:pointer">
+        <div>
+          ${imgTag(s.foto_url, s.nombre)}
+          <b>${esc(s.nombre)}</b> ${s.destacado ? '<span class="tag">Destacado</span>' : ''}
+          <div class="m" style="margin-top:4px">${esc(s.categoria)}</div>
+          ${modBadge(s)}
+          ${!esServicioDomicilio(s) && s.direccion ? `<div class="m">📍 ${esc(s.direccion)} ${dt(s)}</div>` : (dt(s) ? `<div class="m">${dt(s)}</div>` : '')}
+        </div>
+      </div>`;
+
+    const IC = {
+      'Almacén': '🧺',
+      'Carnicería': '<span>🐄</span><span>🐓</span><span>🐖</span><span>🐟</span>',
+      'Verdulería': '<span>🥬</span><span>🍎</span>',
+      'Verdulería y frutería': '<span>🥬</span><span>🍎</span>',
+      'Panadería': '<span>🥖</span><span>🍰</span>',
+      'Ropa y calzado': '👕',
+      'Electrónica y celulares': '📱',
+      'Servicios': '🛠️',
+      'Oficios y servicios': '🛠️',
+      'Ferretería': '<span>🪚</span><span>🔩</span>',
+      'Ferretería y bazar': '<span>🪚</span><span>🔩</span>',
+      'Hogar y ferretería': '<span>🪚</span><span>🔩</span>',
+      'Hogar y deco': '<span>🛋️</span><span>🪴</span>',
+      'Estética y cuidado': '<span>💇‍♀️</span><span>💅</span>',
+      'Salud y belleza': '<span>💇‍♀️</span><span>💅</span>',
+      'Farmacias de turno': '<span class="green-cross" aria-label="Cruz verde"></span>',
+      'Teléfonos de emergencia': '🚨'
+    };
+
+    const CATS_ESPECIALES = new Set(['Farmacias de turno', 'Teléfonos de emergencia']);
+
+    function actualizarFecha() {
+      const el = $('#live-date');
+      if (!el) return;
+      try {
+        const ahora = new Date();
+        const str = ahora.toLocaleDateString('es-AR', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'America/Argentina/Buenos_Aires'
+        });
+        el.textContent = `📅 ${str.charAt(0).toUpperCase() + str.slice(1)}`;
+      } catch (e) {
+        el.textContent = '📅 San Nicolás de los Arroyos';
+      }
+    }
+
+    const WMO_DESC = code => {
+      if (code === 0) return ['☀️', 'Despejado'];
+      if ([1, 2].includes(code)) return ['⛅', 'Parcialmente nublado'];
+      if (code === 3) return ['☁️', 'Nublado'];
+      if ([45, 48].includes(code)) return ['🌫️', 'Neblina'];
+      if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return ['🌧️', 'Lluvia'];
+      if ([95, 96, 99].includes(code)) return ['⛈️', 'Tormenta'];
+      return ['🌤️', 'Buen tiempo'];
+    };
+
+    async function actualizarClima() {
+      const el = $('#live-weather');
+      if (!el) return;
+      try {
+        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=-33.335&longitude=-60.225&current=temperature_2m,weather_code&timezone=America%2FArgentina%2FBuenos_Aires');
+        const data = await res.json();
+        if (data && data.current) {
+          const temp = Math.round(data.current.temperature_2m);
+          const [ico, desc] = WMO_DESC(data.current.weather_code);
+          el.textContent = `${ico} San Nicolás: ${temp}°C · ${desc}`;
+        }
+      } catch (e) {
+        el.textContent = '🌤️ San Nicolás de los Arroyos';
+      }
+    }
+
+    const TELEFONOS_EMERGENCIA_SN = [
+      { nombre: 'Central de Emergencias / Policía', num: '911', tel: '911', desc: 'Emergencias policiales y seguridad las 24 hs.', tipo: 'emerg' },
+      { nombre: 'Emergencias Médicas / SAME', num: '107', tel: '107', desc: 'Ambulancias y urgencias médicas en vía pública.', tipo: 'emerg' },
+      { nombre: 'Bomberos San Nicolás', num: '100', tel: '100', desc: 'Cuartel de Bomberos · Línea directa: (0336) 442-2222.', tipo: 'emerg' },
+      { nombre: 'Defensa Civil Municipal', num: '103', tel: '103', desc: 'Tormentas, árboles caídos y emergencias climáticas.', tipo: 'emerg' },
+      { nombre: 'Prefectura Naval San Nicolás', num: '106', tel: '106', desc: 'Emergencias náuticas y en zona ribereña / río Paraná.', tipo: 'emerg' },
+      { nombre: 'Violencia Familiar y de Género', num: '144', tel: '144', desc: 'Atención, contención y asesoramiento las 24 hs.', tipo: 'emerg' },
+      { nombre: 'Hospital Zona Norte / San Felipe', num: '445-1479', tel: '3364451479', desc: 'Guardia hospitalaria · Moreno 31, San Nicolás.', tipo: 'emerg' },
+      { nombre: 'Atención Vecinal Municipio', num: '147', tel: '147', desc: 'Reclamos municipales, alumbrado y servicios urbanos.', tipo: 'serv' },
+      { nombre: 'EDEN (Cortes de Luz)', num: '0800-999-3336', tel: '08009993336', desc: 'Reclamos técnicos por falta de suministro eléctrico.', tipo: 'serv' },
+      { nombre: 'Litoral Gas (Emergencias)', num: '0800-777-5427', tel: '08007775427', desc: 'Urgencias por escapes de gas las 24 hs.', tipo: 'serv' },
+      { nombre: 'Niñez y Adolescencia', num: '102', tel: '102', desc: 'Línea gratuita de orientación y protección infantil.', tipo: 'serv' }
+    ];
+
+    function renderEmergencias() {
+      return `
+        <h2>🚨 Teléfonos de emergencia · San Nicolás</h2>
+        <p class="m" style="text-align:center;margin-top:-6px">
+          Tocá el botón <b>Llamar ahora</b> desde tu celular para comunicarte de inmediato.
+        </p>
+        <div class="grid">
+          ${TELEFONOS_EMERGENCIA_SN.map(item => `
+            <div class="emerg-card ${item.tipo === 'serv' ? 'serv' : ''}">
+              <div style="text-align:center">
+                <span class="emerg-badge ${item.tipo === 'serv' ? 'serv' : ''}">
+                  ${item.tipo === 'serv' ? '📞 Servicio público' : '🚨 Emergencia 24 hs'}
+                </span>
+                <h4 style="margin:8px 0 2px;font-size:16px">${esc(item.nombre)}</h4>
+                <div class="emerg-num">${esc(item.num)}</div>
+                <div class="m">${esc(item.desc)}</div>
+              </div>
+              <div class="card-actions" style="justify-content:center">
+                <a class="btn ${item.tipo === 'serv' ? '' : 'r'}" href="tel:${esc(item.tel)}">📞 Llamar ahora</a>
+              </div>
+            </div>
+          `).join('')}
+        </div>`;
+    }
+
+    const TURNOS_FARMACIAS_SN = [
+      { turno: 'A', farmacias: [
+        { nombre: 'Farmacia Armellini', dir: 'Av. Central y 31 Oeste · B° Somisa', tel: '3364461234' },
+        { nombre: 'Farmacia Cabrera', dir: 'Av. Falcón 222 · Zona Oeste', tel: '3364423456' },
+        { nombre: 'Farmacia Diamante', dir: 'Av. Álvarez 98 · Centro', tel: '3364421199' },
+        { nombre: 'Farmacia Furlan', dir: '9 de Julio 260 · Centro', tel: '3364424411' },
+        { nombre: 'Farmacia González Pacín', dir: 'De la Nación 314 · Centro', tel: '3364426789' },
+        { nombre: 'Farmacia Héctor López', dir: 'Maipú 794 · Zona Sur', tel: '3364431420' }
+      ]},
+      { turno: 'B', farmacias: [
+        { nombre: 'Farmacia Carrera', dir: 'Almafuerte 204 · Centro', tel: '3364425544' },
+        { nombre: 'Farmacia Cóccaro', dir: 'Rivadavia 978 · Zona Sur', tel: '3364434455' },
+        { nombre: 'Farmacia Del Pueblo', dir: 'De la Nación 450 · Centro', tel: '3364422110' },
+        { nombre: 'Farmacia Dotto', dir: 'Pringles 551 · Zona Oeste', tel: '3364438877' },
+        { nombre: 'Farmacia Melone', dir: 'Av. Juan Domingo Perón 858 · Zona Sur', tel: '3364439900' },
+        { nombre: 'Farmacia Taljame', dir: 'Alberdi 346 · Centro', tel: '3364428910' }
+      ]},
+      { turno: 'C', farmacias: [
+        { nombre: 'Farmacia Amefarma', dir: 'Mitre 200 · Centro', tel: '3364423388' },
+        { nombre: 'Farmacia Garetto', dir: 'Av. Morteo 207 · Centro', tel: '3364427766' },
+        { nombre: 'Farmacia Liliana Latorre', dir: 'Ameghino 347 · Centro', tel: '3364429012' },
+        { nombre: 'Farmacia Ponce', dir: 'Juramento 1445 · Zona Norte', tel: '3364451890' },
+        { nombre: 'Farmacia Rasetto', dir: 'Av. Viale 401 · Zona Norte', tel: '3364454321' },
+        { nombre: 'Farmacia San Nicolás', dir: 'Cochabamba 357 · Zona Oeste', tel: '3364431122' }
+      ]},
+      { turno: 'D', farmacias: [
+        { nombre: 'Farmacia Boffa', dir: 'Av. Savio 1142 · Zona Sur', tel: '3364432233' },
+        { nombre: 'Farmacia Cej', dir: 'Maipú 495 · Centro', tel: '3364425599' },
+        { nombre: 'Farmacia De los Arroyos', dir: 'De la Nación 102 · Centro', tel: '3364428822' },
+        { nombre: 'Farmacia Lombardi', dir: 'Av. Alberdi 548 · Centro', tel: '3364423344' },
+        { nombre: 'Farmacia Porta', dir: 'Av. Savio 147 · Centro', tel: '3364424455' },
+        { nombre: 'Farmacia Romero', dir: 'Av. Juan Domingo Perón 1648 · Zona Sur', tel: '3364435566' }
+      ]},
+      { turno: 'E', farmacias: [
+        { nombre: 'Farmacia Almada', dir: 'Juan B. Justo 357 · Zona Oeste', tel: '3364436677' },
+        { nombre: 'Farmacia Catalán', dir: 'Almafuerte 442 · Centro', tel: '3364426677' },
+        { nombre: 'Farmacia De la Torre', dir: 'Av. Illia 643 · Zona Norte', tel: '3364456677' },
+        { nombre: 'Farmacia Girardi', dir: 'Av. Savio 1634 · Zona Sur', tel: '3364437788' },
+        { nombre: 'Farmacia Henrich', dir: '9 de Julio 63 · Centro', tel: '3364427788' },
+        { nombre: 'Farmacia Tonon', dir: 'Garibaldi 692 · Centro', tel: '3364428899' }
+      ]},
+      { turno: 'F', farmacias: [
+        { nombre: 'Farmacia Cantondebat', dir: 'Brown 598 · Centro', tel: '3364429900' },
+        { nombre: 'Farmacia Cavara', dir: 'Necochea 148 · Centro', tel: '3364436204' },
+        { nombre: 'Farmacia Fénix', dir: 'Garibaldi 281 · Centro', tel: '3364421122' },
+        { nombre: 'Farmacia Frattini', dir: 'Av. Moreno 108 · Centro', tel: '3364422233' },
+        { nombre: 'Farmacia Prat', dir: 'Av. Juan Domingo Perón 1093 · Zona Sur', tel: '3364438899' },
+        { nombre: 'Farmacia Zonta', dir: 'Urquiza 422 · Centro', tel: '3364423355' }
+      ]},
+      { turno: 'G', farmacias: [
+        { nombre: 'Farmacia Barbotti', dir: 'Necochea 299 · Centro', tel: '3364424466' },
+        { nombre: 'Farmacia Brasesco', dir: 'Av. Savio 1270 · Zona Sur', tel: '3364439911' },
+        { nombre: 'Farmacia Cesari', dir: 'De la Nación 183 · Centro', tel: '3364425577' },
+        { nombre: 'Farmacia Conde', dir: 'De la Nación 701 · Zona Sur', tel: '3364426688' },
+        { nombre: 'Farmacia Garaguso', dir: 'Belgrano 320 · Centro', tel: '3364427799' },
+        { nombre: 'Farmacia Prina', dir: 'Av. Illia 739 · Zona Norte', tel: '3364457788' }
+      ]},
+      { turno: 'H', farmacias: [
+        { nombre: 'Farmacia Blanco', dir: 'Benítez 249 · Zona Oeste', tel: '3364431144' },
+        { nombre: 'Farmacia Correa', dir: 'Italia 38 · Centro', tel: '3364428800' },
+        { nombre: 'Farmacia Donatelli', dir: 'Urquiza 499 · Centro', tel: '3364429911' },
+        { nombre: 'Farmacia Farías', dir: 'Av. Savio 238 · Centro', tel: '3364421133' },
+        { nombre: 'Farmacia Gagliardo', dir: 'Av. Juan Domingo Perón 1035 · Zona Sur', tel: '3364432255' },
+        { nombre: 'Farmacia Salvador', dir: 'Av. Moreno 220 · Centro', tel: '3364422244' },
+        { nombre: 'Farmacia Tioni', dir: 'Alvear 1196 · Zona Sur', tel: '3364433366' }
+      ]},
+      { turno: 'I', farmacias: [
+        { nombre: 'Farmacia Alonso', dir: 'Don Bosco 51 · Centro', tel: '3364437687' },
+        { nombre: 'Farmacia Ciminari', dir: 'Av. Alberdi 699 · Zona Oeste', tel: '3364423366' },
+        { nombre: 'Farmacia García', dir: 'Belgrano 182 · Centro', tel: '33644422324' },
+        { nombre: 'Farmacia Gómez', dir: 'Av. Juan Domingo Perón 1366 · Zona Sur', tel: '3364440633' },
+        { nombre: 'Farmacia Leone', dir: 'Bolívar 1045 · Zona Sur', tel: '3364431766' },
+        { nombre: 'Farmacia Plaza Sarmiento', dir: 'España 100 · Centro', tel: '3364424477' }
+      ]},
+      { turno: 'J', farmacias: [
+        { nombre: 'Farmacia Alluchon', dir: 'Olleros 55 · Zona Oeste', tel: '3364434488' },
+        { nombre: 'Farmacia Bongiorno', dir: 'Francia 252 · Centro', tel: '3364425588' },
+        { nombre: 'Farmacia Bracco', dir: 'Av. Savio 373 · Centro', tel: '3364426699' },
+        { nombre: 'Farmacia Cesari', dir: 'De la Nación 183 · Centro', tel: '3364425577' },
+        { nombre: 'Farmacia Floreani', dir: 'Garibaldi 52 · Centro', tel: '3364427700' },
+        { nombre: 'Farmacia Pinasco', dir: 'Alvear 95 · Centro', tel: '3364428811' }
+      ]},
+      { turno: 'K', farmacias: [
+        { nombre: 'Farmacia Andrada', dir: 'Av. Savio 601 · Zona Sur', tel: '3364435599' },
+        { nombre: 'Farmacia María Inés López', dir: 'León Guruciaga 103 · Centro', tel: '3364420142' },
+        { nombre: 'Farmacia Martinelli', dir: 'Av. Pte. Illia 1127 · Zona Norte', tel: '3364422779' },
+        { nombre: 'Farmacia Palau', dir: 'Av. Central 2215 · B° Somisa', tel: '3364462030' },
+        { nombre: 'Farmacia Radium', dir: 'De la Nación 352 · Centro', tel: '3364422327' },
+        { nombre: 'Farmacia Tonello', dir: 'Av. Falcón 651 · Zona Oeste', tel: '3364429882' }
+      ]},
+      { turno: 'L', farmacias: [
+        { nombre: 'Farmacia Baroni', dir: 'Av. Irigoyen 1272 · B° Avamba\'e', tel: '3364451122' },
+        { nombre: 'Farmacia Capra', dir: 'Av. Moreno 466 · Centro', tel: '3364423377' },
+        { nombre: 'Farmacia Hegouaburu', dir: 'Mitre 601 (esq. Lamadrid) · Centro', tel: '3364424488' },
+        { nombre: 'Farmacia Maccaroni', dir: 'Av. Savio 724 · Zona Sur', tel: '3364436600' },
+        { nombre: 'Farmacia Menna', dir: 'Rivadavia 501 · Centro', tel: '3364425500' },
+        { nombre: 'Farmacia Pucciarelli', dir: 'Lavalle 215 · Centro', tel: '3364426611' }
+      ]}
+    ];
+
+    function getFarmaciasTurnoHoy() {
+      const ahora = new Date();
+      const arMs = ahora.getTime() - (3 * 3600000);
+      const arDate = new Date(arMs);
+      const minsDelDia = arDate.getUTCHours() * 60 + arDate.getUTCMinutes();
+      if (minsDelDia < (8 * 60 + 30)) arDate.setUTCDate(arDate.getUTCDate() - 1);
+
+      const anchorDays = Math.floor(Date.UTC(2026, 11, 3) / 86400000);
+      const currentDays = Math.floor(Date.UTC(arDate.getUTCFullYear(), arDate.getUTCMonth(), arDate.getUTCDate()) / 86400000);
+      const diff = currentDays - anchorDays;
+      const idx = (((11 + diff) % 12) + 12) % 12;
+      const grupo = TURNOS_FARMACIAS_SN[idx];
+
+      const fechaInicio = new Date(Date.UTC(arDate.getUTCFullYear(), arDate.getUTCMonth(), arDate.getUTCDate(), 12, 0, 0));
+      const fechaFin = new Date(fechaInicio.getTime() + 86400000);
+      const fmt = d => d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' });
+
+      return { turno: grupo.turno, lista: grupo.farmacias, fechaStr: fmt(fechaInicio), fechaSigStr: fmt(fechaFin) };
+    }
+
+    function renderFarmaciasTurno() {
+      const { turno, lista, fechaStr, fechaSigStr } = getFarmaciasTurnoHoy();
+      return `
+        <h2>🏥 Farmacias de turno en San Nicolás · Turno ${esc(turno)}</h2>
+        <p class="m" style="text-align:center;margin-top:-6px">
+          Guardia activa desde el <b>${esc(fechaStr)} a las 08:30 hs</b> hasta el <b>${esc(fechaSigStr)} a las 08:30 hs</b>.<br>
+          <small>Cronograma oficial de 12 turnos rotativos (A–L) del Colegio de Farmacéuticos de San Nicolás.</small>
+        </p>
+        <div class="grid">
+          ${lista.map(f => `
+            <div class="farmacia-card">
+              <div style="text-align:center">
+                <span class="farmacia-badge">🟢 Turno ${esc(turno)} · 24 hs</span>
+                <h4 style="margin:8px 0 4px;font-size:16px">${esc(f.nombre)}</h4>
+                <div class="m" style="margin-top:2px">📍 <b>${esc(f.dir)}</b></div>
+                <div class="m" style="margin-top:4px">📞 Tel: ${esc(f.tel)}</div>
+              </div>
+              <div class="card-actions" style="justify-content:center">
+                <a class="btn g" href="tel:${esc(f.tel)}">📞 Llamar</a>
+                <a class="btn s" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.nombre + ' ' + f.dir + ' San Nicolás de los Arroyos')}">🗺️ Cómo llegar</a>
+              </div>
+            </div>
+          `).join('')}
+        </div>`;
+    }
+
+    function toggleMenu() {
+      const nv = $('#nv');
+      if (nv) nv.classList.toggle('open');
+    }
+
+    document.addEventListener('click', e => {
+      const nv = $('#nv');
+      const btn = $('#menu-btn');
+      if (nv && nv.classList.contains('open') && !nv.contains(e.target) && (!btn || !btn.contains(e.target))) {
+        nv.classList.remove('open');
+      }
+    });
+
+    function nav() {
+      const L = [
+        ['inicio', '🏠 Inicio'],
+        ['mapa', '🗺️ Mapa'],
+        ['registro', '🏪 Registrar mi comercio'],
+        ...(AU ? [['cuenta', '👤 Mi panel']] : [['cuenta', '🔑 Ingresar']]),
+        ...(ROL === 'admin' ? [['admin', '⚙️ Admin']] : [])
+      ];
+      $('#nv').innerHTML = L.map(([k, l]) =>
+        `<a class="${view === k ? 'on' : ''}" onclick="go('${k}')">${l}</a>`
+      ).join('');
+    }
+
+    function go(v) {
+      view = v;
+      const nv = $('#nv');
+      if (nv) nv.classList.remove('open');
+      draw();
+    }
+
+    function draw() {
+      nav();
+      window.scrollTo(0, 0);
+      if (view === 'inicio') vInicio();
+      else if (view === 'mapa') vMapa();
+      else if (view === 'registro') vReg();
+      else if (view === 'cuenta') vCuenta();
+      else if (view === 'admin') vAdm();
+    }
+
+    async function load() {
+      if (!sb) return;
+      try {
+        const [a, b, c] = await Promise.all([
+          sb.from('categorias').select('nombre').order('orden'),
+          sb.from('comercios').select('*').eq('estado', 'aprobado').order('destacado', { ascending: false }),
+          sb.from('publicaciones').select('*').order('id', { ascending: false })
+        ]);
+
+        if (a.data && a.data.length) {
+          const base = [];
+          a.data
+            .map(x => normalizeCat(x.nombre))
+            .filter(n => n.toLowerCase() !== 'todas')
+            .forEach(n => {
+              if (!base.includes(n)) base.push(n);
+              if (n === 'Ferretería' && !base.includes('Hogar y deco')) base.push('Hogar y deco');
+            });
+          if (!base.includes('Ferretería')) base.splice(Math.max(0, base.length - 2), 0, 'Ferretería');
+          if (!base.includes('Hogar y deco')) base.splice(Math.max(0, base.length - 2), 0, 'Hogar y deco');
+          if (!base.includes('Farmacias de turno')) base.push('Farmacias de turno');
+          if (!base.includes('Teléfonos de emergencia')) base.push('Teléfonos de emergencia');
+          S.cats = base;
+        }
+        S.shops = (b.data || []).map(s => ({ ...s, categoria: normalizeCat(s.categoria) }));
+        const okIds = new Set(S.shops.map(x => String(x.id).trim()));
+        S.prods = (c.data || [])
+          .filter(p => p.activa !== false && okIds.has(String(p.comercio_id).trim()))
+          .map(p => ({ ...p, categoria: normalizeCat(p.categoria), activa: true }));
+      } catch (err) {
+        console.error('Error cargando datos:', err);
+      }
+    }
+
+    async function setUser(u) {
+      AU = u;
+      ROL = null;
+      if (!u) return;
+
+      const p = await sb.from('perfiles').select('rol').eq('id', u.id).maybeSingle();
+      if (!p.data) {
+        await sb.from('perfiles').insert({ id: u.id, email: u.email, rol: 'comerciante' });
+        ROL = 'comerciante';
+      } else {
+        ROL = p.data.rol;
+      }
+
+      const metaShop = u.user_metadata && u.user_metadata.pending_shop;
+      const localRaw = localStorage.getItem('mn_pend');
+      const pendData = metaShop || (localRaw ? JSON.parse(localRaw) : null);
+
+      if (pendData) {
+        const ex = await sb.from('comercios').select('id').eq('owner_id', u.id).limit(1);
+        if (!ex.data || !ex.data.length) {
+          const created = await mkShop(pendData, null, true);
+          if (created) {
+            localStorage.removeItem('mn_pend');
+            await sb.auth.updateUser({ data: { pending_shop: null } });
+          }
+        } else {
+          localStorage.removeItem('mn_pend');
+        }
+      }
+    }
+
+    function res() {
+      const e = $('#rh');
+      if (!e) return;
+
+      const q = F.q.toLowerCase().trim();
+      if (q && F.cat) {
+        F.cat = '';
+        document.querySelectorAll('.cat').forEach(b => b.classList.remove('on'));
+      }
+      if (F.cat === 'Farmacias de turno') { e.innerHTML = renderFarmaciasTurno(); return; }
+      if (F.cat === 'Teléfonos de emergencia') { e.innerHTML = renderEmergencias(); return; }
+      if (!F.cat && !q) { e.innerHTML = ''; return; }
+
+      let l = S.shops.filter(s => {
+        const matchCat = !F.cat || s.categoria === F.cat;
+        if (!q) return matchCat;
+        const directMatch = (s.nombre + ' ' + (s.descripcion || '') + ' ' + s.categoria + ' ' + (s.direccion || '')).toLowerCase().includes(q);
+        const hasMatchingProd = S.prods.some(p => sameId(p.comercio_id, s.id) && (p.nombre + ' ' + (p.descripcion || '') + ' ' + (p.categoria || '')).toLowerCase().includes(q));
+        return directMatch || hasMatchingProd;
+      });
+
+      let prodsMatch = q ? S.prods.filter(p => {
+        const s = shop(p.comercio_id);
+        if (!s) return false;
+        return (p.nombre + ' ' + (p.descripcion || '') + ' ' + (p.categoria || '') + ' ' + s.nombre + ' ' + s.categoria).toLowerCase().includes(q);
+      }) : [];
+
+      const title = F.cat ? `Comercios en ${esc(F.cat)}` : 'Resultados en todas las categorías';
+
+      e.innerHTML = `
+        <h2>${title}</h2>
+        <div class="grid">${l.map(sc).join('') || '<p class="m">No encontramos comercios con esa búsqueda.</p>'}</div>
+        ${q ? `
+          <h3 style="margin-top:20px">Productos y servicios encontrados (${prodsMatch.length})</h3>
+          <div class="grid">${prodsMatch.map(pc).join('') || '<p class="m">No encontramos productos publicados con esa palabra clave.</p>'}</div>
+        ` : ''}`;
+    }
+
+    function setCat(c) {
+      F.cat = (F.cat === c) ? '' : c;
+      if (F.cat) {
+        F.q = '';
+        const inp = $('#hero-q');
+        if (inp) inp.value = '';
+      }
+      document.querySelectorAll('.cat').forEach(b => b.classList.toggle('on', b.dataset.c === F.cat));
+      res();
+      const rh = $('#rh');
+      if (rh && F.cat) rh.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function doSearch() {
+      const inp = $('#hero-q');
+      if (inp) F.q = inp.value;
+      res();
+      const rh = $('#rh');
+      if (rh && (F.q.trim() || F.cat)) rh.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function vInicio() {
+      const dest = S.shops.filter(s => s.destacado);
+      const promo = S.prods.filter(p => p.en_promocion);
+      const catsComercios = S.cats.filter(c => !CATS_ESPECIALES.has(c));
+      const catsUtilidad = S.cats.filter(c => CATS_ESPECIALES.has(c));
+
+      const CATS_TWO_ICONS = new Set([
+        'Verdulería', 'Verdulería y frutería', 'Panadería',
+        'Ferretería', 'Ferretería y bazar', 'Hogar y ferretería',
+        'Hogar y deco', 'Estética y cuidado', 'Salud y belleza'
+      ]);
+
+      const icoClass = c => {
+        if (c === 'Carnicería') return 'ico-4';
+        if (CATS_TWO_ICONS.has(c)) return 'ico-2';
+        return '';
+      };
+
+      const renderCatBtn = (c, extraClass = '') => `
+        <button class="cat ${extraClass} ${F.cat === c ? 'on' : ''}" data-c="${esc(c)}" onclick="setCat('${esc(c)}')">
+          <span class="cat-ico ${icoClass(c)}">${IC[c] || '🏷️'}</span>
+          <b>${esc(c)}</b>
+        </button>`;
+
+      $('#app').innerHTML = `
+        <div class="hero">
+          <div class="hero-wm" aria-hidden="true">
+            <span>SAN</span>
+            <span>NICOLÁS</span>
+          </div>
+          <h1>COMPRÁ CERCA. <b>COMPRÁ LOCAL.</b></h1>
+          <div>El punto de encuentro digital del comercio de San Nicolás de los Arroyos.</div>
+          <div class="hero-search">
+            <input id="hero-q" placeholder="Buscá un comercio o producto (ej: pan, fletes, Mitre)..." value="${esc(F.q)}" oninput="F.q=this.value;res()" onkeydown="if(event.key==='Enter')doSearch()">
+            <button class="btn" onclick="doSearch()">🔍 Buscar</button>
+          </div>
+        </div>
+
+        <h2>Categorías</h2>
+        <div class="cats">${catsComercios.map(c => renderCatBtn(c)).join('')}</div>
+
+        ${catsUtilidad.length ? `
+          <div class="cats-util">
+            ${catsUtilidad.map(c => renderCatBtn(c, c === 'Farmacias de turno' ? 'cat-farmacia' : 'cat-emergencia')).join('')}
+          </div>
+        ` : ''}
+
+        <div id="rh"></div>
+
+        <h2>Comercios destacados</h2>
+        <div class="grid">${dest.map(sc).join('') || '<p class="m">Aún no hay comercios destacados.</p>'}</div>
+
+        ${promo.length ? `<h2>Promociones</h2><div class="grid">${promo.map(pc).join('')}</div>` : ''}
+
+        <div class="card" style="margin-top:26px">
+          <b>¿Tenés un comercio o emprendimiento en San Nicolás?</b>
+          <div class="m" style="margin:6px 0">Publicá tus productos y servicios gratis para que tus vecinos te encuentren.</div>
+          <div class="card-actions">
+            <button class="btn" onclick="go('registro')">Registrar mi comercio</button>
+            ${!AU ? `<button class="btn s" onclick="go('cuenta')">🔑 Ya tengo cuenta · Ingresar</button>` : ''}
+          </div>
+        </div>`;
+
+      res();
+    }
+
+    function compartir(nombre, id) {
+      const url = `${location.origin}${location.pathname}#comercio-${id}`;
+      if (navigator.share) {
+        navigator.share({ title: nombre + ' · Mercado Nicoleño', text: `Mirá ${nombre} en Mercado Nicoleño`, url }).catch(() => {});
+      } else {
+        const tmp = document.createElement('input');
+        tmp.value = url;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        tmp.remove();
+        toast('Enlace del comercio copiado al portapapeles ✔', 'ok');
+      }
+    }
+
+    function compartirProducto(nombreProd, prodId) {
+      const url = getProductShareUrl(prodId);
+      const texto = `Mirá "${nombreProd}" en Mercado Nicoleño: ${url}`;
+      if (navigator.share) {
+        navigator.share({
+          title: `${nombreProd} · Mercado Nicoleño`,
+          text: `¡Hola! Mirá este producto que vi en Mercado Nicoleño: ${nombreProd}`,
+          url
+        }).catch(() => {});
+      } else {
+        const tmp = document.createElement('input');
+        tmp.value = texto;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        tmp.remove();
+        toast('Enlace directo al producto copiado ✔', 'ok');
+      }
+    }
+
+    async function ficha(id, highlightProdId = null) {
+      const s = shop(id);
+      if (!s) return;
+      let l = S.prods.filter(x => sameId(x.comercio_id, id));
+      const saludoComercio = `¡Hola ${s.nombre}! ¿Cómo estás? Te contacto desde Mercado Nicoleño porque vi tu comercio y quería consultarte.`;
+
+      const renderFicha = lista => {
+        $('#md').innerHTML = `
+          <div class="modal" onclick="if(event.target===this)$('#md').innerHTML=''">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                <span class="tag b">${esc(s.categoria)}</span>
+                <button class="btn s" onclick="$('#md').innerHTML=''" aria-label="Cerrar">✕</button>
+              </div>
+              ${s.foto_url ? `<img src="${esc(s.foto_url)}" alt="${esc(s.nombre)}" onclick="verFoto(this.src, this.alt)" title="Tocar para ampliar foto" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;cursor:zoom-in" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'">` : ''}
+              <h2 style="margin:10px 0 4px">${esc(s.nombre)}</h2>
+              <div class="m" style="text-align:center">${dt(s)}</div>
+              <p style="text-align:center">${esc(s.descripcion)}</p>
+              <p style="text-align:center">
+                ${esServicioDomicilio(s)
+                  ? '🛵 <b>Trabaja a domicilio (sin local físico)</b><br>'
+                  : (s.direccion ? `📍 ${esc(s.direccion)}<br>` : '')}
+                🕒 ${esc(s.horarios || 'A consultar')}
+              </p>
+              <div class="card-actions">
+                ${wb(s, saludoComercio, 'Contactar por WhatsApp')}
+                <button class="btn s" onclick="compartir('${esc(s.nombre).replace(/'/g, '&#39;')}', ${s.id})">📤 Compartir</button>
+              </div>
+              <h3>Publicaciones del comercio (${lista.length})</h3>
+              <div class="grid">${lista.map(pc).join('') || '<p class="m">Todavía no cargó publicaciones.</p>'}</div>
+            </div>
+          </div>`;
+
+        if (highlightProdId) {
+          setTimeout(() => {
+            const target = $(`#prod-card-${highlightProdId}`);
+            if (target) {
+              target.style.border = '2.5px solid var(--o)';
+              target.style.boxShadow = '0 0 0 4px rgba(255, 122, 26, 0.25)';
+              target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }, 60);
+        }
+      };
+
+      renderFicha(l);
+
+      if (sb) {
+        try {
+          const { data } = await sb.from('publicaciones').select('*').eq('comercio_id', s.id).order('id', { ascending: false });
+          if (data && data.length) {
+            const frescas = data.filter(p => p.activa !== false);
+            if (frescas.length !== l.length) {
+              S.prods = [
+                ...S.prods.filter(p => !sameId(p.comercio_id, s.id)),
+                ...frescas
+              ];
+              renderFicha(frescas);
+            }
+          }
+        } catch (err) {
+          console.warn('No se pudieron refrescar las publicaciones del comercio:', err);
+        }
+      }
+    }
+
+    function openFromHash() {
+      const h = location.hash || '';
+      const prodMatch = h.match(/^#producto-(\d+)$/);
+      if (prodMatch) {
+        const prodId = Number(prodMatch[1]);
+        const prod = S.prods.find(p => Number(p.id) === prodId);
+        if (prod && shop(prod.comercio_id)) { ficha(prod.comercio_id, prod.id); return true; }
+      }
+      const shopMatch = h.match(/^#comercio-(\d+)$/);
+      if (shopMatch) {
+        const shopId = Number(shopMatch[1]);
+        if (shop(shopId)) { ficha(shopId); return true; }
+      }
+      return false;
+    }
+
+    window.addEventListener('hashchange', () => {
+      if (S.prods.length || S.shops.length) openFromHash();
+    });
+
+    function vMapa() {
+      $('#app').innerHTML = `
+        <h2>Mapa de comercios · San Nicolás</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px">
+          <select id="map-cat" style="max-width:260px" onchange="F.mapCat=this.value;renderMapPins()">
+            <option value="">Todas las categorías</option>
+            ${S.cats.filter(c => !CATS_ESPECIALES.has(c)).map(c => `<option value="${esc(c)}" ${F.mapCat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+          </select>
+          <button class="btn s" onclick="locate()">📍 Mi ubicación</button>
+        </div>
+        <div id="map"></div>`;
+
+      if (MAP) { MAP.remove(); MAP = null; }
+      MAP = L.map('map').setView([-33.335, -60.225], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(MAP);
+      renderMapPins();
+    }
+
+    let mapLayer = null;
+    function renderMapPins() {
+      if (!MAP) return;
+      if (mapLayer) mapLayer.remove();
+      mapLayer = L.layerGroup().addTo(MAP);
+      S.shops.filter(s => s.lat != null && s.lng != null && (!F.mapCat || s.categoria === F.mapCat)).forEach(s => {
+        L.marker([s.lat, s.lng]).addTo(mapLayer).bindPopup(
+          `<b>${esc(s.nombre)}</b><br>${esc(s.categoria)}<br>${esc(s.direccion || '')}<br><button class="btn" style="margin-top:6px;padding:4px 10px" onclick="ficha(${s.id})">Ver ficha</button>`
+        );
+      });
+    }
+
+    function locate() {
+      if (!navigator.geolocation) return toast('Geolocalización no disponible.', 'err');
+      navigator.geolocation.getCurrentPosition(p => {
+        S.loc = { lat: p.coords.latitude, lng: p.coords.longitude };
+        if (MAP) MAP.setView([S.loc.lat, S.loc.lng], 15);
+        toast('Ubicación actualizada ✔', 'ok');
+      }, () => toast('No se pudo obtener tu ubicación.', 'err'));
+    }
+
+    async function geocodeSanNicolas(direccion) {
+      if (!direccion) return null;
+      const query = `${direccion}, San Nicolás de los Arroyos, Buenos Aires, Argentina`;
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
+        const data = await res.json();
+        if (data && data[0]) return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+      } catch (e) {}
+      return null;
+    }
+
+    function onRegModChange(val) {
+      const dirInput = $('#ra');
+      const gpsBox = $('#gps-reg-box');
+      const hint = $('#mod-hint');
+      if (!dirInput) return;
+      if (val === 'domicilio') {
+        dirInput.value = '';
+        dirInput.disabled = true;
+        dirInput.placeholder = 'No requiere dirección (Trabaja a domicilio)';
+        if (gpsBox) gpsBox.style.display = 'none';
+        if (hint) hint.innerHTML = '🛵 <b>Servicio a domicilio:</b> Se aclarará en tu ficha que trabajás a domicilio (no requiere dirección física ni ubicación en el mapa).';
+      } else {
+        dirInput.disabled = false;
+        dirInput.placeholder = 'Dirección del local * (ej: Mitre 250)';
+        if (gpsBox) gpsBox.style.display = 'block';
+        if (hint) hint.innerHTML = '📍 <b>Local físico:</b> Ingresá calle y altura para que los clientes te encuentren en el mapa.';
+      }
+    }
+
+    function onEditModChange(val) {
+      const dirInput = $('#ea');
+      const gpsBox = $('#gps-edit-box');
+      if (!dirInput) return;
+      if (val === 'domicilio') {
+        dirInput.value = '';
+        dirInput.disabled = true;
+        dirInput.placeholder = 'No requiere dirección (Trabaja a domicilio)';
+        if (gpsBox) gpsBox.style.display = 'none';
+      } else {
+        dirInput.disabled = false;
+        dirInput.placeholder = 'Dirección del local * (ej: Mitre 250)';
+        if (gpsBox) gpsBox.style.display = 'block';
+      }
+    }
+
+    function glEdit() {
+      if (!navigator.geolocation) return toast('Geolocalización no disponible.', 'err');
+      navigator.geolocation.getCurrentPosition(p => {
+        window.RL_EDIT = { lat: p.coords.latitude, lng: p.coords.longitude };
+        say('rl-edit', 'Nueva ubicación GPS capturada ✔');
+        toast('Ubicación del local capturada ✔', 'ok');
+      }, () => toast('No se pudo obtener la ubicación.', 'err'));
+    }
+
+    function vReg() {
+      $('#app').innerHTML = `
+        <h2>Registrá tu comercio gratis</h2>
+        <p class="m" style="text-align:center">Tu comercio queda «pendiente» hasta que el administrador lo apruebe.</p>
+        <div id="fe" class="err" style="text-align:center"></div>
+        <div class="row">
+          <input id="rn" placeholder="Nombre del comercio o servicio *">
+          <input id="ro" placeholder="Nombre y apellido del responsable">
+          <select id="rc">${S.cats.filter(c => !CATS_ESPECIALES.has(c)).map(c => `<option>${esc(c)}</option>`).join('')}</select>
+          <select id="rmod" onchange="onRegModChange(this.value)">
+            <option value="local" selected>🏪 Tengo local físico (con dirección)</option>
+            <option value="domicilio">🛵 Trabajo a domicilio (sin local físico)</option>
+          </select>
+          <input id="ra" placeholder="Dirección del local * (ej: Mitre 250)">
+          <input id="rw" placeholder="WhatsApp (ej: 3364123456)" inputmode="numeric">
+          <input id="rh" placeholder="Horarios (ej: Lun a Vie 9 a 18)">
+        </div>
+        <div id="mod-hint" class="m" style="text-align:center;margin:4px 0 8px">
+          📍 <b>Local físico:</b> Ingresá calle y altura para que los clientes te encuentren en el mapa.
+        </div>
+        <textarea id="rd" rows="3" placeholder="Descripción del negocio (qué vendés o qué servicios ofrecés)"></textarea>
+        <div class="row">
+          <input id="re" type="email" placeholder="Correo electrónico *" value="${esc(AU ? AU.email : '')}" ${AU ? 'disabled' : ''}>
+          <input id="rk" type="password" placeholder="${AU ? 'Sesión ya iniciada' : 'Contraseña (mín. 6 caracteres) *'}" ${AU ? 'disabled' : ''}>
+        </div>
+        <div class="row" style="align-items:center">
+          <div>
+            <label class="m">Foto del comercio o logo (opcional)</label>
+            <input id="rp" type="file" accept="image/*">
+          </div>
+          <div id="gps-reg-box">
+            <button type="button" class="btn s" onclick="gl()">📍 Ajustar ubicación con mi GPS</button>
+            <div id="rl" class="m" style="margin-top:4px">${RL ? 'Ubicación GPS guardada ✔' : 'Opcional: también se ubica automáticamente por tu dirección.'}</div>
+          </div>
+        </div>
+        <div class="card-actions" style="margin-top:14px">
+          <button id="btn-reg" class="btn" onclick="reg()">Enviar registro</button>
+          ${!AU
+            ? `<button type="button" class="btn s" onclick="go('cuenta')">🔑 Ya tengo cuenta · Ingresar</button>`
+            : `<button type="button" class="btn s" onclick="logout('registro')">🚪 Cerrar sesión (${esc(AU.email)}) para crear otra cuenta</button>`}
+        </div>`;
+    }
+
+    function gl() {
+      if (!navigator.geolocation) return toast('Geolocalización no disponible.', 'err');
+      navigator.geolocation.getCurrentPosition(p => {
+        RL = { lat: p.coords.latitude, lng: p.coords.longitude };
+        say('rl', 'Ubicación guardada ✔');
+        toast('Ubicación del local capturada ✔', 'ok');
+      }, () => toast('No se pudo obtener la ubicación.', 'err'));
+    }
+
+    function compressImageToBlob(file, maxSize = 900) {
+      return new Promise(resolve => {
+        if (!file) return resolve(null);
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const k = Math.min(1, maxSize / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * k);
+          c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob(blob => resolve(blob), 'image/jpeg', 0.8);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+        img.src = url;
+      });
+    }
+
+    async function reg() {
+      const btn = $('#btn-reg');
+      const v = i => $('#' + i).value.trim();
+      const errs = [];
+      const n = v('rn'), mod = v('rmod'), dir = v('ra'), w = wn(v('rw')), m = AU ? AU.email : v('re'), d = v('rd'), k = AU ? '' : $('#rk').value;
+      const esDomicilio = mod === 'domicilio';
+
+      if (!n) errs.push('Ingresá el nombre del comercio o servicio.');
+      if (!esDomicilio && !dir) errs.push('Ingresá la dirección del local para ubicarlo en el mapa (o elegí «Trabajo a domicilio»).');
+      if (!/^\S+@\S+\.\S+$/.test(m)) errs.push('Ingresá un correo electrónico válido.');
+      if (!AU && k.length < 6) errs.push('La contraseña debe tener al menos 6 caracteres.');
+      if (errs.length) return say('fe', errs.join('<br>'));
+
+      btn.disabled = true;
+      btn.textContent = 'Ubicando y procesando...';
+
+      try {
+        const photoBlob = await compressImageToBlob($('#rp').files[0]);
+        let coords = esDomicilio ? null : RL;
+        if (!esDomicilio && !coords && dir) coords = await geocodeSanNicolas(dir);
+
+        const shopPayload = {
+          nombre: n,
+          responsable: v('ro'),
+          categoria: v('rc'),
+          direccion: esDomicilio ? DOMICILIO_TXT : dir,
+          whatsapp: w || null,
+          email: m,
+          descripcion: d,
+          horarios: v('rh') || 'A consultar',
+          lat: coords ? coords.lat : null,
+          lng: coords ? coords.lng : null,
+          marcado: flag(n + ' ' + d)
+        };
+
+        if (AU) { await mkShop(shopPayload, photoBlob); return; }
+
+        const r = await sb.auth.signUp({
+          email: m,
+          password: k,
+          options: { data: { pending_shop: shopPayload } }
+        });
+
+        if (r.error) {
+          throw new Error(r.error.message.includes('already') ? 'Ese correo ya está registrado. Ingresá en Mi panel.' : r.error.message);
+        }
+
+        if (r.data.session) {
+          await setUser(r.data.user);
+          await mkShop(shopPayload, photoBlob);
+        } else {
+          localStorage.setItem('mn_pend', JSON.stringify(shopPayload));
+          $('#app').innerHTML = `
+            <div class="card" style="max-width:520px;margin:20px auto">
+              <div class="ok" style="font-size:18px">¡Revisá tu correo electrónico! ✉️</div>
+              <p>Te enviamos un enlace de confirmación a <b>${esc(m)}</b>.</p>
+              <p class="m">Cuando confirmes tu correo e inicies sesión, tu comercio quedará registrado automáticamente.</p>
+              <button class="btn" onclick="go('cuenta')">Ir a Ingresar</button>
+            </div>`;
+        }
+      } catch (err) {
+        say('fe', err.message || String(err));
+        btn.disabled = false;
+        btn.textContent = 'Enviar registro';
+      }
+    }
+
+    async function mkShop(p, photoBlob, quiet = false) {
+      let url = null;
+      if (photoBlob) {
+        const path = `${AU.id}/${Date.now()}.jpg`;
+        const up = await sb.storage.from('fotos').upload(path, photoBlob, { contentType: 'image/jpeg' });
+        if (!up.error) url = sb.storage.from('fotos').getPublicUrl(path).data.publicUrl;
+      }
+
+      const row = { ...p, owner_id: AU.id, foto_url: url };
+      const r = await sb.from('comercios').insert(row);
+
+      if (r.error) {
+        const dup = r.error.code === '23505';
+        if (!quiet) say('fe', dup ? 'Ya existe un comercio registrado con ese nombre o WhatsApp.' : 'No se pudo registrar: ' + r.error.message);
+        return dup;
+      }
+
+      RL = null;
+      if (!quiet) {
+        toast('¡Registro enviado! Queda pendiente de aprobación.', 'ok');
+        go('cuenta');
+      }
+      return true;
+    }
+
+    async function vCuenta() {
+      if (!AU) {
+        $('#app').innerHTML = `
+          <div class="card" style="max-width:440px;margin:20px auto">
+            <h2 style="margin-top:0">Ingresar a mi cuenta</h2>
+            <div id="fe" class="err"></div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <input id="le" type="email" placeholder="Correo electrónico">
+              <input id="lk" type="password" placeholder="Contraseña" onkeydown="if(event.key==='Enter')login()">
+              <button id="btn-login" class="btn" onclick="login()">Ingresar</button>
+              <button class="btn s" onclick="go('registro')">No tengo cuenta · Registrarme</button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const { data: shops } = await sb.from('comercios').select('*').eq('owner_id', AU.id);
+      const s = shops && shops[0];
+      if (s) s.categoria = normalizeCat(s.categoria);
+      window.MS = s;
+
+      if (!s) {
+        $('#app').innerHTML = `
+          <div class="card" style="max-width:500px;margin:20px auto">
+            <p>Sesión iniciada como <b>${esc(AU.email)}</b></p>
+            <p class="m">Todavía no tenés un comercio registrado en esta cuenta.</p>
+            <div class="card-actions">
+              <button class="btn" onclick="go('registro')">Registrar mi comercio</button>
+              <button class="btn s" onclick="logout()">Cerrar sesión</button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const { data: prods } = await sb.from('publicaciones').select('*').eq('comercio_id', s.id).order('id', { ascending: false });
+      window.MIS_PRODS = prods || [];
+
+      $('#app').innerHTML = `
+        <div class="card" style="margin-bottom:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+            <div style="text-align:left">
+              <h2 style="margin:0;text-align:left">${esc(s.nombre)}</h2>
+              <div style="margin-top:4px">
+                Estado: <span class="tag ${s.estado === 'aprobado' ? '' : 'b'}">${esc(s.estado)}</span>
+                ${s.destacado ? '<span class="tag" style="margin-left:4px">⭐ Destacado</span>' : ''}
+              </div>
+              <div class="m" style="margin-top:4px">
+                ${esServicioDomicilio(s) ? '🛵 Servicio a domicilio' : (s.direccion ? `📍 ${esc(s.direccion)}` : '')}
+              </div>
+            </div>
+            <div class="card-actions" style="margin-top:0">
+              <button class="btn s" onclick="const b=$('#edit-shop-box');b.style.display=b.style.display==='none'?'block':'none'">✏️ Editar datos</button>
+              <button class="btn s" onclick="logout()">Cerrar sesión</button>
+            </div>
+          </div>
+          ${s.estado !== 'aprobado' ? '<p class="m" style="margin-top:10px;text-align:left">Tu comercio está pendiente de aprobación por el administrador. Cuando sea aprobado aparecerá públicamente en el catálogo y en el mapa.</p>' : ''}
+        </div>
+
+        <div id="edit-shop-box" class="card" style="display:none;margin-bottom:16px">
+          <h3 style="margin-top:0">Editar datos de mi comercio</h3>
+          <div class="row">
+            <input id="en" value="${esc(s.nombre || '')}" placeholder="Nombre del comercio *">
+            <input id="eo" value="${esc(s.responsable || '')}" placeholder="Nombre y apellido del responsable">
+            <select id="ec">${S.cats.filter(c => !CATS_ESPECIALES.has(c)).map(c => `<option value="${esc(c)}" ${c === s.categoria ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+            <select id="emod" onchange="onEditModChange(this.value)">
+              <option value="local" ${!esServicioDomicilio(s) ? 'selected' : ''}>🏪 Local físico (con dirección)</option>
+              <option value="domicilio" ${esServicioDomicilio(s) ? 'selected' : ''}>🛵 Trabajo a domicilio (sin local físico)</option>
+            </select>
+            <input id="ea" value="${esc(esServicioDomicilio(s) ? '' : (s.direccion || ''))}" placeholder="${esServicioDomicilio(s) ? 'No requiere dirección (Trabaja a domicilio)' : 'Dirección del local * (ej: Mitre 250)'}" ${esServicioDomicilio(s) ? 'disabled' : ''}>
+            <input id="ew" value="${esc(s.whatsapp || '')}" placeholder="WhatsApp" inputmode="numeric">
+            <input id="eh" value="${esc(s.horarios || '')}" placeholder="Horarios">
+          </div>
+          <textarea id="ed" rows="2" placeholder="Descripción del comercio" style="margin-bottom:8px">${esc(s.descripcion || '')}</textarea>
+          <div class="row" style="align-items:center">
+            <div style="text-align:left">
+              <label class="m">Cambiar foto del comercio (opcional)</label>
+              <input id="ep" type="file" accept="image/*">
+            </div>
+            <div id="gps-edit-box" style="${esServicioDomicilio(s) ? 'display:none' : ''}">
+              <button type="button" class="btn s" onclick="glEdit()">📍 Ajustar ubicación con mi GPS</button>
+              <div id="rl-edit" class="m" style="margin-top:4px">${s.lat != null ? 'Ubicación vinculada al mapa ✔' : 'Se vinculará automáticamente al guardar la dirección'}</div>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button id="btn-upd" class="btn" onclick="upd()">Guardar cambios</button>
+            <button class="btn s" onclick="$('#edit-shop-box').style.display='none'">Cerrar</button>
+          </div>
+          <div id="fe"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <h3 style="margin-top:0">Publicar nuevo producto o servicio</h3>
+          <div class="row">
+            <input id="pn" placeholder="Nombre del producto o servicio *">
+            <input id="pp" type="number" min="0" placeholder="Precio $ *">
+          </div>
+          <textarea id="pd" rows="2" placeholder="Descripción adicional (detalles, formas de pago o envío)"></textarea>
+          <div class="row" style="align-items:center">
+            <div style="text-align:left">
+              <label class="m">Foto del producto (opcional)</label>
+              <input id="pf" type="file" accept="image/*" onchange="prevProdImg(this)">
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;justify-content:center;cursor:pointer">
+              <input id="po" type="checkbox" style="width:auto"> Marcar como oferta destacada
+            </label>
+          </div>
+          <img id="p-prev" style="display:none;max-height:140px;margin:8px auto;border-radius:10px" alt="Vista previa">
+          <button id="btn-addp" class="btn" onclick="addP()">Publicar ahora</button>
+          <div id="pe"></div>
+        </div>
+
+        <h3>Mis publicaciones (${(prods || []).length})</h3>
+        <div class="grid">
+          ${(prods || []).map(p => `
+            <div class="card">
+              <div>
+                ${imgTag(p.foto_url, p.nombre)}
+                <b>${esc(p.nombre)}</b>
+                <div class="pr">${money(p.precio)}</div>
+                <div class="m" style="white-space:pre-line">${esc(p.descripcion || '')}</div>
+                <div class="m" style="margin-top:4px">${p.en_promocion ? '🏷️ En promo' : ''}</div>
+              </div>
+              <div class="card-actions">
+                <button class="btn s" onclick="openEditProd(${p.id})">✏️ Editar</button>
+                <button class="btn r" onclick="dp(${p.id})">Eliminar</button>
+              </div>
+            </div>`).join('') || '<p class="m">Todavía no tenés publicaciones cargadas.</p>'}
+        </div>`;
+    }
+
+    function openEditProd(id) {
+      const p = (window.MIS_PRODS || []).find(x => sameId(x.id, id));
+      if (!p) return;
+      $('#md').innerHTML = `
+        <div class="modal" onclick="if(event.target===this)$('#md').innerHTML=''">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <h3 style="margin:0">Editar publicación</h3>
+              <button class="btn s" onclick="$('#md').innerHTML=''" aria-label="Cerrar">✕</button>
+            </div>
+            <div id="epe" class="err"></div>
+            <div class="row">
+              <input id="epn" value="${esc(p.nombre || '')}" placeholder="Nombre del producto o servicio *">
+              <input id="epp" type="number" min="0" value="${esc(p.precio ?? '')}" placeholder="Precio $ *">
+            </div>
+            <textarea id="epd" rows="3" placeholder="Descripción adicional (detalles, formas de pago o envío)">${esc(p.descripcion || '')}</textarea>
+            <div class="row" style="align-items:center">
+              <div style="text-align:left">
+                <label class="m">Cambiar foto (opcional)</label>
+                <input id="epf" type="file" accept="image/*">
+              </div>
+              <label style="display:flex;align-items:center;gap:8px;justify-content:center;cursor:pointer">
+                <input id="epo" type="checkbox" style="width:auto" ${p.en_promocion ? 'checked' : ''}> Marcar como oferta destacada
+              </label>
+            </div>
+            <div class="card-actions" style="margin-top:14px">
+              <button id="btn-save-prod" class="btn g" onclick="saveEditProd(${p.id})">Guardar cambios</button>
+              <button class="btn s" onclick="$('#md').innerHTML=''">Cancelar</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    async function saveEditProd(id) {
+      const p = (window.MIS_PRODS || []).find(x => sameId(x.id, id));
+      if (!p) return;
+      const nombre = $('#epn').value.trim();
+      const precio = Number($('#epp').value);
+      const descripcion = $('#epd').value.trim();
+      const en_promocion = $('#epo').checked;
+
+      if (!nombre || !precio) return say('epe', 'Completá el nombre y el precio del producto.');
+
+      const btn = $('#btn-save-prod');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      try {
+        let foto_url = p.foto_url;
+        const f = $('#epf').files && $('#epf').files[0];
+        if (f) {
+          const blob = await compressImageToBlob(f);
+          if (blob) {
+            const path = `${AU.id}/p_${Date.now()}.jpg`;
+            const up = await sb.storage.from('fotos').upload(path, blob, { contentType: 'image/jpeg' });
+            if (up.error) throw new Error('Error al subir foto: ' + up.error.message);
+            foto_url = sb.storage.from('fotos').getPublicUrl(path).data.publicUrl;
+          }
+        }
+
+        const r = await sb.from('publicaciones').update({
+          nombre,
+          precio,
+          descripcion,
+          en_promocion,
+          foto_url,
+          marcado: flag(nombre + ' ' + descripcion)
+        }).eq('id', id);
+
+        if (r.error) throw new Error(r.error.message);
+
+        $('#md').innerHTML = '';
+        toast('Publicación actualizada ✔', 'ok');
+        await load();
+        vCuenta();
+      } catch (err) {
+        say('epe', err.message || String(err));
+        btn.disabled = false;
+        btn.textContent = 'Guardar cambios';
+      }
+    }
+
+    async function login() {
+      const btn = $('#btn-login');
+      const email = $('#le').value.trim();
+      const password = $('#lk').value;
+      if (!email || !password) return say('fe', 'Completá tu correo y contraseña.');
+      if (!sb) return say('fe', 'No hay conexión con la base de datos. Verificá que config.js esté subido en Vercel.');
+
+      btn.disabled = true;
+      btn.textContent = 'Ingresando...';
+      say('fe', '');
+
+      try {
+        const r = await sb.auth.signInWithPassword({ email, password });
+        if (r.error) {
+          throw new Error(r.error.message.includes('Email not confirmed')
+            ? 'Debés confirmar tu correo electrónico antes de ingresar.'
+            : 'Correo o contraseña incorrectos.');
+        }
+        await setUser(r.data.user);
+        await load();
+        draw();
+      } catch (err) {
+        say('fe', err.message || 'Error al iniciar sesión.');
+        btn.disabled = false;
+        btn.textContent = 'Ingresar';
+      }
+    }
+
+    async function upd() {
+      const nombre = $('#en').value.trim();
+      const mod = $('#emod').value;
+      const esDomicilio = mod === 'domicilio';
+      const dir = $('#ea').value.trim();
+
+      if (!nombre) return say('fe', 'El nombre del comercio no puede estar vacío.');
+      if (!esDomicilio && !dir) return say('fe', 'Ingresá la dirección del local físico para vincularlo al mapa.');
+
+      const btn = $('#btn-upd');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      try {
+        let fotoUrl = MS.foto_url;
+        const file = $('#ep').files && $('#ep').files[0];
+        if (file) {
+          const blob = await compressImageToBlob(file);
+          if (blob) {
+            const path = `${AU.id}/${Date.now()}.jpg`;
+            const up = await sb.storage.from('fotos').upload(path, blob, { contentType: 'image/jpeg' });
+            if (up.error) throw new Error('Error al subir foto: ' + up.error.message);
+            fotoUrl = sb.storage.from('fotos').getPublicUrl(path).data.publicUrl;
+          }
+        }
+
+        let lat = MS.lat, lng = MS.lng;
+        if (esDomicilio) { lat = null; lng = null; }
+        else if (window.RL_EDIT) { lat = window.RL_EDIT.lat; lng = window.RL_EDIT.lng; }
+        else if (dir && (dir !== MS.direccion || lat == null)) {
+          const geo = await geocodeSanNicolas(dir);
+          if (geo) { lat = geo.lat; lng = geo.lng; }
+        }
+
+        const updates = {
+          nombre,
+          responsable: $('#eo').value.trim(),
+          categoria: $('#ec').value,
+          direccion: esDomicilio ? DOMICILIO_TXT : dir,
+          whatsapp: wn($('#ew').value.trim()) || null,
+          descripcion: $('#ed').value.trim(),
+          horarios: $('#eh').value.trim() || 'A consultar',
+          foto_url: fotoUrl,
+          lat,
+          lng
+        };
+
+        const r = await sb.from('comercios').update(updates).eq('id', MS.id);
+        if (r.error) throw new Error(r.error.message);
+
+        window.RL_EDIT = null;
+        toast('Datos del comercio actualizados ✔', 'ok');
+        $('#edit-shop-box').style.display = 'none';
+        await load();
+        vCuenta();
+      } catch (err) {
+        say('fe', err.message || String(err));
+        btn.disabled = false;
+        btn.textContent = 'Guardar cambios';
+      }
+    }
+
+    function prevProdImg(input) {
+      const img = $('#p-prev');
+      if (input.files && input.files[0]) {
+        img.src = URL.createObjectURL(input.files[0]);
+        img.style.display = 'block';
+      } else {
+        img.style.display = 'none';
+      }
+    }
+
+    async function addP() {
+      const n = $('#pn').value.trim();
+      const pr = Number($('#pp').value);
+      const d = $('#pd').value.trim();
+
+      if (!n || !pr) return say('pe', 'Completá el nombre y el precio del producto.');
+
+      const btn = $('#btn-addp');
+      btn.disabled = true;
+      btn.textContent = 'Publicando...';
+
+      try {
+        let url = null;
+        const f = $('#pf').files[0];
+        if (f) {
+          const blob = await compressImageToBlob(f);
+          if (blob) {
+            const path = `${AU.id}/p_${Date.now()}.jpg`;
+            const up = await sb.storage.from('fotos').upload(path, blob, { contentType: 'image/jpeg' });
+            if (!up.error) url = sb.storage.from('fotos').getPublicUrl(path).data.publicUrl;
+          }
+        }
+
+        const r = await sb.from('publicaciones').insert({
+          comercio_id: MS.id,
+          nombre: n,
+          precio: pr,
+          tipo: 'Producto',
+          categoria: MS.categoria || 'Almacén',
+          descripcion: d,
+          en_promocion: $('#po').checked,
+          activa: true,
+          foto_url: url,
+          marcado: flag(n + ' ' + d)
+        });
+
+        if (r.error) throw new Error(r.error.message);
+
+        if (MS.estado === 'aprobado') {
+          toast('¡Publicación agregada y ya visible en la plataforma ✔!', 'ok');
+        } else {
+          toast('¡Publicación guardada! Se mostrará públicamente cuando aprueben tu comercio.', 'info');
+        }
+        await load();
+        vCuenta();
+      } catch (err) {
+        say('pe', err.message || String(err));
+        btn.disabled = false;
+        btn.textContent = 'Publicar ahora';
+      }
+    }
+
+    async function dp(id) {
+      if (!(await confirmar('¿Eliminar esta publicación permanentemente?'))) return;
+      await sb.from('publicaciones').delete().eq('id', id);
+      toast('Publicación eliminada', 'info');
+      await load();
+      vCuenta();
+    }
+
+    async function vAdm() {
+      if (ROL !== 'admin') return;
+      const [resShops, resProds] = await Promise.all([
+        sb.from('comercios').select('*').order('id', { ascending: false }),
+        sb.from('publicaciones').select('*').order('id', { ascending: false })
+      ]);
+
+      const l = (resShops.data || []).map(s => ({ ...s, categoria: normalizeCat(s.categoria) }));
+      const allProds = resProds.data || [];
+      const shopMap = new Map(l.map(x => [x.id, x]));
+      const pendientes = l.filter(s => s.estado !== 'aprobado');
+      const aprobados = l.filter(s => s.estado === 'aprobado');
+
+      $('#app').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin:16px 0 12px">
+          <div style="text-align:left">
+            <h2 style="margin:0;text-align:left">Panel Administrador</h2>
+            <div class="m">Sesión: <b>${esc(AU ? AU.email : '')}</b></div>
+          </div>
+          <div class="card-actions" style="margin-top:0">
+            <button class="btn s" onclick="logout('registro')">🏪 Registrar otro comercio</button>
+            <button class="btn r" onclick="logout()">🚪 Cerrar sesión</button>
+          </div>
+        </div>
+        <div class="row" style="margin-bottom:16px">
+          <div class="card"><b>${l.length}</b><span class="m">Comercios totales</span></div>
+          <div class="card"><b>${pendientes.length}</b><span class="m">Pendientes de aprobación</span></div>
+          <div class="card"><b>${aprobados.length}</b><span class="m">Aprobados</span></div>
+          <div class="card"><b>${allProds.length}</b><span class="m">Publicaciones</span></div>
+        </div>
+
+        <h3>⏳ Comercios pendientes de aprobación (${pendientes.length})</h3>
+        <div class="sc">
+          <table>
+            <thead><tr><th>Comercio</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody>
+              ${pendientes.map(s => `
+                <tr>
+                  <td><b>${esc(s.nombre)}</b><br><span class="m">${esc(s.email)} · ${esc(s.categoria)}${s.direccion ? ' · ' + esc(s.direccion) : ''}</span></td>
+                  <td><span class="tag">pendiente</span></td>
+                  <td>
+                    <button class="btn g" onclick="st(${s.id},'aprobado')">✔ Aprobar</button>
+                    <button class="btn r" onclick="delShop(${s.id},'${esc(s.nombre)}')">🗑️ Eliminar</button>
+                  </td>
+                </tr>`).join('') || '<tr><td colspan="3" class="m" style="text-align:center">No hay comercios pendientes.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
+        <h3>✅ Comercios aprobados (${aprobados.length})</h3>
+        <div class="sc">
+          <table>
+            <thead><tr><th>Comercio</th><th>Destacado</th><th>Acciones</th></tr></thead>
+            <tbody>
+              ${aprobados.map(s => `
+                <tr>
+                  <td><b>${esc(s.nombre)}</b><br><span class="m">${esc(s.email)} · ${esc(s.categoria)}${s.direccion ? ' · ' + esc(s.direccion) : ''}</span></td>
+                  <td>${s.destacado ? '⭐ Destacado' : '<span class="m">Normal</span>'}</td>
+                  <td>
+                    <button class="btn s" onclick="st(${s.id},'pendiente')">⏳ Pasar a pendiente</button>
+                    <button class="btn s" onclick="ft(${s.id},${!s.destacado})" title="Destacar">⭐</button>
+                    <button class="btn r" onclick="delShop(${s.id},'${esc(s.nombre)}')">🗑️ Eliminar</button>
+                  </td>
+                </tr>`).join('') || '<tr><td colspan="3" class="m" style="text-align:center">Aún no hay comercios aprobados.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
+        <h3>📦 Publicaciones de los comerciantes (${allProds.length})</h3>
+        <div class="sc">
+          <table>
+            <thead><tr><th>Producto / Servicio</th><th>Comercio</th><th>Precio</th><th>Acción</th></tr></thead>
+            <tbody>
+              ${allProds.map(p => {
+                const owner = shopMap.get(p.comercio_id);
+                return `
+                  <tr>
+                    <td><b>${esc(p.nombre)}</b><br><span class="m">${esc(p.tipo || 'Producto')} · ${esc(p.descripcion || '')}</span></td>
+                    <td>${esc(owner ? owner.nombre : 'Comercio #' + p.comercio_id)}</td>
+                    <td><b>${money(p.precio)}</b></td>
+                    <td><button class="btn r" onclick="delProdAdm(${p.id},'${esc(p.nombre)}')">🗑️ Eliminar</button></td>
+                  </tr>`;
+              }).join('') || '<tr><td colspan="4" class="m" style="text-align:center">No hay publicaciones cargadas.</td></tr>'}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    async function st(id, e) {
+      await sb.from('comercios').update({ estado: e }).eq('id', id);
+      toast(`Estado actualizado a ${e}`, 'ok');
+      await load();
+      vAdm();
+    }
+
+    async function ft(id, d) {
+      await sb.from('comercios').update({ destacado: d }).eq('id', id);
+      toast(d ? 'Comercio marcado como destacado ⭐' : 'Se quitó de destacados', 'ok');
+      await load();
+      vAdm();
+    }
+
+    async function logout(nextView = 'inicio') {
+      if (sb) await sb.auth.signOut();
+      AU = null;
+      ROL = null;
+      window.MS = null;
+      toast('Sesión cerrada ✔', 'info');
+      go(nextView);
+    }
+
+    async function delShop(id, nombre) {
+      if (!(await confirmar(`¿Eliminar por completo a "${nombre}" y todas sus publicaciones? Esta acción no deja rastro.`))) return;
+      await sb.from('publicaciones').delete().eq('comercio_id', id);
+      const r = await sb.from('comercios').delete().eq('id', id);
+      if (r.error) { toast('Error al eliminar comercio: ' + r.error.message, 'err'); return; }
+      toast('Comercio eliminado completamente sin dejar rastro', 'info');
+      await load();
+      vAdm();
+    }
+
+    async function delProdAdm(id, nombre) {
+      if (!(await confirmar(`¿Eliminar la publicación "${nombre}"?`))) return;
+      const r = await sb.from('publicaciones').delete().eq('id', id);
+      if (r.error) { toast('Error al eliminar publicación: ' + r.error.message, 'err'); return; }
+      toast('Publicación eliminada', 'info');
+      await load();
+      vAdm();
+    }
+
+    const DEFAULT_SB_URL = 'https://wvtjkhxdnmdcrqcjwcsi.supabase.co';
+    const DEFAULT_SB_KEY = 'sb_publishable_9Xm9nOeXeB-UXvvrlGFJqw_Y4dwVrGI';
+
+    actualizarFecha();
+    actualizarClima();
+    setInterval(actualizarFecha, 60000);
+    setInterval(actualizarClima, 300000);
+
+    (async () => {
+      try {
+        const sbUrl = (window.SUPABASE_URL || DEFAULT_SB_URL).replace(/\/rest\/v1\/?$/, '');
+        const sbKey = window.SUPABASE_ANON_KEY || DEFAULT_SB_KEY;
+        sb = supabase.createClient(sbUrl, sbKey);
+        const { data } = await sb.auth.getSession();
+        if (data && data.session) await setUser(data.session.user);
+        await load();
+      } catch (err) {
+        console.warn('Iniciando en modo local:', err);
+      } finally {
+        draw();
+        openFromHash();
+      }
+    })();
+  </script>
+</body>
+</html>
