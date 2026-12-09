@@ -1,0 +1,2000 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mercado Nicoleño</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --b: #0b2a55;
+      --b-light: #1b4a8f;
+      --o: #ff7a1a;
+      --o-hover: #e5670d;
+      --bg: #ffffff;
+      --bg-grad: linear-gradient(180deg, #ffffff 0%, #c8e0ff 48%, #8fb9f5 100%);
+      --c: #eef5ff;
+      --c-grad: linear-gradient(145deg, #ffffff 0%, #e4f0ff 55%, #bed9ff 100%);
+      --t: #14213d;
+      --m: #5b6b86;
+      --l: #9fc2f0;
+      --ok: #1f9d55;
+      --err: #c0392b;
+      --hard-shadow: 2px 2px 0px rgba(11, 42, 85, 0.25);
+      --hard-shadow-sm: 1.5px 1.5px 0px rgba(11, 42, 85, 0.2);
+      --hero-bg: linear-gradient(155deg, #071b38 0%, #0b2a55 48%, #184e9e 100%);
+      --cat-bg: linear-gradient(145deg, #2b66bd 0%, #154082 55%, #091d3d 100%);
+      --cat-hover: linear-gradient(145deg, #3576d4 0%, #1c4e9c 55%, #0c264f 100%);
+      --cat-on: linear-gradient(145deg, #3c82eb 0%, #1d57b0 55%, #0d2b5c 100%);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0a1220;
+      --bg-grad: linear-gradient(180deg, #17315c 0%, #091324 50%, #02050a 100%);
+      --c: #111f36;
+      --c-grad: linear-gradient(145deg, #1e3a66 0%, #0f1d35 55%, #060d1a 100%);
+      --t: #f2f5f9;
+      --m: #9fb0c7;
+      --l: #2b4570;
+      --hard-shadow: 2px 2px 0px #050912;
+      --hard-shadow-sm: 1.5px 1.5px 0px #050912;
+      --hero-bg: linear-gradient(155deg, #040c1a 0%, #0a1e3d 50%, #133973 100%);
+      --cat-bg: linear-gradient(145deg, #1f4887 0%, #0e2447 55%, #040b17 100%);
+      --cat-hover: linear-gradient(145deg, #2a5ca8 0%, #143261 55%, #071124 100%);
+      --cat-on: linear-gradient(145deg, #3169bd 0%, #193d75 55%, #091730 100%);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; max-width: 100%; overflow-x: clip; }
+
+    body {
+      margin: 0;
+      background: var(--bg-grad);
+      background-attachment: fixed;
+      color: var(--t);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    /* Pantalla de bienvenida (Splash) */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at 50% 42%, #ffffff 0%, #e9f2fe 58%, #d7e7fc 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+
+    #splash-screen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-bag-wrap {
+      width: min(92vw, 370px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: splashPop 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .splash-brand-title {
+      margin: 8px 0 4px;
+      font-family: 'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: clamp(27px, 7.6vw, 34px);
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      line-height: 1.1;
+    }
+
+    .splash-brand-title .w1 { color: #0e3a6e; }
+    .splash-brand-title .w2 { color: #68a4e3; }
+
+    .splash-brand-sub {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #1f2e45;
+      text-transform: uppercase;
+    }
+
+    @keyframes splashPop {
+      0% { opacity: 0; transform: scale(0.9) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* Barra superior */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: linear-gradient(90deg, rgba(11, 42, 85, 0.97) 0%, rgba(27, 74, 143, 0.95) 55%, rgba(11, 42, 85, 0.97) 100%);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 2px solid rgba(255, 122, 26, 0.55);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.22);
+    }
+
+    .lg {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      font-size: 1.05rem;
+      letter-spacing: -0.2px;
+      cursor: pointer;
+      white-space: nowrap;
+      text-shadow: 2px 2px 0px #061833, 0 2px 8px rgba(0,0,0,0.4);
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 10px; position: relative; }
+
+    .theme-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 0;
+      background: transparent;
+      color: #fff;
+      font-size: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .hamburger-btn {
+      width: 44px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 0;
+    }
+
+    .hamburger-btn span { width: 18px; height: 2px; background: #fff; border-radius: 2px; display: block; }
+
+    .nav-dropdown {
+      position: absolute;
+      top: 48px;
+      right: 0;
+      min-width: 245px;
+      background: linear-gradient(165deg, #0b2a55 0%, #154385 100%);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 16px;
+      padding: 10px;
+      box-shadow: 0 14px 32px rgba(0,0,0,0.38);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 200;
+    }
+
+    .nav-dropdown.open { display: flex; }
+
+    .nav-dropdown button {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: #fff;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font: inherit;
+      font-weight: 800;
+      font-size: 15px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-shadow: 1.5px 1.5px 0px #061833;
+    }
+
+    .nav-dropdown button:hover, .nav-dropdown button.a { background: rgba(255,255,255,0.16); }
+
+    main { max-width: 1120px; margin: auto; padding: 14px; }
+
+    .weather-strip {
+      display: flex;
+      justify-content: center;
+      margin: 0 0 10px;
+    }
+
+    .weather-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 15px;
+      border-radius: 999px;
+      background: var(--c-grad);
+      border: 1px solid var(--l);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--t);
+      box-shadow: 0 4px 12px rgba(11, 42, 85, 0.12);
+      text-align: center;
+    }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: var(--hero-bg);
+      color: #fff;
+      border-radius: 24px;
+      padding: 26px 18px 22px;
+      margin-bottom: 18px;
+      text-align: center;
+      box-shadow: 0 14px 30px rgba(11, 42, 85, 0.28);
+    }
+
+    .hero::before {
+      content: "MERCADO\ANICOLEÑO";
+      white-space: pre;
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-weight: 900;
+      font-size: clamp(36px, 9.5vw, 76px);
+      line-height: 1.05;
+      letter-spacing: 3px;
+      color: rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+    }
+
+    .hero > * { position: relative; z-index: 1; }
+
+    .hero-title {
+      margin: 0 0 10px;
+      font-size: clamp(25px, 6.8vw, 40px);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.4px;
+      text-transform: uppercase;
+      text-shadow: 2.5px 2.5px 0px #041024;
+    }
+
+    .hero-title .orange { color: #ff8c33; display: block; }
+
+    .hero p {
+      margin: 0 auto 16px;
+      max-width: 540px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #eef5ff;
+      text-shadow: 1.5px 1.5px 0px #041024;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: #fff;
+      border-radius: 14px;
+      padding: 5px 6px 5px 12px;
+      max-width: 540px;
+      margin: 0 auto;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+      gap: 6px;
+    }
+
+    .search-box .think { font-size: 19px; flex-shrink: 0; }
+    .search-box input {
+      border: 0;
+      background: transparent;
+      color: #14213d;
+      padding: 9px 4px;
+      font-size: 14.5px;
+      width: 100%;
+      outline: none;
+    }
+
+    .mic-btn {
+      border: 0;
+      background: #eef4fc;
+      color: var(--b);
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      font-size: 17px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .mic-btn.rec { background: #dc2626; color: #fff; animation: pulseMic 1s infinite; }
+
+    @keyframes pulseMic {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    .hero-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      max-width: 540px;
+      margin: 12px auto 0;
+    }
+
+    /* Botones generales */
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font: inherit;
+      font-weight: 800;
+      font-size: 14.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      background: linear-gradient(135deg, #ff8c33 0%, var(--o) 55%, var(--o-hover) 100%);
+      color: #fff;
+      box-shadow: 0 3px 0px #061833, 0 5px 12px rgba(0,0,0,0.2);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .btn:active { transform: translateY(1px); }
+    .btn.w { background: linear-gradient(180deg, #ffffff 0%, #eaf3ff 100%); color: #0b2a55; }
+    .btn.s { background: var(--c-grad); color: var(--t); border: 1px solid var(--l); box-shadow: 0 2px 6px rgba(11,42,85,0.1); }
+    .btn.b { background: linear-gradient(135deg, var(--b-light) 0%, var(--b) 100%); color: #fff; }
+    .btn.g { background: linear-gradient(135deg, #25b864 0%, var(--ok) 100%); color: #fff; }
+    .btn.r { background: linear-gradient(135deg, #d64535 0%, var(--err) 100%); color: #fff; }
+
+    h2, h3 {
+      text-align: center;
+      color: var(--b);
+      font-weight: 900;
+      text-shadow: var(--hard-shadow);
+      margin: 20px 0 12px;
+    }
+
+    :root[data-theme="dark"] h2, :root[data-theme="dark"] h3 { color: #fff; }
+
+    /* Cuadrícula de Rubros */
+    .cats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (min-width: 720px) {
+      .cats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    .cat {
+      background: var(--cat-bg);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 22px;
+      padding: 20px 10px 18px;
+      color: #fff;
+      font-weight: 900;
+      font-size: 12.5px;
+      letter-spacing: 0.2px;
+      text-align: center;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      box-shadow: 0 8px 18px rgba(9, 29, 61, 0.26);
+      transition: transform 0.16s ease, background 0.2s ease;
+      text-shadow: 1.5px 1.5px 0px #061833;
+      user-select: none;
+      min-height: 156px;
+    }
+
+    .cat:hover { background: var(--cat-hover); transform: translateY(-2px); }
+    .cat.on { background: var(--cat-on); box-shadow: 0 0 0 3px var(--o), 0 8px 18px rgba(9, 29, 61, 0.3); }
+
+    .cat .cat-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 72px;
+      width: auto;
+      max-width: 94%;
+      height: 64px;
+      padding: 0 10px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.14);
+      font-size: 25px;
+      font-style: normal;
+      line-height: 1;
+      white-space: nowrap;
+      letter-spacing: 2px;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.2);
+    }
+
+    .green-cross {
+      display: inline-block;
+      width: 32px;
+      height: 32px;
+      position: relative;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+    }
+
+    .green-cross::before,
+    .green-cross::after {
+      content: "";
+      position: absolute;
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      border-radius: 5px;
+    }
+
+    .green-cross::before {
+      top: 2px;
+      left: 10px;
+      width: 12px;
+      height: 28px;
+    }
+
+    .green-cross::after {
+      top: 10px;
+      left: 2px;
+      width: 28px;
+      height: 12px;
+    }
+
+    .emoji-sm {
+      font-size: 0.9em;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+
+    .special-cats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px dashed rgba(11, 42, 85, 0.22);
+    }
+
+    .cat.farmacia { border: 2px solid #22c55e; }
+    .cat.emergencia { border: 2px solid #ef4444; }
+    .cat.farmacia.on { box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.35); }
+    .cat.emergencia.on { box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.35); }
+
+    /* Tarjetas y grillas */
+    .card {
+      background: var(--c-grad);
+      border: 1px solid var(--l);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 18px rgba(11, 42, 85, 0.08);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 14px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 10px;
+      margin: 10px 0;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--l);
+      background: var(--bg);
+      color: var(--t);
+      font: inherit;
+      font-size: 14px;
+    }
+
+    .pw-wrap { position: relative; display: flex; align-items: center; }
+    .pw-wrap input { padding-right: 42px; }
+    .pw-eye {
+      position: absolute;
+      right: 10px;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      font-size: 16px;
+      padding: 4px;
+    }
+
+    .m { color: var(--m); font-size: 13px; }
+    .ok { color: var(--ok); font-weight: 700; font-size: 13px; }
+    .err { color: var(--err); font-weight: 700; font-size: 13px; }
+    .pr { font-size: 21px; font-weight: 900; color: var(--o); }
+
+    .tag {
+      display: inline-block;
+      background: linear-gradient(135deg, #ff8c33 0%, var(--o) 100%);
+      color: #fff;
+      border-radius: 8px;
+      padding: 2px 8px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+
+    .tag.b { background: linear-gradient(135deg, var(--b-light) 0%, var(--b) 100%); }
+    .tag.dom { background: linear-gradient(135deg, #25b864 0%, var(--ok) 100%); }
+    .tag.r { background: linear-gradient(135deg, #e74c3c 0%, var(--err) 100%); }
+
+    .thumb {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      background: #dce9fc;
+    }
+
+    /* Ofertas */
+    .offer-card {
+      position: relative;
+      background: var(--c-grad);
+      border: 1.5px solid rgba(255, 122, 26, 0.55);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .discount-badge {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+      color: #fff;
+      font-weight: 900;
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.28);
+    }
+
+    .price-old { text-decoration: line-through; color: var(--m); font-size: 13.5px; font-weight: 700; margin-top: 4px; }
+    .price-new { font-size: 23px; font-weight: 900; color: var(--o); line-height: 1.1; margin: 2px 0 4px; }
+    .validity-pill {
+      display: inline-block;
+      background: var(--bg);
+      border: 1px solid var(--l);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .offer-toggle-box {
+      border: 1.5px dashed var(--o);
+      background: rgba(255, 122, 26, 0.08);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-top: 12px;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 14.5px;
+    }
+
+    /* Tabla y KPIs */
+    .sc { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--l); text-align: left; font-size: 13px; }
+    th { font-weight: 800; color: var(--b); }
+    :root[data-theme="dark"] th { color: #dbeafe; }
+
+    .kpi-box { background: var(--bg); border: 1px solid var(--l); border-radius: 14px; padding: 12px; text-align: center; }
+
+    #map { height: 360px; width: 100%; border-radius: 18px; border: 1px solid var(--l); z-index: 1; }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: rgba(6, 16, 36, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-bg.open { display: flex; }
+
+    .modal-box {
+      width: min(95vw, 560px);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--c-grad);
+      border: 1.5px solid var(--l);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    }
+
+    /* Botón flotante para volver arriba */
+    #scroll-top-btn {
+      position: fixed;
+      right: 16px;
+      bottom: 18px;
+      z-index: 250;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      background: linear-gradient(135deg, #ff8c33 0%, var(--o) 60%, var(--o-hover) 100%);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(11, 42, 85, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(14px);
+      transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+    }
+
+    #scroll-top-btn.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- INTRO DE BIENVENIDA -->
+  <div id="splash-screen">
+    <div class="splash-bag-wrap">
+      <svg viewBox="0 0 360 320" width="275" height="245" aria-label="Bolsa Mercado Nicoleño">
+        <circle cx="180" cy="160" r="142" fill="none" stroke="#c3d9f5" stroke-width="1.5" opacity="0.8"/>
+        <path d="M126 112 C126 52, 198 46, 206 108" fill="none" stroke="#8b5532" stroke-width="10" stroke-linecap="round"/>
+        <path d="M126 112 C126 52, 198 46, 206 108" fill="none" stroke="#c68758" stroke-width="4" stroke-linecap="round"/>
+        <polygon points="104,104 246,104 260,264 118,264" fill="#f7f2e8" stroke="#9e8e7a" stroke-width="2.5" stroke-linejoin="round"/>
+        <polygon points="104,104 118,264 92,248 86,118" fill="#dfd5c5" stroke="#9e8e7a" stroke-width="2.5" stroke-linejoin="round"/>
+        <polygon points="86,118 104,104 108,122" fill="#cbbda8"/>
+        <path d="M150 118 C150 54, 224 50, 228 118" fill="none" stroke="#7d4927" stroke-width="11" stroke-linecap="round"/>
+        <path d="M150 118 C150 54, 224 50, 228 118" fill="none" stroke="#d49566" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="150" cy="118" r="4" fill="#683b1e"/>
+        <circle cx="228" cy="118" r="4" fill="#683b1e"/>
+        <!-- Manzana -->
+        <path d="M148 152 C136 148, 130 162, 136 176 C142 186, 152 184, 156 181 C160 184, 170 186, 176 176 C182 162, 176 148, 164 152 C159 154, 153 154, 148 152 Z" fill="#f7a859" stroke="#c96d24" stroke-width="2.5"/>
+        <path d="M156 151 C156 143, 163 139, 167 142 C164 147, 160 150, 156 151 Z" fill="#63b56c" stroke="#2d7a38" stroke-width="1.8"/>
+        <!-- Remera -->
+        <path d="M188 144 L202 138 C207 143, 215 143, 220 138 L234 144 L242 158 L230 164 L226 156 L226 182 L196 182 L196 156 L192 164 L180 158 Z" fill="#68a8ea" stroke="#2863a8" stroke-width="2.5" stroke-linejoin="round"/>
+        <!-- Pedazo de pan -->
+        <ellipse cx="188" cy="197" rx="19" ry="11" fill="#dba063" stroke="#965d28" stroke-width="2.3"/>
+        <path d="M179 191 L183 198 M188 190 L191 198 M196 191 L199 198" stroke="#965d28" stroke-width="2" stroke-linecap="round"/>
+        <!-- Destornillador -->
+        <g transform="translate(152, 224) rotate(-42)">
+          <rect x="-24" y="-5" width="21" height="10" rx="4" fill="#ef5350" stroke="#991b1b" stroke-width="2.2"/>
+          <line x1="-18" y1="-2.5" x2="-8" y2="-2.5" stroke="#fecaca" stroke-width="1.4" stroke-linecap="round"/>
+          <line x1="-18" y1="2.5" x2="-8" y2="2.5" stroke="#fecaca" stroke-width="1.4" stroke-linecap="round"/>
+          <rect x="-3" y="-2" width="19" height="4" fill="#cbd5e1" stroke="#475569" stroke-width="1.8"/>
+          <polygon points="16,-3 23,-2 23,2 16,3" fill="#94a3b8" stroke="#475569" stroke-width="1.6"/>
+        </g>
+        <!-- Casa -->
+        <polygon points="190,224 212,206 234,224 228,224 228,244 216,244 216,232 208,232 208,244 196,244 196,224" fill="#f59e42" stroke="#b85b14" stroke-width="2.3" stroke-linejoin="round"/>
+        <!-- Destellos -->
+        <path d="M98 92 L101 100 L109 103 L101 106 L98 114 L95 106 L87 103 L95 100 Z" fill="#7eb4ed"/>
+        <path d="M268 95 L271 102 L278 105 L271 108 L268 115 L265 108 L258 105 L265 102 Z" fill="#f6a354"/>
+        <circle cx="80" cy="148" r="4" fill="#7eb4ed"/>
+        <circle cx="286" cy="152" r="4.5" fill="#f6a354"/>
+        <circle cx="274" cy="212" r="4" fill="#7eb4ed"/>
+      </svg>
+      <div class="splash-brand-title"><span class="w1">Mercado</span> <span class="w2">Nicoleño</span></div>
+      <div class="splash-brand-sub">COMPRA LOCAL. COMPRA CERCA.</div>
+    </div>
+  </div>
+
+  <!-- ENCABEZADO -->
+  <header>
+    <div class="lg" onclick="go('inicio')">
+      <span class="emoji-sm">🛍️</span>
+      <span>Mercado Nicoleño</span>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="theme-btn" id="theme-toggle" title="Cambiar modo claro/oscuro" onclick="toggleTheme()">🌓</button>
+      <button type="button" class="hamburger-btn" aria-label="Menú" onclick="toggleMenu()">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="nav-dropdown" id="nav-menu">
+        <button type="button" id="m-inicio" onclick="go('inicio')"><span class="emoji-sm">🏠</span> Inicio</button>
+        <button type="button" id="m-explorar" onclick="go('explorar')"><span class="emoji-sm">🔍</span> Explorar</button>
+        <button type="button" id="m-ciudad" onclick="go('ciudad')"><span class="emoji-sm">🏙️</span> Ciudad</button>
+        <button type="button" id="m-acceso" onclick="go('acceso')"><span class="emoji-sm">🏪</span> Comerciante</button>
+        <button type="button" id="m-admin" onclick="go('admin')"><span class="emoji-sm">🛡️</span> Admin</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="weather-strip" id="weather-strip">
+      <div class="weather-pill" id="weather-pill">
+        <span class="emoji-sm">🌤️</span>
+        <span>San Nicolás: cargando clima...</span>
+      </div>
+    </div>
+    <div id="app"></div>
+  </main>
+
+  <div class="modal-bg" id="modal-bg" onclick="if(event.target===this)closeModal()">
+    <div class="modal-box" id="modal-box"></div>
+  </div>
+
+  <button type="button" id="scroll-top-btn" aria-label="Subir arriba" title="Subir arriba" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="18 15 12 9 6 15"></polyline>
+    </svg>
+  </button>
+
+  <script>
+    const ADMIN_KEY = 'renoleta';
+    const ADMIN_EMAIL = 'mercadonicoleno@gmail.com';
+    const DEFAULT_WEB3FORMS_KEY = '3dd16fb8-4e9b-4086-a002-01fcf3cf7c31';
+
+    const RUBROS = [
+      { id: 'Almacén y despensa', label: 'ALMACÉN Y DESPENSA', icon: '🧺' },
+      { id: 'Carnicería', label: 'CARNICERÍA', icon: '🐄🐔🐖' },
+      { id: 'Verdulería y frutería', label: 'VERDULERÍA Y FRUTERÍA', icon: '🍎🥬🍌' },
+      { id: 'Panadería', label: 'PANADERÍA', icon: '🍞🥐🍰' },
+      { id: 'Kiosco y drugstore', label: 'KIOSCO Y DRUGSTORE', icon: '🍫🥤🍬' },
+      { id: 'Ropa y calzado', label: 'ROPA Y CALZADO', icon: '👕👟' },
+      { id: 'Ferretería', label: 'FERRETERÍA', icon: '💡🪛🔩' },
+      { id: 'Electrónicos y Accesorios', label: 'ELECTRÓNICOS Y ACCESORIOS', icon: '📱🎧🔌' },
+      { id: 'Hogar y deco', label: 'HOGAR Y DECO', icon: '🛋️🪴' },
+      { id: 'Estética y cuidado', label: 'ESTÉTICA Y CUIDADO', icon: '💇‍♀️💅🧴' },
+      { id: 'Mascotas y forrajería', label: 'MASCOTAS Y FORRAJERÍA', icon: '🐶🐱🦴' },
+      { id: 'Librería y juguetería', label: 'LIBRERÍA Y JUGUETERÍA', icon: '📚🧸✏️' },
+      { id: 'Automotor y repuestos', label: 'AUTOMOTOR Y REPUESTOS', icon: '🚗🏍️' },
+      { id: 'Oficios y servicios', label: 'OFICIOS Y SERVICIOS', icon: '🧰' }
+    ];
+
+    const FARMACIAS_POOL_SN = [
+      { nombre: 'Farmacia Central San Nicolás', direccion: 'Mitre 245, Centro', tel: '336 442-1890', barrio: 'Centro' },
+      { nombre: 'Farmacia Del Acuerdo', direccion: 'Av. Savio 780', tel: '336 443-5521', barrio: 'Sur' },
+      { nombre: 'Farmacia Norte', direccion: 'Av. Illia 1120', tel: '336 445-9012', barrio: 'Norte' },
+      { nombre: 'Farmacia La Emilia', direccion: 'Leodegario Córdova 310', tel: '336 448-0144', barrio: 'La Emilia' },
+      { nombre: 'Farmacia Belgrano', direccion: 'Belgrano 412', tel: '336 442-6730', barrio: 'Centro' },
+      { nombre: 'Farmacia Alberdi', direccion: 'Alberdi 655', tel: '336 443-9810', barrio: 'Oeste' },
+      { nombre: 'Farmacia San Martín', direccion: 'San Martín 188', tel: '336 442-4419', barrio: 'Centro' },
+      { nombre: 'Farmacia Moreno', direccion: 'Av. Moreno 530', tel: '336 445-3120', barrio: 'Centro' },
+      { nombre: 'Farmacia Somisa', direccion: 'Av. Central 1450', tel: '336 446-2290', barrio: 'B° Somisa' },
+      { nombre: 'Farmacia Garibaldi', direccion: 'Garibaldi 715', tel: '336 443-7745', barrio: 'Sur' },
+      { nombre: 'Farmacia Pellegrini', direccion: 'Pellegrini 390', tel: '336 442-8195', barrio: 'Centro' },
+      { nombre: 'Farmacia Francia', direccion: 'Francia 510', tel: '336 445-6088', barrio: 'Norte' }
+    ];
+
+    function getFarmaciasTurnoHoy() {
+      const todayStr = getTodayAR();
+      const [y, m, d] = todayStr.split('-').map(Number);
+      const dayIndex = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+      const offset = (dayIndex * 3) % FARMACIAS_POOL_SN.length;
+      const list = [];
+      for (let i = 0; i < 6; i++) {
+        const item = FARMACIAS_POOL_SN[(offset + i) % FARMACIAS_POOL_SN.length];
+        list.push({ ...item, horario: `24 hs · Turno del ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}` });
+      }
+      return list;
+    }
+
+    const TELEFONOS_EMERGENCIA = [
+      { servicio: 'Emergencias Policiales (911)', numero: '911', telHref: '911', detalle: 'Policía Bonaerense · Atención inmediata 24 hs' },
+      { servicio: 'SAME / Ambulancias (107)', numero: '107', telHref: '107', detalle: 'Emergencias médicas en vía pública y domicilios' },
+      { servicio: 'Bomberos / Cuartel San Nicolás (100)', numero: '100', telHref: '100', detalle: 'Incendios, rescates y siniestros 24 hs' },
+      { servicio: 'Defensa Civil San Nicolás (103)', numero: '103', telHref: '103', detalle: 'Tormentas, caída de árboles y emergencias climáticas' },
+      { servicio: 'Litoral Gas · Urgencias y Escapes', numero: '0800-777-5427', telHref: '08007775427', detalle: 'Emergencias por olor o pérdida de gas las 24 hs' },
+      { servicio: 'EDEN · Emergencias Eléctricas', numero: '0800-999-3336', telHref: '08009993336', detalle: 'Cortes de luz, cables caídos y urgencias técnicas 24 hs' },
+      { servicio: 'Hospital San Felipe (Guardia)', numero: '336 445-1479', telHref: '+543364451479', detalle: 'Moreno 31 · Guardia General 24 hs' },
+      { servicio: 'Atención Ciudadana San Nicolás (147)', numero: '147', telHref: '147', detalle: 'Reclamos municipales, alumbrado y servicios públicos' },
+      { servicio: 'Violencia de Género (144)', numero: '144', telHref: '144', detalle: 'Contención y asesoramiento gratuito 24 hs' }
+    ];
+
+    const state = {
+      route: 'inicio',
+      selectedCategory: '',
+      searchQuery: '',
+      exploreCategory: '',
+      cityCategory: '',
+      offerRubroFilter: '',
+      offerSort: 'nearest',
+      specialSection: '',
+      merchantId: localStorage.getItem('mn_merchant_id') || '',
+      adminLogged: sessionStorage.getItem('mn_admin') === '1',
+      web3Key: localStorage.getItem('mn_web3_key') || DEFAULT_WEB3FORMS_KEY,
+      shops: loadJSON('mn_shops_v5', []),
+      products: loadJSON('mn_products_v5', []),
+      stats: loadJSON('mn_stats_v5', { visits: 0, searches: 0, waClicks: 0 }),
+      weather: null,
+      userCoords: null,
+      draftCoords: null,
+      draftCover: '',
+      mapInstance: null
+    };
+
+    function $(sel) { return document.querySelector(sel); }
+    function loadJSON(k, fallback) {
+      try {
+        const raw = localStorage.getItem(k);
+        return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+      } catch {
+        return JSON.parse(JSON.stringify(fallback));
+      }
+    }
+    function saveAll() {
+      try {
+        localStorage.setItem('mn_shops_v5', JSON.stringify(state.shops));
+        localStorage.setItem('mn_products_v5', JSON.stringify(state.products));
+        localStorage.setItem('mn_stats_v5', JSON.stringify(state.stats));
+      } catch (e) { console.warn(e); }
+    }
+
+    function getTodayAR() {
+      const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Argentina/Buenos_Aires' }));
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function isOfferActive(p) {
+      if (!p || !p.offer || !p.offer.active) return false;
+      const today = getTodayAR();
+      return p.offer.startDate <= today && today <= p.offer.endDate && Number(p.offer.promoPrice) < Number(p.price);
+    }
+
+    function formatARS(val) {
+      return '$' + Number(val || 0).toLocaleString('es-AR');
+    }
+
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function calcDistanceKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    /* Tema claro / oscuro */
+    function initTheme() {
+      const saved = localStorage.getItem('mn_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', saved);
+    }
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      localStorage.setItem('mn_theme', cur);
+    }
+
+    /* Menú hamburguesa */
+    function toggleMenu(force) {
+      const menu = $('#nav-menu');
+      if (!menu) return;
+      if (typeof force === 'boolean') menu.classList.toggle('open', force);
+      else menu.classList.toggle('open');
+    }
+
+    document.addEventListener('click', (e) => {
+      const menu = $('#nav-menu');
+      if (menu && menu.classList.contains('open') && !e.target.closest('.header-actions')) {
+        menu.classList.remove('open');
+      }
+    });
+
+    function go(route) {
+      state.route = route;
+      toggleMenu(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      render();
+    }
+
+    /* Clima y fecha en San Nicolás (sin hora) */
+    async function loadWeather() {
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=-33.3358&longitude=-60.2252&current=temperature_2m,apparent_temperature,weather_code&timezone=America%2FArgentina%2FBuenos_Aires&t=${Date.now()}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.current) {
+          state.weather = {
+            temp: Math.round(data.current.temperature_2m),
+            feelsLike: Math.round(data.current.apparent_temperature),
+            code: data.current.weather_code
+          };
+          updateWeatherPillUI();
+        }
+      } catch {
+        updateWeatherPillUI();
+      }
+    }
+
+    function getWeatherEmoji(code) {
+      if (code === 0) return '☀️';
+      if ([1, 2, 3].includes(code)) return '⛅';
+      if ([45, 48].includes(code)) return '🌫️';
+      if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return '🌧️';
+      if ([95, 96, 99].includes(code)) return '⛈️';
+      return '🌤️';
+    }
+
+    function updateWeatherPillUI() {
+      const el = $('#weather-pill');
+      if (!el) return;
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('es-AR', {
+        timeZone: 'America/Argentina/Buenos_Aires',
+        weekday: 'long',
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric'
+      });
+      const dateFormatted = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+      if (state.weather) {
+        el.innerHTML = `<span class="emoji-sm">${getWeatherEmoji(state.weather.code)}</span><span>📅 ${dateFormatted} · San Nicolás: <b>${state.weather.temp}°C</b></span>`;
+      } else {
+        el.innerHTML = `<span class="emoji-sm">🌤️</span><span>📅 ${dateFormatted} · San Nicolás: cargando clima...</span>`;
+      }
+    }
+
+    /* Buscador por voz */
+    function startVoiceSearch() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showMessage('Búsqueda por voz', 'Tu navegador no soporta dictado por voz. Escribí lo que buscás en el cuadro.');
+        return;
+      }
+      const btn = $('#mic-btn');
+      const rec = new SR();
+      rec.lang = 'es-AR';
+      rec.interimResults = false;
+      if (btn) btn.classList.add('rec');
+      rec.onresult = (ev) => {
+        const text = ev.results[0][0].transcript;
+        state.searchQuery = text;
+        state.stats.searches++;
+        saveAll();
+        render();
+      };
+      rec.onerror = () => { if (btn) btn.classList.remove('rec'); };
+      rec.onend = () => { if (btn) btn.classList.remove('rec'); };
+      rec.start();
+    }
+
+    /* Modal genérico */
+    function openModal(html) {
+      const bg = $('#modal-bg');
+      const box = $('#modal-box');
+      if (!bg || !box) return;
+      box.innerHTML = html;
+      bg.classList.add('open');
+    }
+
+    function closeModal() {
+      const bg = $('#modal-bg');
+      if (bg) bg.classList.remove('open');
+    }
+
+    function showMessage(title, text) {
+      openModal(`
+        <h3 style="margin-top:0">${esc(title)}</h3>
+        <p style="text-align:center">${esc(text)}</p>
+        <div style="text-align:center;margin-top:14px">
+          <button type="button" class="btn" onclick="closeModal()">Entendido</button>
+        </div>
+      `);
+    }
+
+    function trackWa() {
+      state.stats.waClicks = (state.stats.waClicks || 0) + 1;
+      saveAll();
+    }
+
+    /* Detalle de producto */
+    function openProductDetail(pid) {
+      const p = state.products.find(x => x.id === pid);
+      if (!p) return;
+      const s = state.shops.find(x => x.id === p.shopId);
+      p.views = (p.views || 0) + 1;
+      if (s) s.views = (s.views || 0) + 1;
+      saveAll();
+
+      const onOffer = isOfferActive(p);
+      const finalPrice = onOffer ? p.offer.promoPrice : p.price;
+      const waMsg = encodeURIComponent(`Hola ${s ? s.name : ''}! Vi "${p.name}" (${formatARS(finalPrice)}) en Mercado Nicoleño y quiero consultarte.`);
+      const waUrl = (s && s.whatsapp) ? `https://wa.me/${s.whatsapp.replace(/\D/g, '')}?text=${waMsg}` : '';
+
+      openModal(`
+        <img src="${esc(p.img || 'https://placehold.co/480x320/0b2a55/ffffff?text=Producto')}" class="thumb" style="height:200px" onerror="this.src='https://placehold.co/480x320/0b2a55/ffffff?text=Producto'">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="tag b">${esc(s ? s.name : 'Comercio local')}</span>
+          ${s && s.delivery ? '<span class="tag dom">🛵 Envío a domicilio</span>' : '<span class="tag">🏪 Retiro en local</span>'}
+        </div>
+        <h3 style="text-align:left;margin:10px 0 6px">${esc(p.name)}</h3>
+        <p class="m" style="margin:0 0 10px">${esc(p.desc || 'Producto disponible en San Nicolás.')}</p>
+        ${onOffer ? `
+          <div class="price-old">Antes: ${formatARS(p.price)}</div>
+          <div class="price-new">${formatARS(p.offer.promoPrice)} <span class="tag r">-${Math.round(((p.price - p.offer.promoPrice) / p.price) * 100)}% OFF</span></div>
+        ` : `<div class="pr">${formatARS(p.price)}</div>`}
+        ${s && s.address ? `<p class="m" style="margin:8px 0">📍 <b>Dirección:</b> ${esc(s.address)}</p>` : ''}
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap">
+          <button type="button" class="btn s" onclick="closeModal()">Cerrar</button>
+          ${waUrl ? `<a class="btn g" href="${waUrl}" target="_blank" rel="noopener" onclick="trackWa()"><span class="emoji-sm">💬</span> Consultar por WhatsApp</a>` : ''}
+        </div>
+      `);
+    }
+
+    function toggleSpecialSection(type) {
+      state.specialSection = (state.specialSection === type) ? '' : type;
+      render();
+      if (state.specialSection) {
+        setTimeout(() => {
+          const target = document.getElementById('special-panel-anchor');
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+      }
+    }
+
+    function selectCategory(catId) {
+      state.selectedCategory = (state.selectedCategory === catId) ? '' : catId;
+      render();
+      setTimeout(() => {
+        const el = document.getElementById('resultados-inicio');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
+
+    function sortOffersByProximity() {
+      if (!navigator.geolocation) {
+        showMessage('Ubicación', 'Tu navegador no soporta geolocalización.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          state.userCoords = [pos.coords.latitude, pos.coords.longitude];
+          state.offerSort = 'nearest';
+          render();
+          showMessage('Ubicación detectada', 'Ordenamos las ofertas mostrando primero los comercios más cercanos a vos.');
+        },
+        () => showMessage('Permiso de ubicación', 'Activá el GPS del dispositivo para ordenar por cercanía.')
+      );
+    }
+
+    /* Renderizado principal */
+    function render() {
+      state.stats.visits = (state.stats.visits || 0) + 1;
+      ['inicio', 'explorar', 'ciudad', 'acceso', 'admin'].forEach(r => {
+        const b = $('#m-' + r);
+        if (b) b.classList.toggle('a', state.route === r);
+      });
+
+      const app = $('#app');
+      if (!app) return;
+
+      if (state.route === 'inicio') renderInicio(app);
+      else if (state.route === 'explorar') renderExplorar(app);
+      else if (state.route === 'ciudad') renderCiudad(app);
+      else if (state.route === 'acceso') renderComerciante(app);
+      else if (state.route === 'admin') renderAdmin(app);
+    }
+
+    function renderInicio(app) {
+      const approvedShops = state.shops.filter(s => s.status === 'aprobado');
+      const featuredShops = approvedShops.filter(s => s.featured);
+      const approvedShopIds = new Set(approvedShops.map(s => s.id));
+      const activeProducts = state.products.filter(p => approvedShopIds.has(p.shopId));
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const filteredProducts = activeProducts.filter(p => {
+        const s = approvedShops.find(x => x.id === p.shopId);
+        const matchCat = !state.selectedCategory || (s && s.category === state.selectedCategory);
+        const matchQ = !q || p.name.toLowerCase().includes(q) || (p.desc || '').toLowerCase().includes(q) || (s && (s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)));
+        return matchCat && matchQ;
+      });
+
+      const filteredShops = approvedShops.filter(s => {
+        const matchCat = !state.selectedCategory || s.category === state.selectedCategory;
+        const matchQ = !q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q) || (s.desc || '').toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      let offerProducts = activeProducts.filter(isOfferActive);
+      if (state.offerRubroFilter) {
+        offerProducts = offerProducts.filter(p => {
+          const s = approvedShops.find(x => x.id === p.shopId);
+          return s && s.category === state.offerRubroFilter;
+        });
+      }
+      if (state.offerSort === 'discount') {
+        offerProducts.sort((a, b) => ((b.price - b.offer.promoPrice) / b.price) - ((a.price - a.offer.promoPrice) / a.price));
+      } else if (state.offerSort === 'today') {
+        offerProducts.sort((a, b) => a.offer.endDate.localeCompare(b.offer.endDate));
+      } else if (state.offerSort === 'nearest' && state.userCoords) {
+        offerProducts.sort((a, b) => {
+          const sa = approvedShops.find(x => x.id === a.shopId);
+          const sb = approvedShops.find(x => x.id === b.shopId);
+          const da = (sa && sa.lat) ? calcDistanceKm(state.userCoords[0], state.userCoords[1], sa.lat, sa.lng) : 9999;
+          const db = (sb && sb.lat) ? calcDistanceKm(state.userCoords[0], state.userCoords[1], sb.lat, sb.lng) : 9999;
+          return da - db;
+        });
+      }
+
+      app.innerHTML = `
+        <section class="hero">
+          <h1 class="hero-title">COMPRÁ CERCA.<span class="orange">COMPRÁ LOCAL.</span></h1>
+          <p>Encontrá comercios, productos y servicios cerca tuyo con mapa en vivo y contacto directo.</p>
+          <div class="search-box">
+            <span class="think">🤔</span>
+            <input id="hero-search" type="search" placeholder="¿Qué estás buscando? (ej: pan, tornillos, rem..." value="${esc(state.searchQuery)}" oninput="state.searchQuery=this.value;render()">
+            <button type="button" id="mic-btn" class="mic-btn" title="Buscar por voz" onclick="startVoiceSearch()">🎤</button>
+          </div>
+          <div class="hero-btns">
+            <button type="button" class="btn" onclick="state.stats.searches++;saveAll();document.getElementById('resultados-inicio').scrollIntoView({behavior:'smooth'})">Buscar</button>
+            <button type="button" class="btn w" onclick="go('ciudad')">Ciudad</button>
+          </div>
+        </section>
+
+        <h2>Rubros</h2>
+        <div class="cats">
+          ${RUBROS.map(r => `
+            <div class="cat ${state.selectedCategory === r.id ? 'on' : ''}" onclick="selectCategory('${esc(r.id)}')">
+              <span class="cat-icon">${r.icon}</span>
+              <span>${esc(r.label)}</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="special-cats">
+          <div class="cat farmacia ${state.specialSection === 'farmacia' ? 'on' : ''}" onclick="toggleSpecialSection('farmacia')">
+            <span class="cat-icon"><span class="green-cross" aria-hidden="true"></span></span>
+            <span>FARMACIAS DE TURNO</span>
+          </div>
+          <div class="cat emergencia ${state.specialSection === 'emergencia' ? 'on' : ''}" onclick="toggleSpecialSection('emergencia')">
+            <span class="cat-icon">🚨</span>
+            <span>TELÉFONOS DE EMERGENCIA</span>
+          </div>
+        </div>
+
+        <div id="special-panel-anchor">
+          ${state.specialSection === 'farmacia' ? `
+            <div class="card" style="margin-top:16px;border:2px solid #22c55e">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <h3 style="margin:0;text-align:left"><span class="green-cross" style="width:18px;height:18px;vertical-align:middle;margin-right:6px"></span> Farmacias de turno hoy (6) · San Nicolás</h3>
+                <button type="button" class="btn s" style="padding:6px 10px" onclick="toggleSpecialSection('')">✕ Cerrar</button>
+              </div>
+              <div class="grid" style="margin-top:12px">
+                ${getFarmaciasTurnoHoy().map(f => `
+                  <div class="kpi-box" style="text-align:left">
+                    <span class="tag dom">${esc(f.barrio)}</span>
+                    <div style="font-weight:900;font-size:15px;margin:6px 0 3px">${esc(f.nombre)}</div>
+                    <div class="m">📍 ${esc(f.direccion)}</div>
+                    <div class="m">🕒 ${esc(f.horario)}</div>
+                    <div style="margin-top:8px">
+                      <a class="btn g" style="padding:6px 11px;font-size:13px" href="tel:${esc(f.tel.replace(/\s+/g, ''))}">📞 Llamar: ${esc(f.tel)}</a>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          ${state.specialSection === 'emergencia' ? `
+            <div class="card" style="margin-top:16px;border:2px solid #ef4444;text-align:center">
+              <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+                <h3 style="margin:0;text-align:center;font-size:21px">🚨 Teléfonos de Emergencia · San Nicolás</h3>
+                <button type="button" class="btn s" style="padding:6px 12px" onclick="toggleSpecialSection('')">✕ Cerrar</button>
+              </div>
+              <div class="grid" style="margin-top:14px">
+                ${TELEFONOS_EMERGENCIA.map(t => `
+                  <div class="kpi-box" style="text-align:center;padding:16px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+                    <div style="font-weight:900;font-size:17.5px;margin-bottom:6px;line-height:1.25">${esc(t.servicio)}</div>
+                    <div class="m" style="font-size:14.5px;margin-bottom:12px;max-width:260px">${esc(t.detalle)}</div>
+                    <a class="btn r" style="padding:9px 16px;font-size:15.5px" href="tel:${esc(t.telHref)}">📞 Llamar al ${esc(t.numero)}</a>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <div id="resultados-inicio">
+          ${(state.selectedCategory || q) ? `
+            <h2>Resultados ${state.selectedCategory ? `en ${esc(state.selectedCategory)}` : ''} (${filteredProducts.length + filteredShops.length})</h2>
+            <div style="text-align:center;margin-bottom:12px">
+              <button type="button" class="btn s" onclick="state.selectedCategory='';state.searchQuery='';render()">✕ Limpiar filtro</button>
+            </div>
+            ${(filteredProducts.length || filteredShops.length) ? `
+              <div class="grid">
+                ${filteredShops.map(s => renderShopCard(s)).join('')}
+                ${filteredProducts.map(p => renderProductCard(p, approvedShops)).join('')}
+              </div>
+            ` : `<p class="m" style="text-align:center">No encontramos comercios ni productos con ese filtro en este momento.</p>`}
+          ` : ''}
+        </div>
+
+        <h2>🔥 OFERTAS</h2>
+        <div class="row" style="margin-bottom:12px">
+          <select onchange="state.offerRubroFilter=this.value;render()">
+            <option value="">Todos los rubros</option>
+            ${RUBROS.map(r => `<option value="${esc(r.id)}" ${state.offerRubroFilter === r.id ? 'selected' : ''}>${esc(r.id)}</option>`).join('')}
+          </select>
+          <select onchange="state.offerSort=this.value;render()">
+            <option value="nearest" ${state.offerSort === 'nearest' ? 'selected' : ''}>Ordenar: Más cercanas 📍</option>
+            <option value="discount" ${state.offerSort === 'discount' ? 'selected' : ''}>Mayor descuento (%)</option>
+            <option value="today" ${state.offerSort === 'today' ? 'selected' : ''}>Vencen hoy ⚡</option>
+          </select>
+          <button type="button" class="btn s" onclick="sortOffersByProximity()">📍 Ordenar por cercanía</button>
+        </div>
+
+        ${offerProducts.length ? `
+          <div class="grid">
+            ${offerProducts.map(p => renderOfferCard(p, approvedShops)).join('')}
+          </div>
+        ` : `<p class="m" style="text-align:center;margin:14px 0 22px">No hay ofertas vigentes para ese filtro en este momento.</p>`}
+
+        <h2>Comercios destacados</h2>
+        ${featuredShops.length ? `
+          <div class="grid">
+            ${featuredShops.map(s => renderShopCard(s)).join('')}
+          </div>
+        ` : `<p class="m" style="text-align:center;margin:10px 0 24px">No hay comercios destacados activados en este momento.</p>`}
+
+        <div class="card" style="text-align:center;padding:24px 18px;margin-top:20px">
+          <h2 style="margin-top:0;margin-bottom:8px">¿Tenés un negocio o emprendimiento?</h2>
+          <p class="m" style="max-width:460px;margin:0 auto 16px;font-size:14px">
+            Creá tu comercio en Mercado Nicoleño, mostrá tus productos y conectá directo con vecinos que compran cerca.
+          </p>
+          <button type="button" class="btn" onclick="go('acceso')">🏪 Registrar mi comercio</button>
+        </div>
+      `;
+    }
+
+    function renderShopCard(s) {
+      const waUrl = s.whatsapp ? `https://wa.me/${s.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent('Hola ' + s.name + ', te encontré en Mercado Nicoleño.')}` : '';
+      return `
+        <div class="card" style="text-align:center;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:0">
+          <div>
+            ${s.cover ? `<img src="${esc(s.cover)}" class="thumb" onerror="this.style.display='none'">` : ''}
+            <span class="tag b">${esc(s.category)}</span>
+            <h4 style="margin:8px 0 4px">${esc(s.name)}</h4>
+            ${s.address ? `<div class="m">📍 ${esc(s.address)}</div>` : ''}
+            ${s.desc ? `<div class="m" style="margin-top:4px">${esc(s.desc)}</div>` : ''}
+          </div>
+          <div style="display:flex;gap:6px;justify-content:center;margin-top:12px;flex-wrap:wrap">
+            ${waUrl ? `<a class="btn g" href="${waUrl}" target="_blank" rel="noopener" onclick="trackWa()"><span class="emoji-sm">💬</span> WhatsApp</a>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderOfferCard(p, shops) {
+      const s = shops.find(x => x.id === p.shopId);
+      const pct = Math.round(((p.price - p.offer.promoPrice) / p.price) * 100);
+      const isTodayOnly = p.offer.startDate === p.offer.endDate && p.offer.endDate === getTodayAR();
+      const [ey, em, ed] = p.offer.endDate.split('-');
+      const waMsg = encodeURIComponent(`Hola ${s ? s.name : ''}! Quiero aprovechar la oferta de "${p.name}" a ${formatARS(p.offer.promoPrice)} que vi en Mercado Nicoleño.`);
+      const waUrl = (s && s.whatsapp) ? `https://wa.me/${s.whatsapp.replace(/\D/g, '')}?text=${waMsg}` : '';
+
+      return `
+        <div class="offer-card">
+          <span class="discount-badge">-${pct}% OFF</span>
+          <img src="${esc(p.img)}" class="thumb" onerror="this.src='https://placehold.co/480x320/0b2a55/ffffff?text=Oferta'">
+          <div>
+            <span class="tag b">${esc(s ? s.name : 'Comercio local')}</span>
+            <h4 style="margin:6px 0 3px">${esc(p.name)}</h4>
+            <div class="m">📍 ${esc(s && s.address ? s.address : 'San Nicolás')}</div>
+            <div class="price-old">${formatARS(p.price)}</div>
+            <div class="price-new">${formatARS(p.offer.promoPrice)}</div>
+            <div class="validity-pill">${isTodayOnly ? `⚡ Solo por hoy · Hasta ${ed}/${em} 23:59 hs` : `📅 Válida hasta el ${ed}/${em}/${ey}`}</div>
+          </div>
+          <div style="display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap">
+            <button type="button" class="btn" onclick="openProductDetail('${p.id}')">Ver detalle</button>
+            ${waUrl ? `<a class="btn g" href="${waUrl}" target="_blank" rel="noopener" onclick="trackWa()"><span class="emoji-sm">💬</span> WhatsApp</a>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProductCard(p, shops) {
+      const s = shops.find(x => x.id === p.shopId);
+      const onOffer = isOfferActive(p);
+      const finalPrice = onOffer ? p.offer.promoPrice : p.price;
+      const waMsg = encodeURIComponent(`Hola ${s ? s.name : ''}! Vi "${p.name}" (${formatARS(finalPrice)}) en Mercado Nicoleño.`);
+      const waUrl = (s && s.whatsapp) ? `https://wa.me/${s.whatsapp.replace(/\D/g, '')}?text=${waMsg}` : '';
+
+      return `
+        <div class="card" style="text-align:center;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:0">
+          <div>
+            <img src="${esc(p.img)}" class="thumb" onerror="this.src='https://placehold.co/480x320/0b2a55/ffffff?text=Producto'">
+            <span class="tag b">${esc(s ? s.name : 'Local')}</span>
+            <h4 style="margin:7px 0 4px">${esc(p.name)}</h4>
+            <div class="m" style="margin-bottom:6px">${esc(p.desc || '')}</div>
+            ${onOffer ? `
+              <div class="price-old">${formatARS(p.price)}</div>
+              <div class="price-new">${formatARS(p.offer.promoPrice)}</div>
+            ` : `<div class="pr">${formatARS(p.price)}</div>`}
+          </div>
+          <div style="display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap">
+            <button type="button" class="btn s" onclick="openProductDetail('${p.id}')">Ver más</button>
+            ${waUrl ? `<a class="btn g" href="${waUrl}" target="_blank" rel="noopener" onclick="trackWa()"><span class="emoji-sm">💬</span> WhatsApp</a>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    /* Explorar */
+    function renderExplorar(app) {
+      const approved = state.shops.filter(s => s.status === 'aprobado' && (!state.exploreCategory || s.category === state.exploreCategory));
+      app.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+          <h2 style="margin:0">🔍 Explorar</h2>
+          <button type="button" class="btn s" style="padding:7px 12px" onclick="go('inicio')">🏠 Inicio</button>
+        </div>
+        <div class="card">
+          <select onchange="state.exploreCategory=this.value;render()">
+            <option value="">Todos los rubros</option>
+            ${RUBROS.map(r => `<option value="${esc(r.id)}" ${state.exploreCategory === r.id ? 'selected' : ''}>${esc(r.id)}</option>`).join('')}
+          </select>
+        </div>
+        ${approved.length ? `
+          <div class="grid">
+            ${approved.map(s => renderShopCard(s)).join('')}
+          </div>
+        ` : `<div class="card" style="text-align:center"><p class="m">Todavía no hay comercios aprobados para mostrar en este filtro.</p></div>`}
+      `;
+    }
+
+    /* Ciudad */
+    function renderCiudad(app) {
+      const approved = state.shops.filter(s => s.status === 'aprobado' && (!state.cityCategory || s.category === state.cityCategory));
+      const withCoords = approved.filter(s => typeof s.lat === 'number' && typeof s.lng === 'number');
+
+      app.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
+          <h2 style="margin:0;text-align:left">🏙️ Ciudad</h2>
+          <button type="button" class="btn s" style="padding:7px 12px" onclick="go('inicio')">🏠 Inicio</button>
+        </div>
+
+        <div class="card">
+          <select onchange="state.cityCategory=this.value;render()" style="margin-bottom:10px">
+            <option value="">Todos los rubros</option>
+            ${RUBROS.map(r => `<option value="${esc(r.id)}" ${state.cityCategory === r.id ? 'selected' : ''}>${esc(r.id)}</option>`).join('')}
+          </select>
+          <button type="button" class="btn" style="width:100%" onclick="locateUser()">📍 Marcar mi ubicación</button>
+          <p class="m" style="text-align:center;margin:10px 0 0">
+            Tocá "Marcar mi ubicación" para ver dónde estás · <b>${withCoords.length}</b> local(es) con dirección en el mapa.
+          </p>
+        </div>
+
+        <div id="map"></div>
+      `;
+
+      setTimeout(() => initLeafletMap(withCoords), 40);
+    }
+
+    function initLeafletMap(shops) {
+      const el = document.getElementById('map');
+      if (!el || typeof L === 'undefined') return;
+      if (state.mapInstance) {
+        state.mapInstance.remove();
+        state.mapInstance = null;
+      }
+      const map = L.map('map').setView([-33.3358, -60.2202], 14);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+
+      shops.forEach(s => {
+        L.marker([s.lat, s.lng]).addTo(map).bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.address || 'San Nicolás')}<br><small>${esc(s.category)}</small>`);
+      });
+
+      if (state.userCoords) {
+        L.circleMarker(state.userCoords, { radius: 8, color: '#ff7a1a', fillColor: '#ff7a1a', fillOpacity: 0.9 })
+          .addTo(map)
+          .bindPopup('📍 Tu ubicación actual')
+          .openPopup();
+        map.setView(state.userCoords, 15);
+      }
+      state.mapInstance = map;
+    }
+
+    function locateUser() {
+      if (!navigator.geolocation) {
+        showMessage('Geolocalización', 'Tu dispositivo no permite obtener la ubicación.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          state.userCoords = [pos.coords.latitude, pos.coords.longitude];
+          render();
+        },
+        () => showMessage('Ubicación no disponible', 'Activá el GPS o los permisos de ubicación para marcar tu posición.')
+      );
+    }
+
+    /* Acceso y Registro para Comerciantes */
+    function renderComerciante(app) {
+      const shop = state.shops.find(s => s.id === state.merchantId);
+      if (!shop) {
+        app.innerHTML = `
+          <h2>👤 Acceso y Registro para Comerciantes</h2>
+          <div class="card" style="max-width:540px;margin:0 auto">
+            <p class="m" style="text-align:center;margin-top:0">
+              Ingresá con tu cuenta o creá una nueva. Al registrarte podés cargar los datos de tu comercio y esperar la aprobación del administrador para publicar.
+            </p>
+
+            <div style="margin-bottom:10px">
+              <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Correo electrónico *</label>
+              <input id="m-email" type="email" placeholder="comercio@ejemplo.com">
+            </div>
+
+            <div style="margin-bottom:12px">
+              <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Contraseña *</label>
+              <div class="pw-wrap">
+                <input id="m-pass" type="password" placeholder="Mínimo 6 caracteres">
+                <button type="button" class="pw-eye" onclick="const i=$('#m-pass');i.type=i.type==='password'?'text':'password'">👁️</button>
+              </div>
+            </div>
+
+            <hr style="border:0;border-top:1px dashed var(--l);margin:14px 0">
+
+            <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;color:var(--t)">Datos de tu comercio y cuenta:</div>
+
+            <div style="margin-bottom:10px">
+              <input id="reg-name" placeholder="Nombre del comercio *">
+            </div>
+            <div style="margin-bottom:10px">
+              <input id="reg-owner" placeholder="Nombre y apellido del comerciante *">
+            </div>
+            <div style="margin-bottom:10px">
+              <select id="reg-cat">
+                ${RUBROS.map(r => `<option value="${esc(r.id)}">${esc(r.id)}</option>`).join('')}
+              </select>
+            </div>
+            <div style="margin-bottom:10px">
+              <input id="reg-wa" placeholder="WhatsApp (opcional · ej: 3364123456)">
+            </div>
+
+            <div style="margin-bottom:8px">
+              <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Dirección del local</label>
+              <input id="reg-addr" placeholder="Calle y altura (ej: Mitre 450)">
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+              <button type="button" class="btn s" onclick="useDraftLocation()">📍 Usar ubicación</button>
+              <button type="button" class="btn r" onclick="clearMerchantForm()">🧹 Limpiar</button>
+            </div>
+            <div id="draft-loc-status" class="m" style="margin-bottom:8px">${state.draftCoords ? '✅ Ubicación GPS capturada para el mapa.' : ''}</div>
+
+            <div style="margin-bottom:10px">
+              <input id="reg-ig" placeholder="Instagram (opcional · @usuario o enlace)">
+            </div>
+            <div style="margin-bottom:10px">
+              <input id="reg-fb" placeholder="Facebook (opcional · usuario o enlace)">
+            </div>
+            <div style="margin-bottom:10px">
+              <textarea id="reg-desc" rows="3" placeholder="Descripción del comercio (opcional · qué vendés, horarios, envíos...)"></textarea>
+            </div>
+
+            <div style="margin-bottom:14px">
+              <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Foto de portada del comercio (opcional)</label>
+              <input id="reg-cover" type="file" accept="image/*" onchange="handleCoverSelect(event)">
+            </div>
+
+            <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+              <button type="button" class="btn" style="min-width:190px" onclick="handleMerchantLogin()">🔑 Ingresar</button>
+              <button type="button" class="btn g" style="width:100%" onclick="handleMerchantRegister()">✨ Crear cuenta de comerciante</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const myProducts = state.products.filter(p => p.shopId === shop.id);
+      const today = getTodayAR();
+
+      app.innerHTML = `
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div>
+            <span class="tag ${shop.status === 'aprobado' ? 'dom' : ''}">${shop.status === 'aprobado' ? '✅ Comercio activo' : '⏳ Pendiente de aprobación'}</span>
+            <h2 style="text-align:left;margin:6px 0 2px">${esc(shop.name)}</h2>
+            <div class="m">📍 ${esc(shop.address || 'Sin dirección')} · ${esc(shop.category)}</div>
+          </div>
+          <button type="button" class="btn s" onclick="logoutMerchant()">🔒 Cerrar sesión</button>
+        </div>
+
+        <div class="card">
+          <h3 style="text-align:left;margin-top:0">➕ Publicar producto u oferta</h3>
+          <form onsubmit="handleAddProduct(event)">
+            <div class="row">
+              <input id="np-name" required placeholder="Nombre del producto *">
+              <input id="np-price" type="number" min="1" required placeholder="Precio habitual ($) *">
+              <input id="np-img" placeholder="URL de imagen (opcional)">
+            </div>
+            <textarea id="np-desc" rows="2" placeholder="Descripción breve del producto..."></textarea>
+
+            <div class="offer-toggle-box">
+              <label class="switch-row">
+                <span>🔥 ¿Publicar este producto en OFERTA?</span>
+                <input id="np-offer-chk" type="checkbox" style="width:auto;transform:scale(1.3)" onchange="$('#np-offer-fields').style.display=this.checked?'block':'none'">
+              </label>
+              <div id="np-offer-fields" style="display:none;margin-top:10px">
+                <div class="row">
+                  <input id="np-promo" type="number" min="1" placeholder="Precio promocional ($) *">
+                  <div>
+                    <label class="m">Desde</label>
+                    <input id="np-start" type="date" value="${today}">
+                  </div>
+                  <div>
+                    <label class="m">Hasta</label>
+                    <input id="np-end" type="date" value="${today}">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top:12px">
+              <button type="submit" class="btn">Guardar producto</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3 style="text-align:left;margin-top:0">📦 Mis productos (${myProducts.length})</h3>
+          ${myProducts.length ? `
+            <div class="sc">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Producto</th>
+                    <th>Precio habitual</th>
+                    <th>Oferta</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${myProducts.map(p => {
+                    const on = isOfferActive(p);
+                    return `
+                      <tr>
+                        <td><b>${esc(p.name)}</b></td>
+                        <td>${formatARS(p.price)}</td>
+                        <td>${on ? `<span class="tag r">${formatARS(p.offer.promoPrice)} (hasta ${esc(p.offer.endDate)})</span>` : '<span class="m">Sin oferta activa</span>'}</td>
+                        <td>
+                          <div style="display:flex;gap:6px;flex-wrap:wrap">
+                            ${on ? `<button type="button" class="btn s" style="padding:5px 9px;font-size:12px" onclick="stopProductOffer('${p.id}')">Quitar oferta</button>` : ''}
+                            <button type="button" class="btn r" style="padding:5px 9px;font-size:12px" onclick="deleteProduct('${p.id}')">Eliminar</button>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : `<p class="m">Todavía no cargaste productos en tu catálogo.</p>`}
+        </div>
+      `;
+    }
+
+    function useDraftLocation() {
+      if (!navigator.geolocation) {
+        showMessage('GPS no disponible', 'Tu dispositivo no permite obtener la ubicación automática.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          state.draftCoords = [pos.coords.latitude, pos.coords.longitude];
+          const st = $('#draft-loc-status');
+          if (st) st.textContent = '✅ Ubicación GPS capturada para el mapa.';
+        },
+        () => showMessage('Permiso denegado', 'Activá el GPS o ingresá la calle y altura manualmente.')
+      );
+    }
+
+    function clearMerchantForm() {
+      ['#m-email', '#m-pass', '#reg-name', '#reg-owner', '#reg-wa', '#reg-addr', '#reg-ig', '#reg-fb', '#reg-desc'].forEach(sel => {
+        const el = $(sel);
+        if (el) el.value = '';
+      });
+      state.draftCoords = null;
+      state.draftCover = '';
+      const st = $('#draft-loc-status');
+      if (st) st.textContent = '';
+    }
+
+    function handleCoverSelect(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { state.draftCover = String(reader.result || ''); };
+      reader.readAsDataURL(file);
+    }
+
+    function handleMerchantLogin() {
+      const email = ($('#m-email')?.value || '').trim().toLowerCase();
+      const pass = $('#m-pass')?.value || '';
+      if (!email || !pass) {
+        showMessage('Completá tus datos', 'Ingresá tu correo electrónico y contraseña para entrar.');
+        return;
+      }
+      const found = state.shops.find(s => s.email.toLowerCase() === email && s.pass === pass);
+      if (!found) {
+        showMessage('Cuenta no encontrada', 'El correo o la contraseña no coinciden con ningún comercio registrado.');
+        return;
+      }
+      state.merchantId = found.id;
+      localStorage.setItem('mn_merchant_id', found.id);
+      render();
+    }
+
+    function logoutMerchant() {
+      state.merchantId = '';
+      localStorage.removeItem('mn_merchant_id');
+      render();
+    }
+
+    function handleMerchantRegister() {
+      const email = ($('#m-email')?.value || '').trim();
+      const pass = $('#m-pass')?.value || '';
+      const name = ($('#reg-name')?.value || '').trim();
+      const owner = ($('#reg-owner')?.value || '').trim();
+      const category = $('#reg-cat')?.value || 'Almacén y despensa';
+      const whatsapp = ($('#reg-wa')?.value || '').trim();
+      const address = ($('#reg-addr')?.value || '').trim();
+      const ig = ($('#reg-ig')?.value || '').trim();
+      const fb = ($('#reg-fb')?.value || '').trim();
+      const desc = ($('#reg-desc')?.value || '').trim();
+
+      if (!email || pass.length < 6 || !name || !owner) {
+        showMessage('Faltan datos obligatorios', 'Completá correo electrónico, contraseña (mínimo 6 caracteres), nombre del comercio y nombre del comerciante.');
+        return;
+      }
+
+      if (state.shops.some(s => s.email.toLowerCase() === email.toLowerCase())) {
+        showMessage('Correo ya registrado', 'Ya existe una cuenta con ese correo electrónico. Usá el botón Ingresar.');
+        return;
+      }
+
+      const coords = state.draftCoords || (address ? [-33.3358 + (Math.random() - 0.5) * 0.015, -60.2202 + (Math.random() - 0.5) * 0.015] : null);
+
+      const newShop = {
+        id: 's' + Date.now(),
+        name,
+        category,
+        owner,
+        whatsapp,
+        email,
+        pass,
+        address,
+        ig,
+        fb,
+        desc,
+        cover: state.draftCover,
+        lat: coords ? coords[0] : null,
+        lng: coords ? coords[1] : null,
+        status: 'pendiente',
+        featured: false,
+        views: 0
+      };
+
+      state.shops.push(newShop);
+      state.merchantId = newShop.id;
+      state.draftCoords = null;
+      state.draftCover = '';
+      localStorage.setItem('mn_merchant_id', newShop.id);
+      saveAll();
+      notifyAdminNewShop(newShop);
+      render();
+      showMessage('Cuenta creada', 'Tu comercio quedó registrado y está pendiente de aprobación por el administrador.');
+    }
+
+    function notifyAdminNewShop(shop) {
+      const key = (state.web3Key || '').trim();
+      if (!key) return;
+      try {
+        fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            access_key: key,
+            to: ADMIN_EMAIL,
+            subject: `Nuevo comercio en Mercado Nicoleño: ${shop.name}`,
+            message: `Comercio: ${shop.name}\nRubro: ${shop.category}\nTitular: ${shop.owner}\nEmail: ${shop.email}\nWhatsApp: ${shop.whatsapp || 'No informado'}\nDirección: ${shop.address || 'No informada'}`
+          })
+        }).catch(() => {});
+      } catch {}
+    }
+
+    function handleAddProduct(e) {
+      e.preventDefault();
+      const name = $('#np-name').value.trim();
+      const price = Number($('#np-price').value);
+      const desc = $('#np-desc').value.trim();
+      const img = $('#np-img').value.trim() || `https://placehold.co/480x320/0b2a55/ffffff?text=${encodeURIComponent(name.slice(0, 18))}`;
+      const hasOffer = $('#np-offer-chk').checked;
+      let offer = null;
+
+      if (hasOffer) {
+        const promoPrice = Number($('#np-promo').value);
+        const startDate = $('#np-start').value;
+        const endDate = $('#np-end').value;
+        if (!promoPrice || promoPrice >= price) {
+          showMessage('Precio promocional inválido', 'El precio de oferta debe ser menor al precio habitual.');
+          return;
+        }
+        if (endDate < startDate) {
+          showMessage('Fechas inválidas', 'La fecha de finalización no puede ser anterior al inicio.');
+          return;
+        }
+        offer = { active: true, promoPrice, startDate, endDate };
+      }
+
+      state.products.unshift({
+        id: 'p' + Date.now(),
+        shopId: state.merchantId,
+        name,
+        price,
+        desc,
+        img,
+        views: 0,
+        offer
+      });
+      saveAll();
+      render();
+      showMessage('Producto publicado', 'El producto ya se encuentra guardado en tu catálogo.');
+    }
+
+    function stopProductOffer(pid) {
+      const p = state.products.find(x => x.id === pid);
+      if (p) {
+        p.offer = null;
+        saveAll();
+        render();
+      }
+    }
+
+    function deleteProduct(pid) {
+      state.products = state.products.filter(x => x.id !== pid);
+      saveAll();
+      render();
+    }
+
+    /* Panel de Administrador */
+    function renderAdmin(app) {
+      if (!state.adminLogged) {
+        app.innerHTML = `
+          <h2>🛡️ Acceso Administrador</h2>
+          <div class="card" style="max-width:420px;margin:0 auto">
+            <form onsubmit="handleAdminLogin(event)">
+              <label class="m">Clave de administrador</label>
+              <div class="pw-wrap" style="margin:6px 0 12px">
+                <input id="admin-pass-input" type="password" required placeholder="Ingresá la clave...">
+                <button type="button" class="pw-eye" onclick="const i=$('#admin-pass-input');i.type=i.type==='password'?'text':'password'">👁️</button>
+              </div>
+              <button type="submit" class="btn b" style="width:100%">Ingresar al panel</button>
+            </form>
+          </div>
+        `;
+        return;
+      }
+
+      const pendingShops = state.shops.filter(s => s.status === 'pendiente');
+      const approvedShops = state.shops.filter(s => s.status === 'aprobado');
+      const activeOffers = state.products.filter(isOfferActive);
+
+      app.innerHTML = `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+          <button type="button" class="btn s" style="padding:7px 12px" onclick="state.adminLogged=false;sessionStorage.removeItem('mn_admin');render()">🔒 Cerrar sesión</button>
+          <button type="button" class="btn g" style="padding:7px 12px" onclick="showMessage('Contador de WhatsApp','Total de clics registrados hacia WhatsApp de comercios: ${state.stats.waClicks || 0}')">💬 Contador de WhatsApp (${state.stats.waClicks || 0})</button>
+          <button type="button" class="btn b" style="padding:7px 12px" onclick="showMessage('Contador de visitas','Total de visitas registradas en la plataforma: ${state.stats.visits || 0}')">👁️ Contador de visitas (${state.stats.visits || 0})</button>
+        </div>
+
+        <div class="card">
+          <h3 style="text-align:left;margin-top:0">⏳ Pendientes (${pendingShops.length})</h3>
+          ${pendingShops.length ? `
+            <div class="sc">
+              <table>
+                <thead><tr><th>Comercio</th><th>Rubro</th><th>Contacto</th><th>Acción</th></tr></thead>
+                <tbody>
+                  ${pendingShops.map(s => `
+                    <tr>
+                      <td><b>${esc(s.name)}</b><div class="m">${esc(s.address || 'Sin dirección')}</div></td>
+                      <td>${esc(s.category)}</td>
+                      <td>${esc(s.owner)}<div class="m">${esc(s.email)}</div></td>
+                      <td>
+                        <div style="display:flex;gap:6px">
+                          <button type="button" class="btn g" style="padding:6px 10px" onclick="approveShop('${s.id}')">✅ Aprobar</button>
+                          <button type="button" class="btn r" style="padding:6px 10px" onclick="removeShop('${s.id}')">🗑️ Rechazar</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : `<p class="m" style="margin-bottom:0">No hay solicitudes pendientes de aprobación.</p>`}
+        </div>
+
+        <div class="card">
+          <h3 style="text-align:left;margin-top:0">🏪 Aprobados (${approvedShops.length})</h3>
+          <div class="sc">
+            <table>
+              <thead>
+                <tr>
+                  <th>Comercio</th>
+                  <th>Rubro</th>
+                  <th>Destacado</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${approvedShops.map(s => `
+                  <tr>
+                    <td><b>${esc(s.name)}</b></td>
+                    <td>${esc(s.category)}</td>
+                    <td>
+                      <button type="button" class="btn ${s.featured ? '' : 's'}" style="padding:5px 9px;font-size:12px" onclick="toggleFeaturedShop('${s.id}')">
+                        ${s.featured ? '⭐ Destacado' : '☆ Destacar'}
+                      </button>
+                    </td>
+                    <td><button type="button" class="btn r" style="padding:5px 9px;font-size:12px" onclick="removeShop('${s.id}')">Eliminar</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="text-align:left;margin-top:0">🔥 Administración general de Ofertas (${activeOffers.length})</h3>
+          ${activeOffers.length ? `
+            <div class="sc">
+              <table>
+                <thead><tr><th>Producto</th><th>Oferta</th><th>Vigencia</th><th>Acción</th></tr></thead>
+                <tbody>
+                  ${activeOffers.map(p => `
+                    <tr>
+                      <td><b>${esc(p.name)}</b></td>
+                      <td>${formatARS(p.offer.promoPrice)}</td>
+                      <td>${esc(p.offer.startDate)} al ${esc(p.offer.endDate)}</td>
+                      <td><button type="button" class="btn r" style="padding:5px 9px;font-size:12px" onclick="stopProductOffer('${p.id}')">Quitar</button></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : `<p class="m" style="margin-bottom:0">No hay ofertas cargadas por los comerciantes en este momento.</p>`}
+        </div>
+
+        <div class="card">
+          <h3 style="text-align:left;margin-top:0">📧 Notificaciones por correo al registrar comerciante</h3>
+          <p class="m">
+            Correo receptor configurado: <b>${ADMIN_EMAIL}</b>. La plataforma envía el aviso directamente desde sus propios servidores sin usar ni abrir el correo personal del comerciante. Pegá aquí tu <i>Access Key</i> gratuita de <b>web3forms.com</b> vinculada a <b>${ADMIN_EMAIL}</b>:
+          </p>
+          <input id="admin-web3-key" value="${esc(state.web3Key)}" style="margin-bottom:10px;font-family:monospace">
+          <button type="button" class="btn g" style="width:100%" onclick="saveWeb3Key()">💾 Guardar clave</button>
+        </div>
+      `;
+    }
+
+    function saveWeb3Key() {
+      const val = ($('#admin-web3-key')?.value || '').trim();
+      state.web3Key = val;
+      localStorage.setItem('mn_web3_key', val);
+      showMessage('Clave guardada', 'La Access Key de Web3Forms quedó actualizada.');
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const val = ($('#admin-pass-input').value || '').trim();
+      if (val === ADMIN_KEY) {
+        state.adminLogged = true;
+        sessionStorage.setItem('mn_admin', '1');
+        render();
+      } else {
+        showMessage('Clave incorrecta', 'La contraseña ingresada no es válida.');
+      }
+    }
+
+    function approveShop(sid) {
+      const s = state.shops.find(x => x.id === sid);
+      if (s) {
+        s.status = 'aprobado';
+        saveAll();
+        render();
+      }
+    }
+
+    function toggleFeaturedShop(sid) {
+      const s = state.shops.find(x => x.id === sid);
+      if (s) {
+        s.featured = !s.featured;
+        saveAll();
+        render();
+      }
+    }
+
+    function removeShop(sid) {
+      state.shops = state.shops.filter(x => x.id !== sid);
+      state.products = state.products.filter(x => x.shopId !== sid);
+      saveAll();
+      render();
+    }
+
+    /* Inicialización */
+    initTheme();
+    updateWeatherPillUI();
+    loadWeather();
+    setInterval(loadWeather, 180000);
+    setInterval(updateWeatherPillUI, 60000);
+    render();
+
+    window.addEventListener('scroll', () => {
+      const btn = $('#scroll-top-btn');
+      if (!btn) return;
+      btn.classList.toggle('show', window.scrollY > 220);
+    }, { passive: true });
+
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const sp = $('#splash-screen');
+        if (sp) sp.classList.add('hide');
+      }, 1700);
+    });
+  </script>
+</body>
+</html>
