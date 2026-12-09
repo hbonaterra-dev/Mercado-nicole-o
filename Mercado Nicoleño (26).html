@@ -1,0 +1,4143 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Mercado Nicoleño · Comprá cerca. Comprá local.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700;800&family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Conexión a la nube en tiempo real (Firebase Firestore) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    window.__cloudBridge = {
+      ready: false,
+      saveShop: async () => {},
+      removeShop: async () => {},
+      saveProduct: async () => {},
+      removeProduct: async () => {},
+      bumpStat: async () => {},
+      bumpAnalytics: async () => {}
+    };
+
+    (async () => {
+      try {
+        if (typeof __firebase_config === 'undefined') return;
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'mercado-nicoleno';
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        const user = auth.currentUser;
+        if (!user) return;
+
+        const shopsCol = collection(db, 'artifacts', appId, 'public', 'data', 'shops');
+        const productsCol = collection(db, 'artifacts', appId, 'public', 'data', 'products');
+        const analyticsCol = collection(db, 'artifacts', appId, 'public', 'data', 'analyticsDaily');
+        const statsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'meta', 'stats');
+
+        window.__cloudBridge = {
+          ready: true,
+          saveShop: async (shop) => {
+            if (!auth.currentUser) return;
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shops', shop.id), shop, { merge: true });
+          },
+          removeShop: async (shopId) => {
+            if (!auth.currentUser) return;
+            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shops', shopId));
+          },
+          saveProduct: async (prod) => {
+            if (!auth.currentUser) return;
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', prod.id), prod, { merge: true });
+          },
+          removeProduct: async (prodId) => {
+            if (!auth.currentUser) return;
+            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', prodId));
+          },
+          bumpStat: async (field) => {
+            if (!auth.currentUser) return;
+            await setDoc(statsDocRef, { [field]: increment(1) }, { merge: true });
+          },
+          bumpAnalytics: async (dayKey, patchObj) => {
+            if (!auth.currentUser || !dayKey || !patchObj) return;
+            const payload = { day: dayKey };
+            Object.keys(patchObj).forEach(k => {
+              if (patchObj[k] > 0) payload[k] = increment(patchObj[k]);
+            });
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'analyticsDaily', dayKey), payload, { merge: true });
+          }
+        };
+
+        onSnapshot(shopsCol, (snap) => {
+          const list = [];
+          snap.forEach(d => list.push(d.data()));
+          if (typeof window.__applyCloudShops === 'function') {
+            window.__applyCloudShops(list);
+          }
+        }, (err) => console.error('Error sincronizando comercios:', err));
+
+        onSnapshot(productsCol, (snap) => {
+          const list = [];
+          snap.forEach(d => list.push(d.data()));
+          if (typeof window.__applyCloudProducts === 'function') {
+            window.__applyCloudProducts(list);
+          }
+        }, (err) => console.error('Error sincronizando productos:', err));
+
+        onSnapshot(analyticsCol, (snap) => {
+          const map = {};
+          snap.forEach(d => { map[d.id] = d.data(); });
+          if (typeof window.__applyCloudAnalytics === 'function') {
+            window.__applyCloudAnalytics(map);
+          }
+        }, (err) => console.error('Error sincronizando estadísticas:', err));
+
+        onSnapshot(statsDocRef, (snap) => {
+          if (snap.exists() && typeof window.__applyCloudStats === 'function') {
+            window.__applyCloudStats(snap.data());
+          }
+        }, (err) => console.error('Error sincronizando métricas:', err));
+      } catch (e) {
+        console.warn('Modo offline / sin configuración cloud:', e);
+      }
+    })();
+  </script>
+
+  <style>
+    :root {
+      --b: #0b2a55;
+      --b-light: #1b4a8f;
+      --o: #ff7a1a;
+      --o-hover: #e5670d;
+      --bg: #ffffff;
+      --bg-grad: linear-gradient(180deg, #ffffff 0%, #c8e0ff 48%, #8fb9f5 100%);
+      --c: #eef5ff;
+      --c-grad: linear-gradient(145deg, #ffffff 0%, #e4f0ff 55%, #bed9ff 100%);
+      --t: #14213d;
+      --m: #5b6b86;
+      --l: #9fc2f0;
+      --ok: #1f9d55;
+      --err: #c0392b;
+      --hard-shadow: 2px 2px 0px rgba(11, 42, 85, 0.22);
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0a1220;
+      --bg-grad: linear-gradient(180deg, #17315c 0%, #091324 50%, #02050a 100%);
+      --c: #111f36;
+      --c-grad: linear-gradient(145deg, #1e3a66 0%, #0f1d35 55%, #060d1a 100%);
+      --t: #f2f5f9;
+      --m: #9fb0c7;
+      --l: #2b4570;
+      --hard-shadow: 2px 2px 0px #050912;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+
+    body {
+      margin: 0;
+      background: var(--bg-grad);
+      background-attachment: fixed;
+      color: var(--t);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.45;
+      padding-bottom: 70px;
+    }
+
+    /* Intro limpia con la bolsa ilustrada y cierre rápido */
+    #intro-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: linear-gradient(180deg, #ffffff 0%, #dbeafe 55%, #bfdbfe 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #intro-screen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .intro-bag {
+      width: 150px;
+      height: 150px;
+      animation: bagPop 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes bagPop {
+      0% { transform: scale(0.75) translateY(14px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    /* Barra superior */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: linear-gradient(90deg, rgba(11, 42, 85, 0.98) 0%, rgba(27, 74, 143, 0.96) 55%, rgba(11, 42, 85, 0.98) 100%);
+      color: #fff;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 2px solid rgba(255, 122, 26, 0.7);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .lg {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      font-size: 1.05rem;
+      cursor: pointer;
+      text-shadow: 2px 2px 0px #061833;
+      user-select: none;
+    }
+
+    .hdr-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .theme-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .burger-btn {
+      width: 42px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .nav-dropdown {
+      position: absolute;
+      top: 48px;
+      right: 0;
+      width: 245px;
+      background: linear-gradient(180deg, #153e78 0%, #0b2a55 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      border-radius: 16px;
+      padding: 8px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 200;
+    }
+    .nav-dropdown.open { display: flex; }
+
+    .nav-dropdown button {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: #fff;
+      font: inherit;
+      font-weight: 800;
+      font-size: 15px;
+      padding: 11px 14px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .nav-dropdown button:hover,
+    .nav-dropdown button.a {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    /* Franja de fecha y clima en una sola línea */
+    .weather-strip {
+      display: flex;
+      justify-content: center;
+      padding: 7px 6px 2px;
+    }
+
+    .weather-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: nowrap;
+      white-space: nowrap;
+      gap: 5px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: rgba(255, 255, 255, 0.92);
+      color: #0b2a55;
+      border: 1px solid var(--l);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: clamp(10.5px, 2.9vw, 12.5px);
+      font-weight: 800;
+      box-shadow: 0 3px 10px rgba(11, 42, 85, 0.1);
+    }
+    :root[data-theme="dark"] .weather-pill {
+      background: rgba(17, 31, 54, 0.92);
+      color: #f2f5f9;
+    }
+
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 8px 14px 20px;
+    }
+
+    /* Hero principal */
+    .hero-box {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(160deg, #091f42 0%, #0f3670 55%, #164894 100%);
+      color: #fff;
+      border-radius: 22px;
+      padding: 24px 18px 22px;
+      text-align: center;
+      box-shadow: 0 14px 30px rgba(9, 31, 66, 0.35);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      margin-bottom: 18px;
+    }
+
+    .hero-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 800;
+      font-size: clamp(2.1rem, 8vw, 3.6rem);
+      line-height: 0.95;
+      letter-spacing: 2px;
+      color: rgba(255, 255, 255, 0.07);
+      pointer-events: none;
+      user-select: none;
+      text-transform: uppercase;
+    }
+
+    .hero-title {
+      position: relative;
+      z-index: 1;
+      margin: 0 0 10px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 900;
+      font-size: clamp(1.55rem, 5.8vw, 2.3rem);
+      line-height: 1.08;
+      letter-spacing: -0.5px;
+      text-transform: uppercase;
+      text-shadow: 2px 3px 0px rgba(0, 0, 0, 0.35);
+    }
+    .hero-title span {
+      display: block;
+      color: var(--o);
+    }
+
+    .hero-sub {
+      position: relative;
+      z-index: 1;
+      margin: 0 auto 16px;
+      max-width: 440px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .search-bar {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      background: #fff;
+      border-radius: 14px;
+      padding: 5px 6px 5px 12px;
+      gap: 6px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+      margin-bottom: 12px;
+    }
+    .search-bar input {
+      border: 0;
+      background: transparent;
+      color: #14213d;
+      font: inherit;
+      font-weight: 700;
+      font-size: 14.5px;
+      width: 100%;
+      outline: none;
+      padding: 6px 2px;
+    }
+    .mic-btn {
+      width: 38px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid #dce6f5;
+      background: #eef4fc;
+      font-size: 17px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mic-btn.listening {
+      background: #fee2e2;
+      border-color: #ef4444;
+    }
+
+    .hero-btns {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .hero-compare-row {
+      position: relative;
+      z-index: 1;
+      margin-top: 10px;
+    }
+
+    h2, h3 {
+      text-align: center;
+      color: var(--b);
+      font-weight: 900;
+      text-shadow: var(--hard-shadow);
+      margin: 18px 0 12px;
+    }
+    :root[data-theme="dark"] h2,
+    :root[data-theme="dark"] h3 { color: #fff; }
+
+    /* Cuadrícula de Rubros */
+    .rubros-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (min-width: 680px) {
+      .rubros-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .rubro-card {
+      position: relative;
+      background: radial-gradient(circle at 50% 25%, #2359a8 0%, #113469 68%, #092045 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      border-radius: 22px;
+      padding: 16px 10px 14px;
+      color: #fff;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(9, 32, 69, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 142px;
+      user-select: none;
+    }
+    .rubro-card:active { transform: scale(0.97); }
+    .rubro-card.active {
+      outline: 3px solid var(--o);
+      transform: translateY(-2px);
+    }
+
+    .rubro-icon-pill {
+      width: 86px;
+      height: 66px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      white-space: nowrap;
+      font-size: 27px;
+      line-height: 1;
+      margin-bottom: 10px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .green-cross-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #22c55e 0%, #16a34a 100%);
+      color: #ffffff;
+      font-size: 36px;
+      font-weight: 900;
+      line-height: 1;
+      box-shadow: 0 4px 10px rgba(22, 163, 74, 0.45);
+    }
+
+    .rubro-label {
+      font-weight: 900;
+      font-size: 12.5px;
+      line-height: 1.2;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      text-shadow: 1px 2px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    /* Botones especiales Farmacias y Emergencias */
+    .special-divider {
+      border: 0;
+      border-top: 1.5px dashed rgba(11, 42, 85, 0.22);
+      margin: 18px 0 14px;
+    }
+
+    .special-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      max-width: 520px;
+      margin: 0 auto 18px;
+    }
+
+    .special-card {
+      background: radial-gradient(circle at 50% 25%, #2359a8 0%, #113469 68%, #092045 100%);
+      border-radius: 22px;
+      padding: 16px 10px 14px;
+      color: #fff;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 140px;
+      box-shadow: 0 8px 18px rgba(9, 32, 69, 0.28);
+    }
+    .special-card.green-ring { border: 3px solid #22c55e; }
+    .special-card.red-ring { border: 3px solid #ef4444; }
+
+    /* Tarjetas, botones y formularios */
+    .card {
+      background: var(--c-grad);
+      border: 1px solid var(--l);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 18px rgba(11, 42, 85, 0.08);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 10px;
+      margin: 10px 0;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--l);
+      background: var(--bg);
+      color: var(--t);
+      font: inherit;
+      font-size: 14.5px;
+    }
+
+    .pw-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pw-wrap input { padding-right: 42px; }
+    .pw-eye {
+      position: absolute;
+      right: 8px;
+      border: 0;
+      background: transparent;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 15px;
+      font: inherit;
+      font-weight: 800;
+      font-size: 14.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: linear-gradient(135deg, #ff8c33 0%, var(--o) 55%, var(--o-hover) 100%);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(255, 122, 26, 0.3);
+      text-decoration: none;
+    }
+    .btn.s {
+      background: var(--bg);
+      color: var(--b);
+      border: 1px solid var(--l);
+      box-shadow: 0 3px 8px rgba(11, 42, 85, 0.08);
+    }
+    :root[data-theme="dark"] .btn.s { color: #fff; }
+    .btn.b {
+      background: linear-gradient(135deg, var(--b-light) 0%, var(--b) 100%);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(11, 42, 85, 0.25);
+    }
+    .btn.g {
+      background: linear-gradient(135deg, #25b864 0%, var(--ok) 100%);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(31, 157, 85, 0.26);
+    }
+    .btn.r {
+      background: linear-gradient(135deg, #d64535 0%, var(--err) 100%);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(192, 57, 43, 0.26);
+    }
+
+    .m { color: var(--m); font-size: 13px; }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(135deg, #ff8c33 0%, var(--o) 100%);
+      color: #fff;
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .tag.b { background: linear-gradient(135deg, var(--b-light) 0%, var(--b) 100%); }
+    .tag.dom { background: linear-gradient(135deg, #25b864 0%, var(--ok) 100%); }
+    .tag.closed { background: linear-gradient(135deg, #d64535 0%, var(--err) 100%); }
+    .tag.later { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+    .tag.neutral { background: #64748b; }
+
+    /* Cuadrícula de comercios y ofertas */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+      gap: 14px;
+    }
+
+    .shop-card {
+      position: relative;
+      background: var(--c-grad);
+      border: 1px solid var(--l);
+      border-radius: 18px;
+      padding: 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 6px 16px rgba(11, 42, 85, 0.08);
+    }
+    .shop-card.best-deal {
+      border: 2.5px solid var(--ok);
+      box-shadow: 0 8px 22px rgba(31, 157, 85, 0.2);
+    }
+    .shop-card img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      background: #dce8fa;
+    }
+
+    /* Botón corazón de favorito en ficha de comercio */
+    .fav-heart-btn {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      z-index: 5;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1.5px solid var(--l);
+      background: rgba(255, 255, 255, 0.94);
+      color: #64748b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(11, 42, 85, 0.18);
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+      padding: 0;
+    }
+    .fav-heart-btn:active { transform: scale(0.88); }
+    .fav-heart-btn.is-fav {
+      border-color: #ef4444;
+      background: #fff1f2;
+      color: #ef4444;
+    }
+    :root[data-theme="dark"] .fav-heart-btn {
+      background: rgba(17, 31, 54, 0.94);
+      color: #cbd5e1;
+    }
+    :root[data-theme="dark"] .fav-heart-btn.is-fav {
+      background: rgba(127, 29, 29, 0.45);
+      border-color: #f87171;
+      color: #f87171;
+    }
+
+    .discount-badge {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+      color: #fff;
+      font-weight: 900;
+      font-size: 12.5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+    }
+
+    .price-old {
+      text-decoration: line-through;
+      color: var(--m);
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .price-new {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--o);
+      line-height: 1.15;
+    }
+
+    /* Interruptor oferta y horarios en panel comerciante */
+    .offer-box {
+      border: 1.5px dashed var(--o);
+      background: rgba(255, 122, 26, 0.08);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .schedule-day-row {
+      background: var(--bg);
+      border: 1px solid var(--l);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+    .schedule-times {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .schedule-times input[type="time"] {
+      padding: 6px 8px;
+      font-size: 13px;
+    }
+
+    /* Tarjetas y gráficos de estadísticas */
+    .stats-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .kpi-card {
+      background: var(--bg);
+      border: 1px solid var(--l);
+      border-radius: 14px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+    .kpi-value {
+      font-size: 23px;
+      font-weight: 900;
+      color: var(--b);
+      line-height: 1.15;
+    }
+    :root[data-theme="dark"] .kpi-value { color: #fff; }
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--m);
+      margin-top: 4px;
+    }
+
+    .bar-chart-wrap {
+      background: var(--bg);
+      border: 1px solid var(--l);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .bar-chart-cols {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 125px;
+      padding-top: 18px;
+      overflow-x: auto;
+    }
+    .bar-col {
+      flex: 1;
+      min-width: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+    }
+    .bar-fill {
+      width: 100%;
+      max-width: 28px;
+      border-radius: 6px 6px 2px 2px;
+      background: linear-gradient(180deg, var(--o) 0%, var(--b-light) 100%);
+      min-height: 3px;
+      transition: height 0.25s ease;
+    }
+    .bar-fill.green {
+      background: linear-gradient(180deg, #25b864 0%, #15803d 100%);
+    }
+    .bar-num {
+      font-size: 10px;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+    .bar-lbl {
+      font-size: 9.5px;
+      color: var(--m);
+      margin-top: 4px;
+      white-space: nowrap;
+    }
+
+    .tab-strip {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    /* Mapa */
+    #city-map {
+      width: 100%;
+      height: 390px;
+      border-radius: 18px;
+      border: 1.5px solid var(--l);
+      z-index: 1;
+    }
+
+    .legend-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+      justify-content: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg);
+      border: 1px solid var(--l);
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid #fff;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Tablas responsivas */
+    .sc { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--l);
+      text-align: left;
+      font-size: 13px;
+    }
+
+    /* Modal propio */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 18, 38, 0.65);
+      z-index: 9000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--bg);
+      color: var(--t);
+      border: 1.5px solid var(--l);
+      border-radius: 20px;
+      max-width: 520px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Botón flotante volver arriba */
+    #scroll-top-btn {
+      position: fixed;
+      right: 16px;
+      bottom: 18px;
+      z-index: 500;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: linear-gradient(135deg, #ff8c33 0%, var(--o) 100%);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+    #scroll-top-btn.show { display: flex; }
+  </style>
+</head>
+<body>
+
+  <!-- Pantalla de introducción rápida -->
+  <div id="intro-screen">
+    <svg class="intro-bag" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M54 52C54 35 66 24 80 24C94 24 106 35 106 52" stroke="#0B2A55" stroke-width="8" stroke-linecap="round"/>
+      <rect x="30" y="50" width="100" height="86" rx="20" fill="#1B4A8F"/>
+      <rect x="36" y="56" width="88" height="74" rx="16" fill="#FF7A1A"/>
+      <circle cx="64" cy="84" r="10" fill="#EF4444"/>
+      <path d="M64 72C66 68 70 68 71 71" stroke="#22C55E" stroke-width="4" stroke-linecap="round"/>
+      <path d="M88 76H104L108 86L102 90V104H86V90L80 86L84 76H88Z" fill="#FFFFFF"/>
+      <path d="M54 106C54 99 66 99 66 106V116H54V106Z" fill="#FDE047"/>
+      <path d="M84 114L96 102M94 100L100 106" stroke="#E2E8F0" stroke-width="5" stroke-linecap="round"/>
+      <path d="M104 114L112 106L120 114V122H104V114Z" fill="#38BDF8"/>
+    </svg>
+    <div style="font-family:'Fredoka',sans-serif;font-weight:800;font-size:26px;color:#0b2a55;margin-top:10px">Mercado Nicoleño</div>
+    <div style="font-size:13.5px;font-weight:700;color:#3b557d;margin-top:4px">San Nicolás de los Arroyos</div>
+  </div>
+
+  <!-- Encabezado principal -->
+  <header>
+    <div class="lg" onclick="go('inicio')">
+      <span>🛍️</span>
+      <span>Mercado Nicoleño</span>
+    </div>
+    <div class="hdr-actions">
+      <button type="button" class="theme-btn" id="theme-toggle" onclick="toggleTheme()" title="Cambiar tema">🌓</button>
+      <button type="button" class="burger-btn" id="burger-btn" onclick="toggleMenu()" aria-label="Abrir menú">☰</button>
+      <nav class="nav-dropdown" id="nav-menu">
+        <button type="button" id="m-inicio" onclick="go('inicio')"><span>🏠</span> Inicio</button>
+        <button type="button" id="m-favoritos" onclick="go('favoritos')"><span>❤️</span> Mis favoritos <span id="fav-nav-badge" style="margin-left:auto;font-size:12px;opacity:0.85"></span></button>
+        <button type="button" id="m-comparador" onclick="go('comparador')"><span>⚖️</span> Comparador de precios</button>
+        <button type="button" id="m-explorar" onclick="go('explorar')"><span>🔍</span> Explorar</button>
+        <button type="button" id="m-ciudad" onclick="go('ciudad')"><span>🏙️</span> Ciudad</button>
+        <button type="button" id="m-acceso" onclick="go('acceso')"><span>🏪</span> Comerciante</button>
+        <button type="button" id="m-admin" style="display:none" onclick="go('admin')"><span>🛡️</span> Admin</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Fecha y clima actualizado en tiempo real en una sola línea -->
+    <div class="weather-strip">
+      <div class="weather-pill" id="weather-pill">
+        <span>🌤️ Cargando fecha y clima...</span>
+      </div>
+    </div>
+
+    <div id="app"></div>
+
+    <footer style="text-align:center;margin:26px 0 10px">
+      <span class="m" style="font-size:12px">Mercado Nicoleño · San Nicolás de los Arroyos</span>
+      <div id="admin-footer-trigger" style="margin-top:6px"></div>
+    </footer>
+  </main>
+
+  <!-- Modal de mensajes -->
+  <div class="modal-backdrop" id="msg-modal" onclick="if(event.target===this)closeMessage()">
+    <div class="modal-card">
+      <h3 id="msg-title" style="margin-top:0">Aviso</h3>
+      <p id="msg-body" class="m" style="font-size:14.5px;color:var(--t);margin:10px 0 18px"></p>
+      <button type="button" class="btn" style="min-width:130px" onclick="closeMessage()">Entendido</button>
+    </div>
+  </div>
+
+  <!-- Modal de ficha detallada de comercio -->
+  <div class="modal-backdrop" id="shop-detail-modal" onclick="if(event.target===this)closeShopDetail()">
+    <div class="modal-card" id="shop-detail-body"></div>
+  </div>
+
+  <!-- Botón flotante para volver arriba -->
+  <button type="button" id="scroll-top-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Volver arriba">↑</button>
+
+  <script>
+    const ADMIN_KEY = 'renoleta';
+    const DEFAULT_WEB3FORMS_KEY = '3dd16fb8-4e9b-4086-a002-01fcf3cf7366';
+    const SAN_NICOLAS_CENTER = [-33.3358, -60.2202];
+    const FAVORITES_STORAGE_KEY = 'mn_favorite_shop_ids_v1';
+    const ANALYTICS_LOCAL_KEY = 'mn_analytics_daily_cache_v1';
+    const MAX_FEATURED_PRODUCTS_PER_SHOP = 3;
+
+    const DAYS_WEEK = [
+      { key: 'lun', label: 'Lunes', dow: 1 },
+      { key: 'mar', label: 'Martes', dow: 2 },
+      { key: 'mie', label: 'Miércoles', dow: 3 },
+      { key: 'jue', label: 'Jueves', dow: 4 },
+      { key: 'vie', label: 'Viernes', dow: 5 },
+      { key: 'sab', label: 'Sábado', dow: 6 },
+      { key: 'dom', label: 'Domingo', dow: 0 }
+    ];
+
+    const RUBROS = [
+      { id: 'Almacén y despensa', label: 'ALMACÉN', icons: '🧺', color: '#f97316' },
+      { id: 'Carnicería', label: 'CARNICERÍA', icons: '🐄 🐓 🐖', color: '#dc2626' },
+      { id: 'Verdulería y frutería', label: 'VERDULERÍA Y FRUTERÍA', icons: '🍎 🥬 🍌', color: '#16a34a' },
+      { id: 'Panadería', label: 'PANADERÍA', icons: '🍞 🥐 🍰', color: '#d97706' },
+      { id: 'Kiosco y drugstore', label: 'KIOSCO Y DRUGSTORE', icons: '🍫 🥤 🍬', color: '#ec4899' },
+      { id: 'Ropa y calzado', label: 'ROPA Y CALZADO', icons: '👕 👟', color: '#2563eb' },
+      { id: 'Ferretería', label: 'FERRETERÍA', icons: '💡 🪛 🔩', color: '#475569' },
+      { id: 'Electrónicos y Accesorios', label: 'ELECTRÓNICOS Y ACCESORIOS', icons: '📱 🎧 🔌', color: '#7c3aed' },
+      { id: 'Hogar y deco', label: 'HOGAR Y DECO', icons: '🛋️ 🪴', color: '#0d9488' },
+      { id: 'Estética y cuidado', label: 'ESTÉTICA Y CUIDADO', icons: '💇‍♀️ 💅 🧴', color: '#db2777' },
+      { id: 'Mascotas y forrajería', label: 'MASCOTAS Y FORRAJERÍA', icons: '🐶 🐱 🦴', color: '#92400e' },
+      { id: 'Librería y juguetería', label: 'LIBRERÍA Y JUGUETERÍA', icons: '📚 🧸 ✏️', color: '#eab308' },
+      { id: 'Automotor y repuestos', label: 'AUTOMOTOR Y REPUESTOS', icons: '🚗 🏍️', color: '#1d4ed8' },
+      { id: 'Oficios y servicios', label: 'OFICIOS Y SERVICIOS', icons: '🧰', color: '#059669' }
+    ];
+
+    const FARMACIAS_POOL = [
+      { name: 'Farmacia Del Acuerdo', address: 'Av. Savio 412', phone: '0336 442-1890', dial: '03364421890' },
+      { name: 'Farmacia Pasteur', address: 'Mitre 285', phone: '0336 442-3410', dial: '03364423410' },
+      { name: 'Farmacia San Nicolás', address: 'Nación 198', phone: '0336 442-5120', dial: '03364425120' },
+      { name: 'Farmacia Rivadavia', address: 'Rivadavia 640', phone: '0336 443-1205', dial: '03364431205' },
+      { name: 'Farmacia Pellegrini', address: 'Pellegrini 315', phone: '0336 442-8870', dial: '03364428870' },
+      { name: 'Farmacia Garibaldi', address: 'Garibaldi 510', phone: '0336 443-4590', dial: '03364434590' },
+      { name: 'Farmacia Alberdi', address: 'Av. Alberdi 220', phone: '0336 442-6712', dial: '03364426712' },
+      { name: 'Farmacia Belgrano', address: 'Belgrano 430', phone: '0336 442-9034', dial: '03364429034' },
+      { name: 'Farmacia Moreno', address: 'Av. Moreno 380', phone: '0336 443-7811', dial: '03364437811' },
+      { name: 'Farmacia De la Nación', address: 'De la Nación 465', phone: '0336 442-1144', dial: '03364421144' },
+      { name: 'Farmacia Somisa', address: 'Av. Central 1820', phone: '0336 446-1290', dial: '03364461290' },
+      { name: 'Farmacia La Emilia', address: 'Córdoba 240 · La Emilia', phone: '0336 448-0155', dial: '03364480155' }
+    ];
+
+    const EMERGENCIAS_SN = [
+      { title: '🚓 Policía / Emergencias', number: '911', desc: 'Atención inmediata las 24 hs' },
+      { title: '🚑 SAME Ambulancias', number: '107', desc: 'Emergencias médicas en vía pública' },
+      { title: '🚒 Bomberos San Nicolás', number: '100', desc: 'Cuartel de Bomberos y Rescate' },
+      { title: '🔥 Litoral Gas (Urgencias)', number: '0800-777-5427', wa: '5493417791429', waLabel: '341 779-1429', desc: 'Fugas de gas 24 hs y asistente WhatsApp' },
+      { title: '⚡ EDEN (Emergencias Eléctricas)', number: '0800-999-3336', wa: '5493364526944', waLabel: '336 452-6944', desc: 'Cortes y reclamos técnicos en San Nicolás' },
+      { title: '🏛️ Atención Ciudadana SN', number: '147', desc: 'Reclamos municipales y servicios públicos' },
+      { title: '🛡️ Defensa Civil SN', number: '103', desc: 'Tormentas, árboles caídos y asistencia' },
+      { title: '🏥 Hospital San Felipe', number: '0336 445-1471', dial: '03364451471', desc: 'Guardia general · Av. Moreno 31' },
+      { title: 'Violencia de Género', number: '144', desc: 'Contención y asesoramiento 24 hs' }
+    ];
+
+    /* =========================================================================
+       SISTEMA DE ESTADÍSTICAS REALES CON DEDUPLICACIÓN POR SESIÓN
+       ========================================================================= */
+    function loadCachedAnalytics() {
+      try {
+        const raw = localStorage.getItem(ANALYTICS_LOCAL_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveCachedAnalytics(map) {
+      try {
+        localStorage.setItem(ANALYTICS_LOCAL_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function shouldRecordDedup(dedupKey, ttlMs = 1800000) {
+      try {
+        const storageKey = 'mn_dedup_' + dedupKey;
+        const last = Number(sessionStorage.getItem(storageKey) || '0');
+        const now = Date.now();
+        if (last && (now - last) < ttlMs) return false;
+        sessionStorage.setItem(storageKey, String(now));
+        return true;
+      } catch (e) {
+        return true;
+      }
+    }
+
+    function sanitizeMetricKey(raw) {
+      return String(raw || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+    }
+
+    function recordAnalyticsEvent(type, { shopId = '', productId = '', dedupKey = '', ttlMs = 1800000 } = {}) {
+      if (dedupKey && !shouldRecordDedup(dedupKey, ttlMs)) return;
+
+      const dayKey = getTodayAR();
+      const sKey = shopId ? sanitizeMetricKey(shopId) : '';
+      const pKey = productId ? sanitizeMetricKey(productId) : '';
+      const patch = {};
+
+      if (type === 'platform_visit') {
+        patch['p_visits'] = 1;
+      } else if (type === 'search') {
+        patch['p_searches'] = 1;
+      } else if (type === 'shop_view' && sKey) {
+        patch['p_shop_views'] = 1;
+        patch[`s_${sKey}_views`] = 1;
+      } else if (type === 'product_view' && sKey) {
+        patch['p_prod_views'] = 1;
+        patch[`s_${sKey}_pviews`] = 1;
+        if (pKey) patch[`pr_${sKey}_${pKey}_views`] = 1;
+      } else if (type === 'wa_click' && sKey) {
+        patch['p_wa'] = 1;
+        patch[`s_${sKey}_wa`] = 1;
+        if (pKey) patch[`pr_${sKey}_${pKey}_wa`] = 1;
+      } else if (type === 'ig_click' && sKey) {
+        patch['p_ig'] = 1;
+        patch[`s_${sKey}_ig`] = 1;
+      } else if (type === 'other_contact_click' && sKey) {
+        patch['p_other'] = 1;
+        patch[`s_${sKey}_other`] = 1;
+      } else if (type === 'search_impression' && sKey) {
+        patch['p_impressions'] = 1;
+        patch[`s_${sKey}_imp`] = 1;
+        if (pKey) patch[`pr_${sKey}_${pKey}_imp`] = 1;
+      } else if (type === 'promo_click' && sKey) {
+        patch['p_promo'] = 1;
+        patch[`s_${sKey}_promo`] = 1;
+        if (pKey) patch[`pr_${sKey}_${pKey}_promo`] = 1;
+      }
+
+      if (!Object.keys(patch).length) return;
+
+      // Actualización optimista local para reflejar de inmediato sin esperar latencia de red
+      const curDay = state.analyticsDaily[dayKey] || { day: dayKey };
+      Object.keys(patch).forEach(k => {
+        curDay[k] = (Number(curDay[k]) || 0) + patch[k];
+      });
+      state.analyticsDaily[dayKey] = curDay;
+      saveCachedAnalytics(state.analyticsDaily);
+
+      if (window.__cloudBridge && window.__cloudBridge.bumpAnalytics) {
+        window.__cloudBridge.bumpAnalytics(dayKey, patch).catch(() => {});
+      }
+    }
+
+    function getDateKeysForPeriod(periodDays, offsetBlocks = 0) {
+      const allKeys = Object.keys(state.analyticsDaily || {}).sort();
+      if (periodDays === 'all') {
+        return offsetBlocks === 0 ? allKeys : [];
+      }
+      const n = Number(periodDays) || 7;
+      const nowAR = getNowArgentina();
+      const keys = [];
+      for (let i = 0; i < n; i++) {
+        const d = new Date(nowAR);
+        d.setDate(d.getDate() - (offsetBlocks * n + i));
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        keys.push(`${y}-${m}-${day}`);
+      }
+      return keys.reverse();
+    }
+
+    function computePlatformAnalytics(periodDays) {
+      const keys = getDateKeysForPeriod(periodDays, 0);
+      const dailySeries = [];
+      let totalVisits = 0;
+      let totalShopViews = 0;
+      let totalProdViews = 0;
+      let totalWa = 0;
+      let totalIg = 0;
+      let totalOther = 0;
+      let totalSearches = 0;
+      let totalPromo = 0;
+
+      keys.forEach(dk => {
+        const row = state.analyticsDaily[dk] || {};
+        const v = Number(row.p_visits) || 0;
+        const sv = Number(row.p_shop_views) || 0;
+        const pv = Number(row.p_prod_views) || 0;
+        const wa = Number(row.p_wa) || 0;
+        const ig = Number(row.p_ig) || 0;
+        const ot = Number(row.p_other) || 0;
+        const sr = Number(row.p_searches) || 0;
+        const pr = Number(row.p_promo) || 0;
+
+        totalVisits += v;
+        totalShopViews += sv;
+        totalProdViews += pv;
+        totalWa += wa;
+        totalIg += ig;
+        totalOther += ot;
+        totalSearches += sr;
+        totalPromo += pr;
+
+        dailySeries.push({
+          day: dk,
+          totalActivity: v + sv + pv + wa + ig + sr + pr
+        });
+      });
+
+      // Fallback mínimo con los contadores históricos si aún no existían días previos
+      if (periodDays === 'all') {
+        totalVisits = Math.max(totalVisits, Number(state.stats.visits) || 0);
+        totalSearches = Math.max(totalSearches, Number(state.stats.searches) || 0);
+        totalWa = Math.max(totalWa, Number(state.stats.waClicks) || 0);
+      }
+
+      return {
+        totalVisits,
+        totalShopViews,
+        totalProdViews,
+        totalWa,
+        totalIg,
+        totalOther,
+        totalSearches,
+        totalPromo,
+        dailySeries
+      };
+    }
+
+    function computeShopAnalytics(shopId, periodDays, offsetBlocks = 0) {
+      const keys = getDateKeysForPeriod(periodDays, offsetBlocks);
+      const sKey = sanitizeMetricKey(shopId);
+      let shopViews = 0;
+      let prodViews = 0;
+      let waClicks = 0;
+      let igClicks = 0;
+      let otherClicks = 0;
+      let impressions = 0;
+      let promoClicks = 0;
+      const dailySeries = [];
+      const prodStatsMap = {};
+
+      keys.forEach(dk => {
+        const row = state.analyticsDaily[dk] || {};
+        const sv = Number(row[`s_${sKey}_views`]) || 0;
+        const pv = Number(row[`s_${sKey}_pviews`]) || 0;
+        const wa = Number(row[`s_${sKey}_wa`]) || 0;
+        const ig = Number(row[`s_${sKey}_ig`]) || 0;
+        const ot = Number(row[`s_${sKey}_other`]) || 0;
+        const imp = Number(row[`s_${sKey}_imp`]) || 0;
+        const pr = Number(row[`s_${sKey}_promo`]) || 0;
+
+        shopViews += sv;
+        prodViews += pv;
+        waClicks += wa;
+        igClicks += ig;
+        otherClicks += ot;
+        impressions += imp;
+        promoClicks += pr;
+
+        dailySeries.push({
+          day: dk,
+          shopViews: sv,
+          waClicks: wa,
+          prodViews: pv
+        });
+
+        const prefix = `pr_${sKey}_`;
+        Object.keys(row).forEach(col => {
+          if (!col.startsWith(prefix)) return;
+          const rest = col.slice(prefix.length);
+          const lastUnder = rest.lastIndexOf('_');
+          if (lastUnder <= 0) return;
+          const pSanitized = rest.slice(0, lastUnder);
+          const metric = rest.slice(lastUnder + 1);
+          if (!prodStatsMap[pSanitized]) {
+            prodStatsMap[pSanitized] = { views: 0, promo: 0, wa: 0, imp: 0 };
+          }
+          prodStatsMap[pSanitized][metric] = (prodStatsMap[pSanitized][metric] || 0) + (Number(row[col]) || 0);
+        });
+      });
+
+      const shopProducts = state.products.filter(p => p.shopId === shopId);
+      const enrichedProducts = shopProducts.map(p => {
+        const st = prodStatsMap[sanitizeMetricKey(p.id)] || { views: 0, promo: 0, wa: 0, imp: 0 };
+        return {
+          product: p,
+          views: st.views,
+          promoInteractions: st.promo + st.wa,
+          impressions: st.imp
+        };
+      });
+
+      const topProducts = [...enrichedProducts]
+        .filter(x => x.views > 0)
+        .sort((a, b) => b.views - a.views);
+
+      const topOffers = [...enrichedProducts]
+        .filter(x => x.product.isOffer && x.promoInteractions > 0)
+        .sort((a, b) => b.promoInteractions - a.promoInteractions);
+
+      const totalInteractions = shopViews + prodViews + waClicks + igClicks + otherClicks + promoClicks;
+
+      return {
+        shopViews,
+        prodViews,
+        waClicks,
+        igClicks,
+        otherClicks,
+        impressions,
+        promoClicks,
+        totalInteractions,
+        dailySeries,
+        topProducts,
+        topOffers
+      };
+    }
+
+    function renderBarChartHTML(series, valueKey, title, colorClass = '') {
+      const slice = series.slice(-14);
+      if (!slice.length) {
+        return `<div class="bar-chart-wrap"><div style="font-weight:800;font-size:13px">${esc(title)}</div><p class="m" style="margin:8px 0 0">Aún no hay actividad registrada en este período.</p></div>`;
+      }
+      const maxVal = Math.max(1, ...slice.map(x => Number(x[valueKey]) || 0));
+      return `
+        <div class="bar-chart-wrap">
+          <div style="font-weight:800;font-size:13px;text-align:left">${esc(title)}</div>
+          <div class="bar-chart-cols">
+            ${slice.map(pt => {
+              const v = Number(pt[valueKey]) || 0;
+              const hPct = Math.round((v / maxVal) * 100);
+              const shortDay = pt.day.slice(5).split('-').reverse().join('/');
+              return `
+                <div class="bar-col" title="${pt.day}: ${v}">
+                  <span class="bar-num">${v > 0 ? v : ''}</span>
+                  <div class="bar-fill ${colorClass}" style="height:${Math.max(4, hPct)}%"></div>
+                  <span class="bar-lbl">${esc(shortDay)}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       MIS COMERCIOS FAVORITOS (ALMACENAMIENTO LOCAL EN EL NAVEGADOR SIN CUENTA)
+       ========================================================================= */
+    function loadFavoriteIds() {
+      try {
+        const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return Array.from(new Set(parsed.filter(id => typeof id === 'string' && id.trim() !== '')));
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveFavoriteIds(ids) {
+      const unique = Array.from(new Set(ids.filter(id => typeof id === 'string' && id.trim() !== '')));
+      state.favoriteIds = unique;
+      try {
+        localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(unique));
+      } catch (e) {
+        console.warn('No se pudo guardar favoritos en localStorage:', e);
+      }
+    }
+
+    function isShopFavorite(shopId) {
+      return state.favoriteIds.includes(shopId);
+    }
+
+    function toggleFavoriteShop(shopId, ev) {
+      if (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+      if (!shopId) return;
+      if (isShopFavorite(shopId)) {
+        saveFavoriteIds(state.favoriteIds.filter(id => id !== shopId));
+      } else {
+        saveFavoriteIds([...state.favoriteIds, shopId]);
+      }
+      render();
+      if (state.detailShopId === shopId) {
+        openShopDetail(shopId, true);
+      }
+    }
+
+    function getValidFavoriteShops() {
+      const approvedShops = state.shops.filter(s => s.status === 'aprobado');
+      const validIds = state.favoriteIds.filter(id => approvedShops.some(s => s.id === id));
+      if (state.shops.length > 0 && validIds.length !== state.favoriteIds.length) {
+        saveFavoriteIds(validIds);
+      }
+      return validIds
+        .map(id => approvedShops.find(s => s.id === id))
+        .filter(Boolean);
+    }
+
+    const state = {
+      route: 'inicio',
+      selectedCategory: '',
+      searchQuery: '',
+      exploreCategory: '',
+      exploreOnlyOpen: false,
+      exploreMaxDistKm: 0,
+      exploreSort: 'default',
+      cityCategory: '',
+      cityOnlyOpen: false,
+      cityMaxDistKm: 0,
+      offerRubroFilter: '',
+      offerSort: 'nearest',
+      specialSection: '',
+      compareQuery: '',
+      compareSelectedKey: '',
+      favoriteIds: loadFavoriteIds(),
+      detailShopId: '',
+      merchantId: sessionStorage.getItem('mn_merchant_id') || '',
+      merchantTab: 'gestion',
+      merchantStatsPeriod: '30',
+      adminLogged: false,
+      adminTab: 'comercios',
+      adminStatsPeriod: '30',
+      adminStatsSearch: '',
+      adminStatsRubro: '',
+      adminStatsSort: 'interactions',
+      adminSelectedShopId: '',
+      adminCompareRubro: '',
+      adminCompareShopA: '',
+      adminCompareShopB: '',
+      web3Key: DEFAULT_WEB3FORMS_KEY,
+      shops: [],
+      products: [],
+      analyticsDaily: loadCachedAnalytics(),
+      stats: { visits: 0, searches: 0, waClicks: 0 },
+      weather: null,
+      userCoords: null,
+      draftCoords: null,
+      draftCover: '',
+      draftProductImg: '',
+      editingProductId: '',
+      editingAccount: false,
+      addingExtraShop: false,
+      mapInstance: null
+    };
+
+    function $(sel) { return document.querySelector(sel); }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showMessage(title, body) {
+      $('#msg-title').textContent = title;
+      $('#msg-body').textContent = body;
+      $('#msg-modal').classList.add('open');
+    }
+
+    function closeMessage() {
+      $('#msg-modal').classList.remove('open');
+    }
+
+    function openShopDetail(shopId, skipAnalytics = false, highlightProductId = '') {
+      const s = state.shops.find(x => x.id === shopId && x.status === 'aprobado');
+      if (!s) return;
+      state.detailShopId = shopId;
+
+      if (!skipAnalytics) {
+        recordAnalyticsEvent('shop_view', {
+          shopId: s.id,
+          dedupKey: `shop_view_${s.id}`,
+          ttlMs: 900000
+        });
+        if (highlightProductId) {
+          recordAnalyticsEvent('product_view', {
+            shopId: s.id,
+            productId: highlightProductId,
+            dedupKey: `prod_view_${highlightProductId}`,
+            ttlMs: 900000
+          });
+        }
+      }
+
+      const fav = isShopFavorite(s.id);
+      const openStatus = getShopOpenStatus(s);
+      const distKm = getShopDistanceKm(s);
+      const shopProds = state.products.filter(p => p.shopId === s.id);
+      const body = $('#shop-detail-body');
+      if (!body) return;
+
+      body.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+          <button type="button" class="btn s" style="padding:6px 12px;border-color:${fav ? '#ef4444' : 'var(--l)'}" onclick="toggleFavoriteShop('${esc(s.id)}', event)">
+            ${fav ? '❤️ En tus favoritos' : '🤍 Guardar favorito'}
+          </button>
+          <button type="button" class="btn s" style="padding:6px 11px" onclick="closeShopDetail()">✕ Cerrar</button>
+        </div>
+
+        ${s.cover ? `<img src="${esc(s.cover)}" alt="${esc(s.name)}" style="width:100%;height:175px;object-fit:cover;border-radius:14px;margin-bottom:10px" onerror="this.style.display='none'">` : ''}
+
+        <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:6px">
+          <span class="tag b">${esc(s.category)}</span>
+          <span class="tag ${openStatus.tagClass}">🕒 ${esc(openStatus.label)}</span>
+        </div>
+
+        <h3 style="margin:4px 0 6px;font-size:20px">${esc(s.name)}</h3>
+        <div class="m">📍 ${esc(s.address || 'San Nicolás de los Arroyos')}${distKm !== null ? ` · <b>${formatDistanceText(distKm)}</b>` : ''}</div>
+        <div class="m" style="font-size:12.5px;margin-top:4px">${esc(formatTodayScheduleSummary(s))}</div>
+        ${s.desc ? `<p class="m" style="margin:10px 0;color:var(--t)">${esc(s.desc)}</p>` : ''}
+
+        ${shopProds.length ? `
+          <div style="text-align:left;background:var(--c);border:1px solid var(--l);border-radius:12px;padding:10px;margin:12px 0">
+            <div style="font-size:12.5px;font-weight:900;margin-bottom:6px">Productos y precios publicados (${shopProds.length}):</div>
+            ${shopProds.map(p => {
+              const activeOf = isOfferActive(p);
+              return `
+                <div onclick="recordProductRowView('${esc(s.id)}','${esc(p.id)}')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:6px 4px;border-bottom:1px solid rgba(159,194,240,0.35);background:${highlightProductId === p.id ? 'rgba(255,122,26,0.12)' : 'transparent'};border-radius:6px">
+                  <span>
+                    <b>${esc(p.name)}</b> ${p.isFeatured ? '<span class="tag" style="font-size:10px">⭐ Destacado</span>' : ''} ${activeOf ? '<span class="tag" style="font-size:10px">🔥 Oferta</span>' : ''}
+                    ${formatProductSpecs(p) ? `<div class="m" style="font-size:11.5px">${esc(formatProductSpecs(p))}</div>` : ''}
+                    ${activeOf && p.offerDesc ? `<div class="m" style="font-size:11.5px;color:var(--o)">${esc(p.offerDesc)}</div>` : ''}
+                  </span>
+                  <span style="text-align:right;white-space:nowrap">
+                    ${activeOf && p.basePrice ? `<div class="price-old" style="font-size:11px">$${Number(p.basePrice).toLocaleString('es-AR')}</div>` : ''}
+                    <b style="color:var(--o)">$${Number(p.price).toLocaleString('es-AR')}</b>
+                  </span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
+
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+          ${s.whatsapp ? `<a class="btn g" style="width:100%" target="_blank" rel="noopener" onclick="trackWaClick('${esc(s.id)}','${esc(highlightProductId)}')" href="${waLink(s.whatsapp, `Hola ${s.name}, te escribo desde Mercado Nicoleño`)}">💬 Contactar por WhatsApp</a>` : ''}
+          ${s.ig ? `<a class="btn s" style="width:100%" target="_blank" rel="noopener" onclick="trackIgClick('${esc(s.id)}')" href="${esc(s.ig.startsWith('http') ? s.ig : 'https://instagram.com/' + s.ig.replace(/^@/, ''))}">📸 Instagram</a>` : ''}
+          ${s.fb ? `<a class="btn s" style="width:100%" target="_blank" rel="noopener" onclick="trackOtherContactClick('${esc(s.id)}')" href="${esc(s.fb.startsWith('http') ? s.fb : 'https://facebook.com/' + s.fb)}">📘 Facebook</a>` : ''}
+        </div>
+      `;
+
+      $('#shop-detail-modal').classList.add('open');
+    }
+
+    function recordProductRowView(shopId, productId) {
+      recordAnalyticsEvent('product_view', {
+        shopId,
+        productId,
+        dedupKey: `prod_view_${productId}`,
+        ttlMs: 900000
+      });
+    }
+
+    function closeShopDetail() {
+      state.detailShopId = '';
+      $('#shop-detail-modal').classList.remove('open');
+    }
+
+    /* Sincronización con la nube */
+    window.__applyCloudShops = function(list) {
+      state.shops = Array.isArray(list) ? list : [];
+      if (state.merchantId && !state.shops.some(s => s.id === state.merchantId)) {
+        state.merchantId = '';
+        sessionStorage.removeItem('mn_merchant_id');
+      }
+      render();
+    };
+
+    window.__applyCloudProducts = function(list) {
+      state.products = Array.isArray(list) ? list : [];
+      render();
+    };
+
+    window.__applyCloudAnalytics = function(map) {
+      if (!map || typeof map !== 'object') return;
+      state.analyticsDaily = { ...state.analyticsDaily, ...map };
+      saveCachedAnalytics(state.analyticsDaily);
+      if (state.route === 'acceso' && state.merchantTab === 'estadisticas') render();
+      if (state.route === 'admin' && state.adminTab === 'estadisticas') render();
+    };
+
+    window.__applyCloudStats = function(data) {
+      if (!data) return;
+      state.stats = {
+        visits: data.visits || state.stats.visits || 0,
+        searches: data.searches || state.stats.searches || 0,
+        waClicks: data.waClicks || state.stats.waClicks || 0
+      };
+    };
+
+    function syncShopCloud(shop) {
+      if (window.__cloudBridge && window.__cloudBridge.saveShop) {
+        window.__cloudBridge.saveShop(shop).catch(e => console.error(e));
+      }
+    }
+    function deleteShopCloud(shopId) {
+      if (window.__cloudBridge && window.__cloudBridge.removeShop) {
+        window.__cloudBridge.removeShop(shopId).catch(e => console.error(e));
+      }
+    }
+    function syncProductCloud(prod) {
+      if (window.__cloudBridge && window.__cloudBridge.saveProduct) {
+        window.__cloudBridge.saveProduct(prod).catch(e => console.error(e));
+      }
+    }
+    function deleteProductCloud(prodId) {
+      if (window.__cloudBridge && window.__cloudBridge.removeProduct) {
+        window.__cloudBridge.removeProduct(prodId).catch(e => console.error(e));
+      }
+    }
+    function bumpCloudStat(field) {
+      if (window.__cloudBridge && window.__cloudBridge.bumpStat) {
+        window.__cloudBridge.bumpStat(field).catch(() => {});
+      }
+    }
+
+    /* Fecha, hora Argentina y clima actualizado en tiempo real */
+    function getNowArgentina() {
+      const str = new Date().toLocaleString('en-US', { timeZone: 'America/Argentina/Buenos_Aires' });
+      return new Date(str);
+    }
+
+    function getFormattedDateAR() {
+      const now = new Date();
+      const raw = now.toLocaleDateString('es-AR', {
+        timeZone: 'America/Argentina/Buenos_Aires',
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
+      return raw.charAt(0).toUpperCase() + raw.slice(1);
+    }
+
+    function weatherIconFromCode(code) {
+      if (code === 0) return '☀️';
+      if (code <= 3) return '⛅';
+      if (code <= 48) return '🌫️';
+      if (code <= 67) return '🌧️';
+      if (code <= 82) return '🌦️';
+      return '⛈️';
+    }
+
+    function updateWeatherBanner() {
+      const pill = $('#weather-pill');
+      if (!pill) return;
+      const dateStr = getFormattedDateAR();
+      if (state.weather) {
+        pill.innerHTML = `<span>📅 ${esc(dateStr)} · ${state.weather.icon} San Nicolás: <b>${state.weather.temp}°C</b></span>`;
+      } else {
+        pill.innerHTML = `<span>📅 ${esc(dateStr)} · 🌤️ San Nicolás: ...</span>`;
+      }
+    }
+
+    async function fetchLiveWeather() {
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=-33.3358&longitude=-60.2202&current=temperature_2m,weather_code&timezone=America%2FArgentina%2FBuenos_Aires&_=${Date.now()}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.current && typeof data.current.temperature_2m === 'number') {
+          state.weather = {
+            temp: Math.round(data.current.temperature_2m),
+            icon: weatherIconFromCode(data.current.weather_code)
+          };
+        }
+      } catch (e) {
+        console.warn('No se pudo actualizar el clima:', e);
+      }
+      updateWeatherBanner();
+    }
+
+    /* =========================================================================
+       HORARIOS DE ATENCIÓN Y ESTADO EN VIVO (ABIERTO / ABRE MÁS TARDE / CERRADO)
+       ========================================================================= */
+    function createEmptySchedule() {
+      const obj = {};
+      DAYS_WEEK.forEach(d => {
+        obj[d.key] = { open: false, s1: '08:30', e1: '12:30', split: true, s2: '16:30', e2: '20:30' };
+      });
+      return obj;
+    }
+
+    function parseMinutes(hhmm) {
+      if (!hhmm || typeof hhmm !== 'string' || !hhmm.includes(':')) return null;
+      const [h, m] = hhmm.split(':').map(Number);
+      if (isNaN(h) || isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
+    function hasConfiguredSchedule(shop) {
+      if (!shop || !shop.schedule || typeof shop.schedule !== 'object') return false;
+      return DAYS_WEEK.some(d => {
+        const cfg = shop.schedule[d.key];
+        return cfg && cfg.open && parseMinutes(cfg.s1) !== null && parseMinutes(cfg.e1) !== null;
+      });
+    }
+
+    function getShopOpenStatus(shop) {
+      if (!hasConfiguredSchedule(shop)) {
+        return { code: 'unconfigured', label: 'Sin horarios informados', tagClass: 'neutral', isOpen: false, detail: '' };
+      }
+
+      const nowAR = getNowArgentina();
+      const dow = nowAR.getDay();
+      const curMin = nowAR.getHours() * 60 + nowAR.getMinutes();
+      const dayMeta = DAYS_WEEK.find(d => d.dow === dow);
+      const cfg = dayMeta ? shop.schedule[dayMeta.key] : null;
+
+      if (!cfg || !cfg.open) {
+        return { code: 'closed', label: 'Cerrado', tagClass: 'closed', isOpen: false, detail: 'Hoy permanece cerrado' };
+      }
+
+      const shifts = [];
+      const s1 = parseMinutes(cfg.s1);
+      const e1 = parseMinutes(cfg.e1);
+      if (s1 !== null && e1 !== null) shifts.push({ start: s1, end: e1, startStr: cfg.s1, endStr: cfg.e1 });
+
+      if (cfg.split) {
+        const s2 = parseMinutes(cfg.s2);
+        const e2 = parseMinutes(cfg.e2);
+        if (s2 !== null && e2 !== null) shifts.push({ start: s2, end: e2, startStr: cfg.s2, endStr: cfg.e2 });
+      }
+
+      shifts.sort((a, b) => a.start - b.start);
+
+      for (const sh of shifts) {
+        const endEffective = sh.end <= sh.start ? sh.end + 1440 : sh.end;
+        if (curMin >= sh.start && curMin < endEffective) {
+          return {
+            code: 'open',
+            label: 'Abierto ahora',
+            tagClass: 'dom',
+            isOpen: true,
+            detail: `Atiende hasta las ${sh.endStr} hs`
+          };
+        }
+      }
+
+      const nextShift = shifts.find(sh => curMin < sh.start);
+      if (nextShift) {
+        return {
+          code: 'later',
+          label: 'Abre más tarde',
+          tagClass: 'later',
+          isOpen: false,
+          detail: `Abre a las ${nextShift.startStr} hs`
+        };
+      }
+
+      return { code: 'closed', label: 'Cerrado', tagClass: 'closed', isOpen: false, detail: 'Finalizó el horario de hoy' };
+    }
+
+    function formatTodayScheduleSummary(shop) {
+      if (!hasConfiguredSchedule(shop)) return 'El comercio todavía no informó sus horarios.';
+      const nowAR = getNowArgentina();
+      const dayMeta = DAYS_WEEK.find(d => d.dow === nowAR.getDay());
+      const cfg = dayMeta ? shop.schedule[dayMeta.key] : null;
+      if (!cfg || !cfg.open) return `Hoy (${dayMeta ? dayMeta.label : ''}): Cerrado`;
+      let txt = `Hoy (${dayMeta.label}): ${cfg.s1} a ${cfg.e1}`;
+      if (cfg.split && cfg.s2 && cfg.e2) txt += ` y ${cfg.s2} a ${cfg.e2}`;
+      return txt + ' hs';
+    }
+
+    /* =========================================================================
+       EQUIVALENCIA ESTRICTA DE PRODUCTOS PARA COMPARADOR DE PRECIOS
+       ========================================================================= */
+    function normalizeCompareToken(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function normalizeQuantityToken(str) {
+      return normalizeCompareToken(str)
+        .replace(/\s+/g, '')
+        .replace(/kilogramos?|kilos?|kgs?/g, 'kg')
+        .replace(/gramos?|grs?/g, 'g')
+        .replace(/litros?|lts?/g, 'l')
+        .replace(/mililitros?|mls?|cc/g, 'ml')
+        .replace(/unidades?|unid\.?|u\./g, 'u');
+    }
+
+    function getProductEquivalenceKey(prod, shopCategory) {
+      const cat = normalizeCompareToken(shopCategory || prod.category || '');
+      const name = normalizeCompareToken(prod.name);
+      const brand = normalizeCompareToken(prod.brand);
+      const variety = normalizeCompareToken(prod.variety);
+      const presentation = normalizeCompareToken(prod.presentation);
+      const quantity = normalizeQuantityToken(prod.quantity);
+      return `${cat}||${name}||${brand}||${variety}||${presentation}||${quantity}`;
+    }
+
+    function getProductEffectivePrice(prod) {
+      if (prod.isOffer && !isOfferActive(prod) && prod.basePrice > 0) {
+        return Number(prod.basePrice) || 0;
+      }
+      return Number(prod.price) || 0;
+    }
+
+    /* =========================================================================
+       ROTACIÓN GRATUITA EQUILIBRADA (COMERCIOS Y PRODUCTOS DESTACADOS)
+       ========================================================================= */
+    function getBalancedFeaturedShops(approvedShops) {
+      if (!approvedShops.length) return [];
+      const hourSlot = Math.floor(Date.now() / 3600000);
+      const byRubro = {};
+      approvedShops.forEach(s => {
+        if (!byRubro[s.category]) byRubro[s.category] = [];
+        byRubro[s.category].push(s);
+      });
+
+      const rubroKeys = Object.keys(byRubro).sort();
+      rubroKeys.forEach(rk => {
+        byRubro[rk].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || a.id.localeCompare(b.id));
+        const shift = hourSlot % byRubro[rk].length;
+        byRubro[rk] = byRubro[rk].slice(shift).concat(byRubro[rk].slice(0, shift));
+      });
+
+      const rotatedRubros = rubroKeys.slice(hourSlot % rubroKeys.length).concat(rubroKeys.slice(0, hourSlot % rubroKeys.length));
+      const selected = [];
+      let round = 0;
+      while (selected.length < 6 && round < 4) {
+        for (const rk of rotatedRubros) {
+          if (selected.length >= 6) break;
+          if (byRubro[rk][round]) {
+            selected.push(byRubro[rk][round]);
+          }
+        }
+        round++;
+      }
+      return selected;
+    }
+
+    function getBalancedFeaturedProducts(approvedShops) {
+      const hourSlot = Math.floor(Date.now() / 3600000);
+      const byShop = {};
+      state.products.forEach(p => {
+        if (!p.isFeatured) return;
+        const shop = approvedShops.find(s => s.id === p.shopId);
+        if (!shop) return;
+        if (!byShop[shop.id]) byShop[shop.id] = [];
+        if (byShop[shop.id].length < MAX_FEATURED_PRODUCTS_PER_SHOP) {
+          byShop[shop.id].push({ p, shop });
+        }
+      });
+
+      const shopIds = Object.keys(byShop).sort();
+      if (!shopIds.length) return [];
+      const shift = hourSlot % shopIds.length;
+      const rotatedIds = shopIds.slice(shift).concat(shopIds.slice(0, shift));
+
+      const result = [];
+      for (let i = 0; i < MAX_FEATURED_PRODUCTS_PER_SHOP; i++) {
+        for (const sid of rotatedIds) {
+          if (byShop[sid][i]) result.push(byShop[sid][i]);
+        }
+      }
+      return result;
+    }
+
+    /* Utilidades de fechas, distancias e imágenes */
+    function getTodayAR() {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Argentina/Buenos_Aires',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(new Date());
+    }
+
+    function isOfferActive(prod) {
+      if (!prod || !prod.isOffer || prod.offerPaused) return false;
+      const today = getTodayAR();
+      if (prod.offerStart && today < prod.offerStart) return false;
+      if (prod.offerEnd && today > prod.offerEnd) return false;
+      return true;
+    }
+
+    function getDailyPharmacies() {
+      const dayIndex = Math.floor(Date.now() / 86400000);
+      const result = [];
+      for (let i = 0; i < 6; i++) {
+        result.push(FARMACIAS_POOL[(dayIndex + i) % FARMACIAS_POOL.length]);
+      }
+      return result;
+    }
+
+    function calcDistanceKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatDistanceText(distKm) {
+      if (distKm === null || distKm === undefined || isNaN(distKm)) return '';
+      if (distKm < 1) {
+        return `A ${Math.round(distKm * 1000)} m`;
+      }
+      return `A ${distKm.toFixed(1)} km`;
+    }
+
+    function getShopDistanceKm(shop) {
+      if (!state.userCoords || !shop || typeof shop.lat !== 'number' || typeof shop.lng !== 'number') return null;
+      return calcDistanceKm(state.userCoords[0], state.userCoords[1], shop.lat, shop.lng);
+    }
+
+    function compressImageFile(file, maxW, quality, cb) {
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          cb(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function waLink(phone, text) {
+      const digits = String(phone || '').replace(/\D/g, '');
+      const full = digits.startsWith('54') ? digits : '549' + digits;
+      return `https://wa.me/${full}?text=${encodeURIComponent(text)}`;
+    }
+
+    function trackWaClick(shopId = '', productId = '') {
+      state.stats.waClicks = (state.stats.waClicks || 0) + 1;
+      bumpCloudStat('waClicks');
+      if (shopId) {
+        recordAnalyticsEvent('wa_click', {
+          shopId,
+          productId,
+          dedupKey: `wa_${shopId}_${productId || 'shop'}`,
+          ttlMs: 300000
+        });
+      }
+    }
+
+    function trackIgClick(shopId) {
+      if (!shopId) return;
+      recordAnalyticsEvent('ig_click', {
+        shopId,
+        dedupKey: `ig_${shopId}`,
+        ttlMs: 300000
+      });
+    }
+
+    function trackOtherContactClick(shopId) {
+      if (!shopId) return;
+      recordAnalyticsEvent('other_contact_click', {
+        shopId,
+        dedupKey: `other_${shopId}`,
+        ttlMs: 300000
+      });
+    }
+
+    function trackPromoInteraction(shopId, productId) {
+      if (!shopId || !productId) return;
+      recordAnalyticsEvent('promo_click', {
+        shopId,
+        productId,
+        dedupKey: `promo_${productId}`,
+        ttlMs: 600000
+      });
+    }
+
+    /* Geolocalización compartida */
+    function requestUserLocation(onSuccess) {
+      if (!navigator.geolocation) {
+        showMessage('Ubicación no disponible', 'Tu navegador no soporta geolocalización. Podés seguir explorando todos los comercios normalmente.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          state.userCoords = [pos.coords.latitude, pos.coords.longitude];
+          if (typeof onSuccess === 'function') onSuccess();
+          render();
+        },
+        () => {
+          showMessage('Ubicación no autorizada', 'No se pudo obtener tu ubicación. Mercado Nicoleño sigue funcionando normalmente sin filtro de distancia.');
+        },
+        { enableHighAccuracy: true, timeout: 9000 }
+      );
+    }
+
+    /* Navegación y tema */
+    function toggleTheme() {
+      const root = document.documentElement;
+      root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    }
+
+    function toggleMenu(force) {
+      const menu = $('#nav-menu');
+      if (!menu) return;
+      if (typeof force === 'boolean') {
+        menu.classList.toggle('open', force);
+      } else {
+        menu.classList.toggle('open');
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const menu = $('#nav-menu');
+      const btn = $('#burger-btn');
+      if (menu && menu.classList.contains('open') && !menu.contains(e.target) && e.target !== btn) {
+        menu.classList.remove('open');
+      }
+    });
+
+    function go(route) {
+      if (route === 'admin' && state.merchantId) {
+        showMessage('Acceso restringido', 'Tenés una sesión de comerciante activa. El panel de administración es exclusivo para el dueño de la plataforma.');
+        return;
+      }
+      state.route = route;
+      toggleMenu(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      render();
+    }
+
+    /* Renderizado principal */
+    let visitCounted = false;
+    function render() {
+      if (!visitCounted) {
+        visitCounted = true;
+        state.stats.visits = (state.stats.visits || 0) + 1;
+        bumpCloudStat('visits');
+        recordAnalyticsEvent('platform_visit', { dedupKey: 'platform_visit_session', ttlMs: 1800000 });
+      }
+
+      if (state.merchantId && state.adminLogged) {
+        state.adminLogged = false;
+      }
+
+      const validFavs = getValidFavoriteShops();
+      const favBadge = $('#fav-nav-badge');
+      if (favBadge) {
+        favBadge.textContent = validFavs.length > 0 ? `(${validFavs.length})` : '';
+      }
+
+      const adminMenuBtn = $('#m-admin');
+      if (adminMenuBtn) {
+        adminMenuBtn.style.display = (!state.merchantId && state.adminLogged) ? 'flex' : 'none';
+      }
+
+      const adminFooter = $('#admin-footer-trigger');
+      if (adminFooter) {
+        if (state.merchantId) {
+          adminFooter.innerHTML = '';
+        } else if (state.adminLogged) {
+          adminFooter.innerHTML = `<button type="button" class="btn s" style="padding:5px 11px;font-size:12px" onclick="go('admin')">🛡️ Panel Admin</button>`;
+        } else {
+          adminFooter.innerHTML = `<span style="font-size:11.5px;color:var(--m);cursor:pointer;opacity:0.7" onclick="go('admin')">Acceso administración</span>`;
+        }
+      }
+
+      ['inicio', 'favoritos', 'comparador', 'explorar', 'ciudad', 'acceso', 'admin'].forEach(r => {
+        const b = $('#m-' + r);
+        if (b) b.classList.toggle('a', state.route === r);
+      });
+
+      const app = $('#app');
+      if (!app) return;
+
+      if (state.route === 'inicio') renderInicio(app);
+      else if (state.route === 'favoritos') renderFavoritos(app);
+      else if (state.route === 'comparador') renderComparador(app);
+      else if (state.route === 'explorar') renderExplorar(app);
+      else if (state.route === 'ciudad') renderCiudad(app);
+      else if (state.route === 'acceso') renderComerciante(app);
+      else if (state.route === 'admin') {
+        if (state.merchantId) {
+          state.route = 'inicio';
+          renderInicio(app);
+        } else {
+          renderAdmin(app);
+        }
+      }
+    }
+
+    /* =========================================================================
+       VISTA INICIO
+       ========================================================================= */
+    function renderInicio(app) {
+      const approvedShops = state.shops.filter(s => s.status === 'aprobado');
+      const featuredShops = getBalancedFeaturedShops(approvedShops);
+      const featuredProducts = getBalancedFeaturedProducts(approvedShops);
+
+      let offers = state.products.filter(p => {
+        if (!isOfferActive(p)) return false;
+        const shop = approvedShops.find(s => s.id === p.shopId);
+        if (!shop) return false;
+        if (state.offerRubroFilter && shop.category !== state.offerRubroFilter) return false;
+        return true;
+      }).map(p => {
+        const shop = approvedShops.find(s => s.id === p.shopId);
+        const dist = getShopDistanceKm(shop);
+        const pct = p.basePrice > 0 ? Math.round(((p.basePrice - p.price) / p.basePrice) * 100) : 0;
+        return { p, shop, dist, pct };
+      });
+
+      if (state.offerSort === 'discount') {
+        offers.sort((a, b) => b.pct - a.pct);
+      } else if (state.offerSort === 'nearest') {
+        offers.sort((a, b) => (a.dist ?? 9999) - (b.dist ?? 9999));
+      }
+
+      const dailyPharmacies = getDailyPharmacies();
+
+      app.innerHTML = `
+        <section class="hero-box">
+          <div class="hero-watermark">MERCADO<br>NICOLEÑO</div>
+          <h1 class="hero-title">COMPRÁ CERCA.<span>COMPRÁ LOCAL.</span></h1>
+          <p class="hero-sub">Encontrá comercios, productos y servicios cerca tuyo con mapa en vivo y contacto directo.</p>
+
+          <div class="search-bar">
+            <span id="search-emoji" style="font-size:18px;transition:transform 0.15s ease">${state.searchQuery.length > 0 ? '🫡' : '🤔'}</span>
+            <input id="home-search-input" value="${esc(state.searchQuery)}" placeholder="¿Qué estás buscando? (ej: pan, ferretería...)" oninput="updateSearchEmoji(this.value)" onkeyup="updateSearchEmoji(this.value)" onkeydown="if(event.key==='Enter')triggerHomeSearch()">
+            <button type="button" class="mic-btn" id="mic-btn" onclick="startVoiceSearch()" title="Buscar por voz">🎤</button>
+          </div>
+
+          <div class="hero-btns">
+            <button type="button" class="btn" onclick="triggerHomeSearch()">Buscar</button>
+            <button type="button" class="btn s" onclick="go('ciudad')">Ciudad</button>
+          </div>
+          <div class="hero-compare-row">
+            <button type="button" class="btn b" style="width:100%" onclick="go('comparador')">⚖️ Comparador de precios</button>
+          </div>
+        </section>
+
+        <h2>Rubros</h2>
+        <div class="rubros-grid">
+          ${RUBROS.map(r => `
+            <div class="rubro-card ${state.selectedCategory === r.id ? 'active' : ''}" onclick="selectRubro('${esc(r.id)}')">
+              <div class="rubro-icon-pill">${r.icons}</div>
+              <div class="rubro-label">${esc(r.label)}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <hr class="special-divider">
+
+        <div class="special-grid">
+          <div class="special-card green-ring" onclick="toggleSpecialSection('farmacias')">
+            <div class="rubro-icon-pill"><span class="green-cross-badge">+</span></div>
+            <div class="rubro-label">FARMACIAS DE TURNO</div>
+          </div>
+          <div class="special-card red-ring" onclick="toggleSpecialSection('emergencias')">
+            <div class="rubro-icon-pill">🚨</div>
+            <div class="rubro-label">TELÉFONOS DE EMERGENCIA</div>
+          </div>
+        </div>
+
+        ${state.specialSection === 'farmacias' ? `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <h3 style="margin:0;text-align:left"><span style="color:#16a34a;font-weight:900">✚</span> Farmacias de Turno Hoy (6 en San Nicolás)</h3>
+              <button type="button" class="btn s" style="padding:6px 10px" onclick="toggleSpecialSection('')">✕ Cerrar</button>
+            </div>
+            <p class="m" style="margin:6px 0 12px">Listado actualizado automáticamente para hoy (${esc(getFormattedDateAR())}):</p>
+            <div class="cards-grid">
+              ${dailyPharmacies.map(f => `
+                <div class="shop-card" style="text-align:center">
+                  <div>
+                    <span class="tag dom">De turno hoy</span>
+                    <h4 style="margin:8px 0 4px;font-size:16px">${esc(f.name)}</h4>
+                    <div class="m" style="font-weight:700">📍 ${esc(f.address)}</div>
+                  </div>
+                  <div style="margin-top:10px">
+                    <a class="btn g" style="width:100%" href="tel:${esc(f.dial)}">📞 Llamar (${esc(f.phone)})</a>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${state.specialSection === 'emergencias' ? `
+          <div class="card" style="text-align:center">
+            <div style="display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+              <h3 style="margin:0;font-size:21px">🚨 Teléfonos de Emergencia y Servicios · San Nicolás</h3>
+              <button type="button" class="btn s" style="padding:6px 12px" onclick="toggleSpecialSection('')">✕ Cerrar</button>
+            </div>
+            <p class="m" style="font-size:14px;margin:0 0 14px">Tocá cualquier botón para llamar o escribir directamente desde tu celular:</p>
+            <div class="cards-grid">
+              ${EMERGENCIAS_SN.map(em => `
+                <div class="shop-card" style="text-align:center;align-items:center">
+                  <div style="font-weight:900;font-size:17px;margin-bottom:4px">${esc(em.title)}</div>
+                  <div class="m" style="font-size:14px;margin-bottom:10px">${esc(em.desc)}</div>
+                  <div style="display:flex;flex-direction:column;gap:8px;width:100%">
+                    <a class="btn r" style="width:100%;font-size:17px;padding:12px" href="tel:${esc(em.dial || em.number)}">📞 ${esc(em.number)}</a>
+                    ${em.wa ? `<a class="btn g" style="width:100%;font-size:15px;padding:11px" target="_blank" rel="noopener" href="${waLink(em.wa, 'Hola, necesito asistencia')}">💬 WhatsApp (${esc(em.waLabel)})</a>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${featuredProducts.length ? `
+          <h2>⭐ Productos destacados</h2>
+          <div class="cards-grid" style="margin-bottom:16px">
+            ${featuredProducts.map(({ p, shop }) => {
+              const activeOf = isOfferActive(p);
+              return `
+                <div class="shop-card">
+                  ${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" style="cursor:pointer" onclick="trackPromoInteraction('${esc(shop.id)}','${esc(p.id)}');openShopDetail('${esc(shop.id)}',false,'${esc(p.id)}')" onerror="this.style.display='none'">` : ''}
+                  <div>
+                    <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:4px">
+                      <span class="tag">⭐ Destacado</span>
+                      <span class="tag b">${esc(shop.name)}</span>
+                    </div>
+                    <h4 style="margin:6px 0 4px;cursor:pointer" onclick="trackPromoInteraction('${esc(shop.id)}','${esc(p.id)}');openShopDetail('${esc(shop.id)}',false,'${esc(p.id)}')">${esc(p.name)}</h4>
+                    ${formatProductSpecs(p) ? `<div class="m" style="font-weight:700">${esc(formatProductSpecs(p))}</div>` : ''}
+                    ${activeOf && p.basePrice ? `<div class="price-old">$${Number(p.basePrice).toLocaleString('es-AR')}</div>` : ''}
+                    <div class="price-new">$${Number(p.price).toLocaleString('es-AR')}</div>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">
+                    <button type="button" class="btn b" style="width:100%" onclick="trackPromoInteraction('${esc(shop.id)}','${esc(p.id)}');openShopDetail('${esc(shop.id)}',false,'${esc(p.id)}')">🏪 Ver en el comercio</button>
+                    ${shop.whatsapp ? `<a class="btn g" style="width:100%" target="_blank" rel="noopener" onclick="trackPromoInteraction('${esc(shop.id)}','${esc(p.id)}');trackWaClick('${esc(shop.id)}','${esc(p.id)}')" href="${waLink(shop.whatsapp, `Hola ${shop.name}, vi ${p.name} destacado en Mercado Nicoleño`)}">💬 Consultar por WhatsApp</a>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
+
+        <h2>🔥 OFERTAS</h2>
+        <div style="max-width:520px;margin:0 auto 14px">
+          <div style="margin-bottom:8px">
+            <select onchange="state.offerRubroFilter=this.value;render()">
+              <option value="">Todos los rubros</option>
+              ${RUBROS.map(r => `<option value="${esc(r.id)}" ${state.offerRubroFilter === r.id ? 'selected' : ''}>${esc(r.id)}</option>`).join('')}
+            </select>
+          </div>
+          <div style="margin-bottom:8px">
+            <select onchange="state.offerSort=this.value;render()">
+              <option value="nearest" ${state.offerSort === 'nearest' ? 'selected' : ''}>Ordenar: Más cercanas 📍</option>
+              <option value="discount" ${state.offerSort === 'discount' ? 'selected' : ''}>Ordenar: Mayor descuento 🔥</option>
+            </select>
+          </div>
+          <button type="button" class="btn s" style="width:100%" onclick="requestUserLocation()">📍 Ordenar por cercanía</button>
+        </div>
+
+        ${offers.length ? `
+          <div class="cards-grid">
+            ${offers.map(({ p, shop, dist, pct }) => `
+              <div class="shop-card">
+                ${pct > 0 ? `<span class="discount-badge">-${pct}% OFF</span>` : ''}
+                ${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" style="cursor:pointer" onclick="trackPromoInteraction('${esc(shop.id)}','${esc(p.id)}');openShopDetail('${esc(shop.id)}',false,'${esc(p.id)}')" onerror="this.style.display='none'">` : ''}
+                <div>
+                  <span class="tag b">${esc(shop.name)}</span>
+                  <h4 style="margin:8px 0 4px;cursor:pointer" onclick="trackPromoInteraction('${esc(shop.id)}','${esc(p.id)}');openShopDetail('${esc(shop.id)}',false,'${esc(p.id)}')">${esc(p.name)}</h4>
+                  ${formatProductSpecs(p) ? `<div class="m" style="font-weight:700">${esc(formatProductSpecs(p))}</div>` : ''}
+                  ${p.offerDesc ? `<div class="m" style="color:var(--t);margin:4px 0">${esc(p.offerDesc)}</div>` : ''}
+                  <div class="m">📍 ${esc(shop.address || 'San Nicolás')}${dist !== null ? ` · ${formatDistanceText(dist)}` : ''}</div>
+                  ${p.offerEnd ? `<div class="m" style="font-size:11.5px;margin-top:2px">${p.offerStart === p.offerEnd ? '⚡ Promoción válida solo por hoy' : `📅 Válida hasta ${p.offerEnd.split('-').reverse().join('/')}`}</div>` : ''}
+                  ${p.basePrice ? `<div class="price-old">$${Number(p.basePrice).toLocaleString('es-AR')}</div>` : ''}
+                  <div class="price-new">$${Number(p.price).toLocaleString('es-AR')}</div>
+                </div>
+                <div style="margin-top:10px">
+                  ${shop.whatsapp ? `<a class="btn g" style="width:100%" target="_blank" rel="noopener" onclick="trackPromoInteraction('${esc(shop.id)}','${esc(p.id)}');trackWaClick('${esc(shop.id)}','${esc(p.id)}')" href="${waLink(shop.whatsapp, `Hola ${shop.name}, vi la oferta de ${p.name} en Mercado Nicoleño`)}">💬 Pedir por WhatsApp</a>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : `<p class="m" style="text-align:center;margin:10px 0 22px">No hay ofertas vigentes para ese filtro en este momento.</p>`}
+
+        <h2>Comercios destacados</h2>
+        ${featuredShops.length ? `
+          <div class="cards-grid">
+            ${featuredShops.map(s => renderShopCardHTML(s)).join('')}
+          </div>
+        ` : `<p class="m" style="text-align:center;margin:10px 0 22px">No hay comercios disponibles en este momento.</p>`}
+
+        <div class="card" style="text-align:center;margin-top:18px">
+          <h3 style="margin-top:0">¿Tenés un negocio o emprendimiento?</h3>
+          <p class="m" style="max-width:460px;margin:0 auto 14px">
+            Creá tu comercio en Mercado Nicoleño, mostrá tus productos y conectá directo con vecinos que compran cerca.
+          </p>
+          <button type="button" class="btn" onclick="go('acceso')">🏪 Registrar mi comercio</button>
+        </div>
+      `;
+    }
+
+    function formatProductSpecs(p) {
+      return [p.brand, p.variety, p.presentation, p.quantity].filter(Boolean).join(' · ');
+    }
+
+    function renderHeartIconSVG(filled) {
+      if (filled) {
+        return `<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+      }
+      return `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+    }
+
+    function renderShopCardHTML(s, opts = {}) {
+      const shopProds = state.products.filter(p => p.shopId === s.id);
+      const openStatus = getShopOpenStatus(s);
+      const distKm = getShopDistanceKm(s);
+      const isFav = isShopFavorite(s.id);
+
+      return `
+        <div class="shop-card">
+          <button
+            type="button"
+            class="fav-heart-btn ${isFav ? 'is-fav' : ''}"
+            onclick="toggleFavoriteShop('${esc(s.id)}', event)"
+            title="${isFav ? 'Quitar de Mis favoritos' : 'Guardar en Mis favoritos'}"
+            aria-label="${isFav ? 'Quitar de Mis favoritos' : 'Guardar en Mis favoritos'}">
+            ${renderHeartIconSVG(isFav)}
+          </button>
+
+          ${s.cover ? `<img src="${esc(s.cover)}" alt="${esc(s.name)}" style="cursor:pointer" onclick="openShopDetail('${esc(s.id)}')" onerror="this.style.display='none'">` : ''}
+          <div>
+            <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:4px;padding-right:${s.cover ? '0' : '32px'}">
+              <span class="tag b">${esc(s.category)}</span>
+              <span class="tag ${openStatus.tagClass}">🕒 ${esc(openStatus.label)}</span>
+            </div>
+            <h4 style="margin:6px 0 4px;font-size:17px;cursor:pointer" onclick="openShopDetail('${esc(s.id)}')">${esc(s.name)}</h4>
+            <div class="m">📍 ${esc(s.address || 'San Nicolás de los Arroyos')}${distKm !== null ? ` · <b>${formatDistanceText(distKm)}</b>` : ''}</div>
+            <div class="m" style="font-size:12px;margin-top:3px">${esc(formatTodayScheduleSummary(s))}</div>
+            ${s.desc ? `<p class="m" style="margin:8px 0">${esc(s.desc)}</p>` : ''}
+            ${shopProds.length ? `
+              <div style="text-align:left;background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:8px;margin-top:8px">
+                <div style="font-size:11.5px;font-weight:800;margin-bottom:4px">Productos publicados (${shopProds.length}):</div>
+                ${shopProds.slice(0, 4).map(p => `
+                  <div style="display:flex;justify-content:space-between;gap:6px;font-size:12.5px;padding:2px 0">
+                    <span>${esc(p.name)}${p.brand ? ` <span class="m">(${esc(p.brand)})</span>` : ''}</span>
+                    <b>$${Number(p.price).toLocaleString('es-AR')}</b>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:12px">
+            <button type="button" class="btn b" style="width:100%" onclick="openShopDetail('${esc(s.id)}')">🏪 Ver ficha del comercio</button>
+            ${s.whatsapp ? `<a class="btn g" style="width:100%" target="_blank" rel="noopener" onclick="trackWaClick('${esc(s.id)}')" href="${waLink(s.whatsapp, `Hola ${s.name}, te escribo desde Mercado Nicoleño`)}">💬 Contactar por WhatsApp</a>` : ''}
+            ${s.ig ? `<a class="btn s" style="width:100%" target="_blank" rel="noopener" onclick="trackIgClick('${esc(s.id)}')" href="${esc(s.ig.startsWith('http') ? s.ig : 'https://instagram.com/' + s.ig.replace(/^@/, ''))}">📸 Instagram</a>` : ''}
+            ${opts.showRemoveFavButton ? `<button type="button" class="btn r" style="width:100%" onclick="toggleFavoriteShop('${esc(s.id)}', event)">💔 Quitar de favoritos</button>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       VISTA MIS FAVORITOS (SIN REGISTRO NI USUARIOS)
+       ========================================================================= */
+    function renderFavoritos(app) {
+      const favoriteShops = getValidFavoriteShops();
+
+      app.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0;text-align:left">❤️ Mis favoritos</h2>
+          <button type="button" class="btn s" style="padding:7px 12px" onclick="go('inicio')">🏠 Inicio</button>
+        </div>
+
+        ${favoriteShops.length ? `
+          <p class="m" style="margin:6px 0 14px">
+            Tenés <b>${favoriteShops.length}</b> comercio(s) guardado(s) en este dispositivo para tenerlos siempre a mano.
+          </p>
+          <div class="cards-grid">
+            ${favoriteShops.map(s => renderShopCardHTML(s, { showRemoveFavButton: true })).join('')}
+          </div>
+        ` : `
+          <div class="card" style="text-align:center;margin-top:14px;padding:24px 16px">
+            <div style="font-size:38px;margin-bottom:8px">🤍</div>
+            <p class="m" style="font-size:15px;color:var(--t);max-width:460px;margin:0 auto 16px;font-weight:700">
+              Todavía no guardaste comercios favoritos. Explorá Mercado Nicoleño y guardá los negocios que quieras tener siempre a mano.
+            </p>
+            <button type="button" class="btn" onclick="go('explorar')">🔍 Explorar comercios</button>
+          </div>
+        `}
+      `;
+    }
+
+    function updateSearchEmoji(val) {
+      state.searchQuery = val;
+      const emojiEl = $('#search-emoji');
+      if (emojiEl) {
+        const nextEmoji = val.length > 0 ? '🫡' : '🤔';
+        if (emojiEl.textContent !== nextEmoji) {
+          emojiEl.textContent = nextEmoji;
+          emojiEl.style.transform = 'scale(1.2)';
+          setTimeout(() => { if (emojiEl) emojiEl.style.transform = 'scale(1)'; }, 140);
+        }
+      }
+    }
+
+    function triggerHomeSearch() {
+      state.exploreCategory = '';
+      state.route = 'explorar';
+      state.stats.searches = (state.stats.searches || 0) + 1;
+      bumpCloudStat('searches');
+      recordAnalyticsEvent('search', { dedupKey: `search_${normalizeCompareToken(state.searchQuery)}`, ttlMs: 300000 });
+      render();
+    }
+
+    function selectRubro(catId) {
+      state.selectedCategory = catId;
+      state.exploreCategory = catId;
+      state.searchQuery = '';
+      go('explorar');
+    }
+
+    function toggleSpecialSection(sec) {
+      state.specialSection = state.specialSection === sec ? '' : sec;
+      render();
+    }
+
+    function startVoiceSearch() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showMessage('Búsqueda por voz', 'Tu navegador no admite dictado por voz en este dispositivo.');
+        return;
+      }
+      const btn = $('#mic-btn');
+      const rec = new SR();
+      rec.lang = 'es-AR';
+      rec.onstart = () => { if (btn) btn.classList.add('listening'); };
+      rec.onend = () => { if (btn) btn.classList.remove('listening'); };
+      rec.onresult = (ev) => {
+        const txt = ev.results[0][0].transcript;
+        state.searchQuery = txt;
+        updateSearchEmoji(txt);
+        triggerHomeSearch();
+      };
+      rec.start();
+    }
+
+    /* =========================================================================
+       VISTA COMPARADOR DE PRECIOS
+       ========================================================================= */
+    function renderComparador(app) {
+      app.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0;text-align:left">⚖️ Comparador de precios</h2>
+          <button type="button" class="btn s" style="padding:7px 12px" onclick="go('inicio')">🏠 Inicio</button>
+        </div>
+        <p class="m" style="margin:6px 0 14px">
+          Buscá un producto por nombre para comparar precios reales de productos equivalentes (misma marca, variedad, presentación y cantidad) entre comercios de San Nicolás.
+        </p>
+
+        <div class="card">
+          <div class="row" style="margin-top:0">
+            <input id="compare-search-input" value="${esc(state.compareQuery)}" placeholder="Escribí el nombre del producto (ej: yerba, leche, harina...)" oninput="handleCompareInput(this.value)">
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn s" onclick="requestUserLocation()">📍 ${state.userCoords ? 'Actualizar mi ubicación' : 'Activar ubicación para ver distancia'}</button>
+            <button type="button" id="compare-clear-btn" class="btn s" style="display:${state.compareQuery ? 'inline-flex' : 'none'}" onclick="clearCompareSearch()">🧹 Limpiar búsqueda</button>
+          </div>
+        </div>
+
+        <div id="comparador-results"></div>
+      `;
+
+      updateComparadorResults();
+    }
+
+    function handleCompareInput(val) {
+      state.compareQuery = val;
+      state.compareSelectedKey = '';
+      const clearBtn = $('#compare-clear-btn');
+      if (clearBtn) clearBtn.style.display = val ? 'inline-flex' : 'none';
+      if (val.trim().length >= 3) {
+        recordAnalyticsEvent('search', { dedupKey: `cmp_${normalizeCompareToken(val)}`, ttlMs: 300000 });
+      }
+      updateComparadorResults();
+    }
+
+    function clearCompareSearch() {
+      state.compareQuery = '';
+      state.compareSelectedKey = '';
+      const inp = $('#compare-search-input');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+      const clearBtn = $('#compare-clear-btn');
+      if (clearBtn) clearBtn.style.display = 'none';
+      updateComparadorResults();
+    }
+
+    function updateComparadorResults() {
+      const container = $('#comparador-results');
+      if (!container) return;
+
+      const approvedShops = state.shops.filter(s => s.status === 'aprobado');
+      const qNorm = normalizeCompareToken(state.compareQuery);
+
+      const groupsMap = new Map();
+      state.products.forEach(p => {
+        const shop = approvedShops.find(s => s.id === p.shopId);
+        if (!shop) return;
+        const eqKey = getProductEquivalenceKey(p, shop.category);
+        if (!groupsMap.has(eqKey)) {
+          groupsMap.set(eqKey, {
+            key: eqKey,
+            name: p.name,
+            brand: p.brand || '',
+            variety: p.variety || '',
+            presentation: p.presentation || '',
+            quantity: p.quantity || '',
+            category: shop.category,
+            items: []
+          });
+        }
+        groupsMap.get(eqKey).items.push({
+          product: p,
+          shop,
+          price: getProductEffectivePrice(p),
+          distKm: getShopDistanceKm(shop)
+        });
+      });
+
+      const allGroups = Array.from(groupsMap.values());
+      const matchingGroups = qNorm
+        ? allGroups.filter(g => {
+            const haystack = normalizeCompareToken(`${g.name} ${g.brand} ${g.variety} ${g.presentation} ${g.quantity} ${g.category}`);
+            return haystack.includes(qNorm);
+          })
+        : [];
+
+      let activeGroup = matchingGroups.find(g => g.key === state.compareSelectedKey) || null;
+      if (!activeGroup && matchingGroups.length === 1) {
+        activeGroup = matchingGroups[0];
+      }
+
+      if (activeGroup) {
+        activeGroup.items.sort((a, b) => a.price - b.price);
+        activeGroup.items.slice(0, 6).forEach(it => {
+          recordAnalyticsEvent('search_impression', {
+            shopId: it.shop.id,
+            productId: it.product.id,
+            dedupKey: `imp_cmp_${it.product.id}`,
+            ttlMs: 900000
+          });
+        });
+      }
+
+      container.innerHTML = `
+        ${!qNorm ? `
+          <div class="card" style="text-align:center">
+            <p class="m" style="margin:0">Ingresá el nombre de un producto en el buscador superior para ver los comercios que lo tienen publicado y comparar sus precios.</p>
+          </div>
+        ` : ''}
+
+        ${qNorm && matchingGroups.length === 0 ? `
+          <div class="card" style="text-align:center">
+            <h3 style="margin-top:0">Sin resultados para "${esc(state.compareQuery)}"</h3>
+            <p class="m" style="margin-bottom:0">Todavía no hay comercios aprobados que hayan cargado ese producto con ese nombre.</p>
+          </div>
+        ` : ''}
+
+        ${qNorm && matchingGroups.length > 1 && !activeGroup ? `
+          <div class="card">
+            <h3 style="text-align:left;margin-top:0">Elegí la presentación exacta a comparar (${matchingGroups.length} opciones encontradas):</h3>
+            <p class="m">Para evitar comparar productos diferentes, seleccioná exactamente la marca, variedad, presentación y cantidad:</p>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+              ${matchingGroups.map(g => {
+                const specs = [g.brand, g.variety, g.presentation, g.quantity].filter(Boolean).join(' · ') || 'Sin especificaciones adicionales';
+                const minP = Math.min(...g.items.map(i => i.price));
+                return `
+                  <button type="button" class="btn s" style="justify-content:space-between;text-align:left;padding:12px" onclick="state.compareSelectedKey='${esc(g.key)}';updateComparadorResults()">
+                    <span>
+                      <b>${esc(g.name)}</b> <span class="tag b">${esc(g.category)}</span>
+                      <div class="m">${esc(specs)}</div>
+                    </span>
+                    <span style="text-align:right">
+                      <b style="color:var(--o)">Desde $${minP.toLocaleString('es-AR')}</b>
+                      <div class="m">${g.items.length} comercio(s)</div>
+                    </span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${activeGroup ? (() => {
+          const items = activeGroup.items;
+          const lowest = items[0];
+          const highest = items[items.length - 1];
+          const diffPesos = highest.price - lowest.price;
+          const diffPct = lowest.price > 0 ? Math.round((diffPesos / lowest.price) * 100) : 0;
+          const specs = [activeGroup.brand, activeGroup.variety, activeGroup.presentation, activeGroup.quantity].filter(Boolean).join(' · ');
+
+          return `
+            ${matchingGroups.length > 1 ? `
+              <div style="margin-bottom:10px">
+                <button type="button" class="btn s" style="padding:7px 12px" onclick="state.compareSelectedKey='';updateComparadorResults()">← Ver otras presentaciones coincidentes</button>
+              </div>
+            ` : ''}
+
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
+                <div>
+                  <span class="tag b">${esc(activeGroup.category)}</span>
+                  <h3 style="text-align:left;margin:6px 0 2px">${esc(activeGroup.name)}</h3>
+                  <div class="m" style="font-weight:700">${specs ? esc(specs) : 'Presentación estándar'}</div>
+                </div>
+              </div>
+
+              ${items.length === 1 ? `
+                <div style="margin-top:12px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--l)">
+                  <b>ℹ️ Todavía no hay suficientes comercios para realizar una comparación.</b>
+                  <div class="m" style="margin-top:4px">Por el momento solo un comercio publicó este producto equivalente.</div>
+                </div>
+              ` : `
+                <div style="margin-top:12px;padding:12px;border-radius:12px;background:rgba(31,157,85,0.12);border:1.5px solid var(--ok)">
+                  <div style="font-weight:900;color:var(--ok);font-size:15px">🏆 Precio más bajo en: ${esc(lowest.shop.name)} ($${lowest.price.toLocaleString('es-AR')})</div>
+                  <div style="font-size:13.5px;margin-top:4px">
+                    Diferencia entre el precio más bajo y el más alto: <b>$${diffPesos.toLocaleString('es-AR')}</b> (<b>${diffPct}%</b> de diferencia).
+                  </div>
+                </div>
+              `}
+            </div>
+
+            <div class="cards-grid">
+              ${items.map((it, idx) => {
+                const isBest = idx === 0 && items.length > 1;
+                return `
+                  <div class="shop-card ${isBest ? 'best-deal' : ''}">
+                    <div>
+                      <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:6px">
+                        ${isBest ? `<span class="tag dom">🏆 Precio más bajo</span>` : `<span class="tag b">#${idx + 1} en precio</span>`}
+                      </div>
+                      <h4 style="margin:4px 0;cursor:pointer" onclick="openShopDetail('${esc(it.shop.id)}',false,'${esc(it.product.id)}')">${esc(it.product.name)}</h4>
+                      <div class="m" style="font-weight:700">${specs ? esc(specs) : ''}</div>
+                      <div class="price-new" style="margin:8px 0">$${it.price.toLocaleString('es-AR')}</div>
+                      <div style="font-weight:800;font-size:14.5px">🏪 ${esc(it.shop.name)}</div>
+                      <div class="m">📍 ${esc(it.shop.address || 'San Nicolás de los Arroyos')}${it.distKm !== null ? ` · <b>${formatDistanceText(it.distKm)}</b>` : ''}</div>
+                    </div>
+                    <div style="margin-top:12px">
+                      ${it.shop.whatsapp ? `<a class="btn g" style="width:100%" target="_blank" rel="noopener" onclick="trackWaClick('${esc(it.shop.id)}','${esc(it.product.id)}')" href="${waLink(it.shop.whatsapp, `Hola ${it.shop.name}, vi ${it.product.name} a $${it.price.toLocaleString('es-AR')} en el comparador de Mercado Nicoleño`)}">💬 Consultar por WhatsApp</a>` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        })() : ''}
+      `;
+    }
+
+    /* =========================================================================
+       VISTA EXPLORAR CON FILTRO ABIERTO AHORA + CERCANÍA + ORDEN
+       ========================================================================= */
+    function renderExplorar(app) {
+      app.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0;text-align:left">🔍 Explorar comercios</h2>
+          <button type="button" class="btn s" style="padding:7px 12px" onclick="go('inicio')">🏠 Inicio</button>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="row" style="margin-top:0">
+            <input id="explore-search-input" value="${esc(state.searchQuery)}" placeholder="Buscar comercio, producto o rubro..." oninput="state.searchQuery=this.value;updateExplorarResults()">
+            <select onchange="state.exploreCategory=this.value;updateExplorarResults()">
+              <option value="">Todos los rubros</option>
+              ${RUBROS.map(r => `<option value="${esc(r.id)}" ${state.exploreCategory === r.id ? 'selected' : ''}>${esc(r.id)}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="row">
+            <button type="button" id="explore-open-btn" class="btn ${state.exploreOnlyOpen ? 'g' : 's'}" onclick="toggleExploreOnlyOpen()">
+              🕒 ${state.exploreOnlyOpen ? 'Mostrando: Abiertos ahora ✅' : 'Filtrar: Solo abiertos ahora'}
+            </button>
+
+            <button type="button" class="btn s" onclick="requestUserLocation()">
+              📍 ${state.userCoords ? 'Ubicación activa (Actualizar)' : 'Activar cercanía'}
+            </button>
+          </div>
+
+          <div class="row" style="margin-bottom:0">
+            <select onchange="handleExploreDistanceChange(Number(this.value))">
+              <option value="0" ${state.exploreMaxDistKm === 0 ? 'selected' : ''}>Distancia: Sin límite</option>
+              <option value="0.5" ${state.exploreMaxDistKm === 0.5 ? 'selected' : ''}>Hasta 500 metros</option>
+              <option value="1" ${state.exploreMaxDistKm === 1 ? 'selected' : ''}>Hasta 1 kilómetro</option>
+              <option value="3" ${state.exploreMaxDistKm === 3 ? 'selected' : ''}>Hasta 3 kilómetros</option>
+              <option value="5" ${state.exploreMaxDistKm === 5 ? 'selected' : ''}>Hasta 5 kilómetros</option>
+            </select>
+
+            <select onchange="handleExploreSortChange(this.value)">
+              <option value="default" ${state.exploreSort === 'default' ? 'selected' : ''}>Orden: Habitual de la plataforma</option>
+              <option value="nearest" ${state.exploreSort === 'nearest' ? 'selected' : ''}>Orden: Mayor cercanía 📍</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="explorar-results"></div>
+      `;
+
+      updateExplorarResults();
+    }
+
+    function toggleExploreOnlyOpen() {
+      state.exploreOnlyOpen = !state.exploreOnlyOpen;
+      const btn = $('#explore-open-btn');
+      if (btn) {
+        btn.className = `btn ${state.exploreOnlyOpen ? 'g' : 's'}`;
+        btn.innerHTML = `🕒 ${state.exploreOnlyOpen ? 'Mostrando: Abiertos ahora ✅' : 'Filtrar: Solo abiertos ahora'}`;
+      }
+      updateExplorarResults();
+    }
+
+    function updateExplorarResults() {
+      const container = $('#explorar-results');
+      if (!container) return;
+
+      const approvedShops = state.shops.filter(s => s.status === 'aprobado');
+      const q = (state.searchQuery || '').toLowerCase().trim();
+
+      let filtered = approvedShops.filter(s => {
+        if (state.exploreCategory && s.category !== state.exploreCategory) return false;
+
+        if (state.exploreOnlyOpen) {
+          const st = getShopOpenStatus(s);
+          if (!st.isOpen) return false;
+        }
+
+        if (state.exploreMaxDistKm > 0 && state.userCoords) {
+          const d = getShopDistanceKm(s);
+          if (d === null || d > state.exploreMaxDistKm) return false;
+        }
+
+        if (!q) return true;
+        const prods = state.products.filter(p => p.shopId === s.id);
+        const hay = `${s.name} ${s.category} ${s.address || ''} ${s.desc || ''} ${prods.map(p => `${p.name} ${p.brand || ''} ${p.variety || ''}`).join(' ')}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (state.exploreSort === 'nearest' && state.userCoords) {
+        filtered = [...filtered].sort((a, b) => (getShopDistanceKm(a) ?? 9999) - (getShopDistanceKm(b) ?? 9999));
+      }
+
+      if (q || state.exploreCategory) {
+        filtered.slice(0, 10).forEach(s => {
+          recordAnalyticsEvent('search_impression', {
+            shopId: s.id,
+            dedupKey: `imp_exp_${s.id}_${q || state.exploreCategory}`,
+            ttlMs: 900000
+          });
+        });
+      }
+
+      container.innerHTML = filtered.length ? `
+        <div class="cards-grid">
+          ${filtered.map(s => renderShopCardHTML(s)).join('')}
+        </div>
+      ` : `<p class="m" style="text-align:center;margin:24px 0">No se encontraron comercios aprobados con ese filtro.</p>`;
+    }
+
+    function handleExploreDistanceChange(km) {
+      state.exploreMaxDistKm = km;
+      if (km > 0 && !state.userCoords) {
+        requestUserLocation();
+      } else {
+        updateExplorarResults();
+      }
+    }
+
+    function handleExploreSortChange(sortVal) {
+      state.exploreSort = sortVal;
+      if (sortVal === 'nearest' && !state.userCoords) {
+        requestUserLocation();
+      } else {
+        updateExplorarResults();
+      }
+    }
+
+    /* =========================================================================
+       VISTA CIUDAD (MAPA CON COLORES POR RUBRO, CERCANÍA Y ABIERTOS)
+       ========================================================================= */
+    function renderCiudad(app) {
+      const approvedWithCoords = state.shops.filter(s => {
+        if (s.status !== 'aprobado' || typeof s.lat !== 'number' || typeof s.lng !== 'number') return false;
+        if (state.cityCategory && s.category !== state.cityCategory) return false;
+        if (state.cityOnlyOpen && !getShopOpenStatus(s).isOpen) return false;
+        if (state.cityMaxDistKm > 0 && state.userCoords) {
+          const d = getShopDistanceKm(s);
+          if (d === null || d > state.cityMaxDistKm) return false;
+        }
+        return true;
+      });
+
+      app.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0;text-align:left">🏙️ Ciudad</h2>
+          <button type="button" class="btn s" style="padding:7px 12px" onclick="go('inicio')">🏠 Inicio</button>
+        </div>
+
+        <div class="card" style="margin-top:12px;text-align:center">
+          <div class="row" style="margin-top:0">
+            <select onchange="state.cityCategory=this.value;render()">
+              <option value="">Todos los rubros</option>
+              ${RUBROS.map(r => `<option value="${esc(r.id)}" ${state.cityCategory === r.id ? 'selected' : ''}>${esc(r.id)}</option>`).join('')}
+            </select>
+            <select onchange="handleCityDistanceChange(Number(this.value))">
+              <option value="0" ${state.cityMaxDistKm === 0 ? 'selected' : ''}>Radio: Toda la ciudad</option>
+              <option value="0.5" ${state.cityMaxDistKm === 0.5 ? 'selected' : ''}>Hasta 500 metros</option>
+              <option value="1" ${state.cityMaxDistKm === 1 ? 'selected' : ''}>Hasta 1 kilómetro</option>
+              <option value="3" ${state.cityMaxDistKm === 3 ? 'selected' : ''}>Hasta 3 kilómetros</option>
+              <option value="5" ${state.cityMaxDistKm === 5 ? 'selected' : ''}>Hasta 5 kilómetros</option>
+            </select>
+          </div>
+          <div class="row" style="margin-bottom:8px">
+            <button type="button" class="btn ${state.cityOnlyOpen ? 'g' : 's'}" onclick="state.cityOnlyOpen=!state.cityOnlyOpen;render()">
+              🕒 ${state.cityOnlyOpen ? 'Abiertos ahora ✅' : 'Solo abiertos ahora'}
+            </button>
+            <button type="button" class="btn" onclick="markMyLocationOnMap()">📍 Marcar mi ubicación</button>
+          </div>
+          <p class="m" style="margin:6px 0 0">
+            Tocá "Marcar mi ubicación" para ver dónde estás · <b>${approvedWithCoords.length}</b> local(es) con dirección en el mapa.
+          </p>
+        </div>
+
+        <div id="city-map"></div>
+
+        <div class="card" style="margin-top:12px;padding:12px">
+          <div style="text-align:center;font-weight:800;font-size:13px">Colores de referencia por rubro en el mapa</div>
+          <div class="legend-grid">
+            ${RUBROS.map(r => `
+              <div class="legend-item">
+                <span class="legend-dot" style="background:${r.color}"></span>
+                <span>${esc(r.label)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      setTimeout(() => initCityMap(approvedWithCoords), 40);
+    }
+
+    function handleCityDistanceChange(km) {
+      state.cityMaxDistKm = km;
+      if (km > 0 && !state.userCoords) {
+        requestUserLocation();
+      } else {
+        render();
+      }
+    }
+
+    function initCityMap(shopsList) {
+      const mapEl = $('#city-map');
+      if (!mapEl || typeof L === 'undefined') return;
+      if (state.mapInstance) {
+        state.mapInstance.remove();
+        state.mapInstance = null;
+      }
+
+      const center = state.userCoords || SAN_NICOLAS_CENTER;
+      const map = L.map(mapEl).setView(center, state.userCoords ? 15 : 14);
+      state.mapInstance = map;
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(map);
+
+      if (state.userCoords) {
+        const userIcon = L.divIcon({
+          className: '',
+          html: `<div style="width:18px;height:18px;border-radius:50%;background:#ff7a1a;border:3px solid #fff;box-shadow:0 0 0 4px rgba(255,122,26,0.35)"></div>`,
+          iconSize: [18, 18],
+          iconAnchor: [9, 9]
+        });
+        L.marker(state.userCoords, { icon: userIcon }).addTo(map).bindPopup('<b>📍 Tu ubicación actual</b>');
+
+        if (state.cityMaxDistKm > 0) {
+          L.circle(state.userCoords, {
+            radius: state.cityMaxDistKm * 1000,
+            color: '#ff7a1a',
+            fillColor: '#ff7a1a',
+            fillOpacity: 0.08,
+            weight: 1.5
+          }).addTo(map);
+        }
+      }
+
+      shopsList.forEach(s => {
+        const rubroObj = RUBROS.find(r => r.id === s.category) || { color: '#0b2a55' };
+        const pinIcon = L.divIcon({
+          className: '',
+          html: `<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${rubroObj.color};border:2.5px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,0.38)"></div>`,
+          iconSize: [22, 22],
+          iconAnchor: [11, 22],
+          popupAnchor: [0, -22]
+        });
+
+        const distKm = getShopDistanceKm(s);
+        const distTxt = distKm !== null ? `<br>📏 <b>${formatDistanceText(distKm)}</b>` : '';
+        const openSt = getShopOpenStatus(s);
+
+        L.marker([s.lat, s.lng], { icon: pinIcon })
+          .addTo(map)
+          .bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.category)}<br>🕒 <b>${esc(openSt.label)}</b><br>📍 ${esc(s.address || 'San Nicolás')}${distTxt}`);
+      });
+    }
+
+    function markMyLocationOnMap() {
+      requestUserLocation();
+    }
+
+    /* =========================================================================
+       VISTA COMERCIANTE (GESTIÓN + PROMOCIONES GRATUITAS + MIS ESTADÍSTICAS)
+       ========================================================================= */
+    function renderComerciante(app) {
+      const activeShop = state.shops.find(s => s.id === state.merchantId);
+
+      if (!activeShop) {
+        app.innerHTML = `
+          <h2>👤 Acceso y Registro para Comerciantes</h2>
+          <div class="card" style="max-width:480px;margin:0 auto">
+            <p class="m" style="text-align:center;margin-top:0">
+              Ingresá con tu cuenta o creá una nueva. Al registrarte podés cargar los datos de tu comercio y esperar la aprobación del administrador para publicar.
+            </p>
+            <form onsubmit="handleMerchantAuth(event)">
+              <label class="m">Correo electrónico *</label>
+              <input id="m-email" type="email" required placeholder="comercio@ejemplo.com" style="margin:4px 0 10px">
+
+              <label class="m">Contraseña *</label>
+              <div class="pw-wrap" style="margin:4px 0 12px">
+                <input id="m-pass" type="password" required minlength="6" placeholder="Mínimo 6 caracteres">
+                <button type="button" class="pw-eye" onclick="const i=$('#m-pass');i.type=i.type==='password'?'text':'password'">👁️</button>
+              </div>
+
+              <hr style="border:0;border-top:1px dashed var(--l);margin:14px 0">
+              <div style="font-weight:800;font-size:13.5px;margin-bottom:8px">Datos de tu comercio y cuenta:</div>
+
+              <input id="m-shop-name" placeholder="Nombre del comercio *" style="margin-bottom:8px">
+              <input id="m-owner" placeholder="Nombre y apellido del comerciante *" style="margin-bottom:8px">
+
+              <select id="m-cat" style="margin-bottom:8px">
+                ${RUBROS.map(r => `<option value="${esc(r.id)}">${esc(r.id)}</option>`).join('')}
+              </select>
+
+              <input id="m-wa" placeholder="WhatsApp (opcional · ej: 3364123456)" style="margin-bottom:10px">
+
+              <label class="m">Dirección del local</label>
+              <input id="m-addr" placeholder="Calle y altura (ej: Mitre 450)" style="margin:4px 0 8px">
+
+              <div class="row" style="margin:0 0 10px">
+                <button type="button" class="btn s" onclick="captureDraftLocation()">📍 Usar ubicación</button>
+                <button type="button" class="btn r" onclick="clearDraftLocation()">🧹 Limpiar</button>
+              </div>
+              <div id="draft-gps-status" class="m" style="margin-bottom:8px">${state.draftCoords ? '✅ Ubicación GPS capturada' : ''}</div>
+
+              <input id="m-ig" placeholder="Instagram (opcional · @usuario o enlace)" style="margin-bottom:8px">
+              <input id="m-fb" placeholder="Facebook (opcional · usuario o enlace)" style="margin-bottom:8px">
+              <textarea id="m-desc" rows="3" placeholder="Descripción del comercio (opcional · qué vendés, horarios, envíos...)" style="margin-bottom:10px"></textarea>
+
+              <label class="m">Foto de portada del comercio (opcional)</label>
+              <input type="file" accept="image/*" onchange="handleCoverFile(this)" style="margin:4px 0 14px">
+
+              <div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+                <button type="submit" name="action" value="login" class="btn" style="min-width:170px">🔑 Ingresar</button>
+                <button type="submit" name="action" value="register" class="btn g" style="width:100%">✨ Crear cuenta de comerciante</button>
+              </div>
+            </form>
+          </div>
+        `;
+        return;
+      }
+
+      const myShops = state.shops.filter(s => s.email.toLowerCase() === activeShop.email.toLowerCase());
+      const myProducts = state.products.filter(p => p.shopId === activeShop.id);
+      const featuredCount = myProducts.filter(p => p.isFeatured).length;
+      const editingProd = state.editingProductId ? myProducts.find(p => p.id === state.editingProductId) : null;
+      const openStatus = getShopOpenStatus(activeShop);
+      const sched = activeShop.schedule || createEmptySchedule();
+
+      app.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          <h2 style="margin:0;text-align:left">🏪 ${esc(activeShop.name)}</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn s" style="padding:7px 11px" onclick="state.merchantTab='gestion';state.editingAccount=!state.editingAccount;state.addingExtraShop=false;render()">⚙️ Editar mi cuenta</button>
+            <button type="button" class="btn b" style="padding:7px 11px" onclick="state.merchantTab='gestion';state.addingExtraShop=!state.addingExtraShop;state.editingAccount=false;render()">🏪 Agregar otro comercio</button>
+            <button type="button" class="btn r" style="padding:7px 11px" onclick="logoutMerchant()">Cerrar sesión</button>
+          </div>
+        </div>
+
+        <div class="tab-strip">
+          <button type="button" class="btn ${state.merchantTab === 'gestion' ? '' : 's'}" style="flex:1" onclick="state.merchantTab='gestion';render()">📦 Productos, ofertas y horarios</button>
+          <button type="button" class="btn ${state.merchantTab === 'estadisticas' ? '' : 's'}" style="flex:1" onclick="state.merchantTab='estadisticas';render()">📊 Mis estadísticas</button>
+        </div>
+
+        ${myShops.length > 1 ? `
+          <div class="card" style="padding:12px">
+            <div style="font-weight:800;font-size:13px;margin-bottom:6px">Tus comercios asociados (${myShops.length}):</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              ${myShops.map(ms => `
+                <button type="button" class="btn ${ms.id === activeShop.id ? '' : 's'}" style="padding:6px 11px;font-size:13px" onclick="switchMerchantShop('${ms.id}')">
+                  ${esc(ms.name)} (${ms.status === 'aprobado' ? '✅' : '⏳'})
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${state.merchantTab === 'estadisticas' ? renderMerchantStatsHTML(activeShop) : `
+          <div class="card">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <span class="tag ${activeShop.status === 'aprobado' ? 'dom' : ''}">
+                ${activeShop.status === 'aprobado' ? '✅ Comercio aprobado y visible' : '⏳ Pendiente de aprobación del administrador'}
+              </span>
+              <span class="tag ${openStatus.tagClass}">🕒 ${esc(openStatus.label)}</span>
+            </div>
+            ${activeShop.pendingEdit ? `<p class="m" style="color:var(--o);font-weight:800;margin:8px 0 0">📝 Tenés una solicitud de edición de perfil esperando aprobación del administrador.</p>` : ''}
+            <p class="m" style="margin:8px 0 10px">Rubro: <b>${esc(activeShop.category)}</b> · Dirección: <b>${esc(activeShop.address || 'Sin especificar')}</b></p>
+
+            <label class="m">Actualizar foto de portada (se aplica al instante sin esperar aprobación):</label>
+            <input type="file" accept="image/*" onchange="updateShopCoverNow(this)" style="margin-top:4px">
+          </div>
+
+          <div class="card">
+            <h3 style="text-align:left;margin-top:0">🕒 Horarios de atención</h3>
+            <p class="m" style="margin-top:0">Configurá los horarios de lunes a domingo (uno o dos turnos con pausa al mediodía, o cerrado). El estado <b>Abierto ahora / Abre más tarde / Cerrado</b> se calcula automáticamente.</p>
+            <form onsubmit="handleSaveSchedule(event)">
+              ${DAYS_WEEK.map(d => {
+                const cfg = sched[d.key] || { open: false, s1: '08:30', e1: '12:30', split: true, s2: '16:30', e2: '20:30' };
+                return `
+                  <div class="schedule-day-row">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                      <label style="display:inline-flex;align-items:center;gap:8px;font-weight:800;cursor:pointer">
+                        <input type="checkbox" id="sch-open-${d.key}" ${cfg.open ? 'checked' : ''} onchange="toggleScheduleDayUI('${d.key}')" style="width:auto">
+                        <span>${d.label}</span>
+                      </label>
+                      <label id="sch-split-wrap-${d.key}" style="display:${cfg.open ? 'inline-flex' : 'none'};align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer">
+                        <input type="checkbox" id="sch-split-${d.key}" ${cfg.split ? 'checked' : ''} onchange="toggleScheduleSplitUI('${d.key}')" style="width:auto">
+                        <span>Doble turno (pausa al mediodía)</span>
+                      </label>
+                    </div>
+                    <div id="sch-times-${d.key}" class="schedule-times" style="display:${cfg.open ? 'grid' : 'none'}">
+                      <div>
+                        <span class="m" style="font-size:11px">Apertura 1</span>
+                        <input type="time" id="sch-s1-${d.key}" value="${esc(cfg.s1 || '08:30')}">
+                      </div>
+                      <div>
+                        <span class="m" style="font-size:11px">Cierre 1</span>
+                        <input type="time" id="sch-e1-${d.key}" value="${esc(cfg.e1 || '12:30')}">
+                      </div>
+                      <div id="sch-t2a-${d.key}" style="display:${cfg.split ? 'block' : 'none'}">
+                        <span class="m" style="font-size:11px">Apertura 2</span>
+                        <input type="time" id="sch-s2-${d.key}" value="${esc(cfg.s2 || '16:30')}">
+                      </div>
+                      <div id="sch-t2b-${d.key}" style="display:${cfg.split ? 'block' : 'none'}">
+                        <span class="m" style="font-size:11px">Cierre 2</span>
+                        <input type="time" id="sch-e2-${d.key}" value="${esc(cfg.e2 || '20:30')}">
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+              <button type="submit" class="btn g" style="width:100%;margin-top:6px">💾 Guardar horarios de atención</button>
+            </form>
+          </div>
+
+          ${state.editingAccount ? `
+            <div class="card">
+              <h3 style="text-align:left;margin-top:0">⚙️ Solicitar edición de perfil</h3>
+              <p class="m">Los cambios en los datos del comercio quedarán pendientes hasta que el administrador los apruebe.</p>
+              <form onsubmit="handleRequestProfileEdit(event)">
+                <div class="row">
+                  <input id="ed-name" required value="${esc(activeShop.name)}" placeholder="Nombre del comercio">
+                  <input id="ed-owner" required value="${esc(activeShop.owner)}" placeholder="Nombre del titular">
+                </div>
+                <div class="row">
+                  <select id="ed-cat">
+                    ${RUBROS.map(r => `<option value="${esc(r.id)}" ${activeShop.category === r.id ? 'selected' : ''}>${esc(r.id)}</option>`).join('')}
+                  </select>
+                  <input id="ed-wa" value="${esc(activeShop.whatsapp || '')}" placeholder="WhatsApp">
+                </div>
+                <input id="ed-addr" value="${esc(activeShop.address || '')}" placeholder="Dirección del local" style="margin-bottom:8px">
+                <div class="row">
+                  <input id="ed-ig" value="${esc(activeShop.ig || '')}" placeholder="Instagram">
+                  <input id="ed-fb" value="${esc(activeShop.fb || '')}" placeholder="Facebook">
+                </div>
+                <textarea id="ed-desc" rows="2" placeholder="Descripción" style="margin-bottom:8px">${esc(activeShop.desc || '')}</textarea>
+                <input id="ed-pass" type="password" placeholder="Nueva contraseña (opcional)" style="margin-bottom:10px">
+                <div style="display:flex;gap:8px">
+                  <button type="submit" class="btn g" style="flex:1">Enviar cambios a revisión</button>
+                  <button type="button" class="btn s" onclick="state.editingAccount=false;render()">Cancelar</button>
+                </div>
+              </form>
+            </div>
+          ` : ''}
+
+          ${state.addingExtraShop ? `
+            <div class="card">
+              <h3 style="text-align:left;margin-top:0">🏪 Registrar otro comercio con esta cuenta</h3>
+              <p class="m">El nuevo local quedará vinculado a <b>${esc(activeShop.email)}</b> y se publicará en cuanto lo apruebe el administrador.</p>
+              <form onsubmit="handleAddExtraShop(event)">
+                <div class="row">
+                  <input id="ex-name" required placeholder="Nombre del nuevo comercio *">
+                  <select id="ex-cat">
+                    ${RUBROS.map(r => `<option value="${esc(r.id)}">${esc(r.id)}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="row">
+                  <input id="ex-wa" placeholder="WhatsApp del local">
+                  <input id="ex-addr" placeholder="Dirección del local">
+                </div>
+                <textarea id="ex-desc" rows="2" placeholder="Descripción del nuevo local" style="margin-bottom:10px"></textarea>
+                <div style="display:flex;gap:8px">
+                  <button type="submit" class="btn g" style="flex:1">Crear comercio (pendiente de aprobación)</button>
+                  <button type="button" class="btn s" onclick="state.addingExtraShop=false;render()">Cancelar</button>
+                </div>
+              </form>
+            </div>
+          ` : ''}
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <h3 style="text-align:left;margin-top:0">${editingProd ? '✏️ Editar producto y precio' : '➕ Publicar producto'}</h3>
+              ${editingProd ? `<button type="button" class="btn s" style="padding:5px 10px" onclick="cancelEditProduct()">Cancelar edición</button>` : ''}
+            </div>
+            <p class="m" style="margin-top:0">Completá marca, variedad, presentación y cantidad para que tus productos participen con precisión en el <b>Comparador de precios</b>.</p>
+
+            <form onsubmit="handleSaveProduct(event)">
+              <div class="row">
+                <input id="p-name" required value="${editingProd ? esc(editingProd.name) : ''}" placeholder="Nombre del producto * (ej: Yerba Mate)">
+                <input id="p-brand" value="${editingProd ? esc(editingProd.brand || '') : ''}" placeholder="Marca (ej: Taragüi)">
+              </div>
+              <div class="row">
+                <input id="p-variety" value="${editingProd ? esc(editingProd.variety || '') : ''}" placeholder="Variedad o modelo (ej: Con palo / Suave)">
+                <input id="p-presentation" value="${editingProd ? esc(editingProd.presentation || '') : ''}" placeholder="Presentación (ej: Paquete / Botella)">
+              </div>
+              <div class="row">
+                <input id="p-quantity" value="${editingProd ? esc(editingProd.quantity || '') : ''}" placeholder="Cantidad o tamaño (ej: 1 kg / 500 ml)">
+                <input id="p-price" type="number" step="0.01" required value="${editingProd ? esc(editingProd.isOffer && editingProd.basePrice ? editingProd.basePrice : editingProd.price) : ''}" placeholder="Precio actual ($) *">
+              </div>
+
+              <label class="m">Foto del producto (opcional)</label>
+              <input type="file" accept="image/*" onchange="handleProductImgFile(this)" style="margin:4px 0 8px">
+
+              <div class="offer-box">
+                <label style="display:flex;align-items:center;gap:8px;font-weight:800;cursor:pointer">
+                  <input type="checkbox" id="p-is-offer" style="width:auto" ${editingProd && editingProd.isOffer ? 'checked' : ''} onchange="$('#offer-fields').style.display=this.checked?'block':'none'">
+                  <span>🔥 ¿Este producto está en oferta? (Promoción gratuita)</span>
+                </label>
+                <div id="offer-fields" style="display:${editingProd && editingProd.isOffer ? 'block' : 'none'};margin-top:10px">
+                  <div class="row">
+                    <input id="p-offer-price" type="number" step="0.01" value="${editingProd && editingProd.isOffer ? esc(editingProd.price) : ''}" placeholder="Precio promocional ($)">
+                    <input id="p-offer-end" type="date" value="${editingProd && editingProd.offerEnd ? esc(editingProd.offerEnd) : getTodayAR()}">
+                  </div>
+                  <input id="p-offer-desc" value="${editingProd && editingProd.offerDesc ? esc(editingProd.offerDesc) : ''}" placeholder="Descripción opcional de la oferta (ej: Llevando 2 unidades / Solo pago efectivo)" style="margin-bottom:8px">
+                  <button type="button" class="btn s" style="padding:6px 11px;font-size:12.5px" onclick="$('#p-offer-end').value=getTodayAR()">⚡ Promoción de un solo día (Hoy)</button>
+                </div>
+              </div>
+
+              <button type="submit" class="btn g" style="width:100%;margin-top:12px">
+                ${editingProd ? '💾 Guardar cambios del producto' : '➕ Publicar producto'}
+              </button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3 style="text-align:left;margin-top:0">📦 Mis productos publicados (${myProducts.length})</h3>
+            <p class="m" style="margin-top:0">Podés destacar gratuitamente hasta <b>${MAX_FEATURED_PRODUCTS_PER_SHOP} productos</b> (${featuredCount}/${MAX_FEATURED_PRODUCTS_PER_SHOP} activos) para que aparezcan en la portada.</p>
+            ${myProducts.length ? `
+              <div class="cards-grid">
+                ${myProducts.map(p => {
+                  const specs = formatProductSpecs(p);
+                  const activeOf = isOfferActive(p);
+                  return `
+                    <div class="shop-card">
+                      ${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" onerror="this.style.display='none'">` : ''}
+                      <div>
+                        <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:4px">
+                          ${p.isFeatured ? `<span class="tag">⭐ Destacado</span>` : ''}
+                          ${activeOf ? `<span class="tag dom">🔥 Oferta vigente</span>` : (p.isOffer ? `<span class="tag neutral">Oferta vencida</span>` : '')}
+                        </div>
+                        <h4 style="margin:6px 0 4px">${esc(p.name)}</h4>
+                        ${specs ? `<div class="m" style="font-weight:700">${esc(specs)}</div>` : ''}
+                        <div class="price-new" style="margin-top:4px">$${Number(p.price).toLocaleString('es-AR')}</div>
+                      </div>
+                      <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">
+                        <button type="button" class="btn ${p.isFeatured ? '' : 's'}" style="width:100%" onclick="toggleProductFeatured('${p.id}')">
+                          ${p.isFeatured ? '⭐ Quitar de destacados' : '☆ Destacar producto (gratis)'}
+                        </button>
+                        <button type="button" class="btn b" style="width:100%" onclick="startEditProduct('${p.id}')">✏️ Editar precio / datos</button>
+                        <button type="button" class="btn r" style="width:100%" onclick="removeProduct('${p.id}')">🗑️ Eliminar</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : `<p class="m" style="margin-bottom:0">Todavía no cargaste productos en este comercio.</p>`}
+          </div>
+        `}
+      `;
+    }
+
+    function renderMerchantStatsHTML(activeShop) {
+      const mStats = computeShopAnalytics(activeShop.id, state.merchantStatsPeriod, 0);
+      return `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <h3 style="text-align:left;margin:0">📊 Mis estadísticas</h3>
+            <select style="max-width:210px" onchange="state.merchantStatsPeriod=this.value;render()">
+              <option value="7" ${state.merchantStatsPeriod === '7' ? 'selected' : ''}>Últimos 7 días</option>
+              <option value="30" ${state.merchantStatsPeriod === '30' ? 'selected' : ''}>Últimos 30 días</option>
+              <option value="90" ${state.merchantStatsPeriod === '90' ? 'selected' : ''}>Últimos 90 días</option>
+              <option value="all" ${state.merchantStatsPeriod === 'all' ? 'selected' : ''}>Todo el período disponible</option>
+            </select>
+          </div>
+          <p class="m" style="margin:6px 0 10px">
+            Actividad real registrada en <b>${esc(activeShop.name)}</b>. Los clics en WhatsApp miden toques en el botón de contacto y no equivalen a mensajes enviados ni ventas concretadas.
+          </p>
+
+          <div class="stats-kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-value">${mStats.shopViews}</div>
+              <div class="kpi-label">👁️ Visitas a tu ficha</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-value">${mStats.prodViews}</div>
+              <div class="kpi-label">📦 Visualizaciones de productos</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-value" style="color:var(--ok)">${mStats.waClicks}</div>
+              <div class="kpi-label">💬 Clics en botón WhatsApp</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-value">${mStats.igClicks}</div>
+              <div class="kpi-label">📸 Clics en Instagram</div>
+            </div>
+          </div>
+
+          ${renderBarChartHTML(mStats.dailySeries, 'shopViews', '📈 Evolución de visitas a tu ficha')}
+          ${renderBarChartHTML(mStats.dailySeries, 'waClicks', '💬 Evolución de clics en botón WhatsApp', 'green')}
+
+          <div class="row" style="margin-top:12px">
+            <div class="bar-chart-wrap" style="margin-top:0">
+              <div style="font-weight:800;font-size:13px;margin-bottom:6px">🏆 Productos más vistos</div>
+              ${mStats.topProducts.length ? mStats.topProducts.slice(0, 5).map(item => `
+                <div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:4px 0;border-bottom:1px solid rgba(159,194,240,0.3)">
+                  <span>${esc(item.product.name)}</span>
+                  <b>${item.views} vista(s)</b>
+                </div>
+              `).join('') : `<div class="m">Todavía no se registraron visualizaciones individuales de productos en este período.</div>`}
+            </div>
+
+            <div class="bar-chart-wrap" style="margin-top:0">
+              <div style="font-weight:800;font-size:13px;margin-bottom:6px">🔥 Ofertas más consultadas</div>
+              ${mStats.topOffers.length ? mStats.topOffers.slice(0, 5).map(item => `
+                <div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:4px 0;border-bottom:1px solid rgba(159,194,240,0.3)">
+                  <span>${esc(item.product.name)}</span>
+                  <b>${item.promoInteractions} consulta(s)</b>
+                </div>
+              `).join('') : `<div class="m">Todavía no hay consultas registradas sobre ofertas en este período.</div>`}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleProductFeatured(pid) {
+      const s = state.shops.find(x => x.id === state.merchantId);
+      if (!s) return;
+      const prod = state.products.find(p => p.id === pid && p.shopId === s.id);
+      if (!prod) return;
+
+      if (!prod.isFeatured) {
+        const currentCount = state.products.filter(p => p.shopId === s.id && p.isFeatured).length;
+        if (currentCount >= MAX_FEATURED_PRODUCTS_PER_SHOP) {
+          showMessage('Límite de destacados alcanzado', `Podés destacar hasta ${MAX_FEATURED_PRODUCTS_PER_SHOP} productos gratuitos en simultáneo para mantener equilibrio entre todos los comercios. Desmarcá uno antes de agregar otro.`);
+          return;
+        }
+        prod.isFeatured = true;
+      } else {
+        prod.isFeatured = false;
+      }
+
+      syncProductCloud(prod);
+      render();
+    }
+
+    function toggleScheduleDayUI(dayKey) {
+      const open = $('#sch-open-' + dayKey)?.checked;
+      const times = $('#sch-times-' + dayKey);
+      const splitWrap = $('#sch-split-wrap-' + dayKey);
+      if (times) times.style.display = open ? 'grid' : 'none';
+      if (splitWrap) splitWrap.style.display = open ? 'inline-flex' : 'none';
+    }
+
+    function toggleScheduleSplitUI(dayKey) {
+      const split = $('#sch-split-' + dayKey)?.checked;
+      const t2a = $('#sch-t2a-' + dayKey);
+      const t2b = $('#sch-t2b-' + dayKey);
+      if (t2a) t2a.style.display = split ? 'block' : 'none';
+      if (t2b) t2b.style.display = split ? 'block' : 'none';
+    }
+
+    function handleSaveSchedule(e) {
+      e.preventDefault();
+      const s = state.shops.find(x => x.id === state.merchantId);
+      if (!s) return;
+
+      const newSchedule = {};
+      DAYS_WEEK.forEach(d => {
+        const open = Boolean($('#sch-open-' + d.key)?.checked);
+        const split = Boolean($('#sch-split-' + d.key)?.checked);
+        const s1 = $('#sch-s1-' + d.key)?.value || '08:30';
+        const e1 = $('#sch-e1-' + d.key)?.value || '12:30';
+        const s2 = $('#sch-s2-' + d.key)?.value || '16:30';
+        const e2 = $('#sch-e2-' + d.key)?.value || '20:30';
+        newSchedule[d.key] = { open, split, s1, e1, s2, e2 };
+      });
+
+      s.schedule = newSchedule;
+      syncShopCloud(s);
+      render();
+      showMessage('Horarios guardados', 'Los horarios de atención de tu comercio ya están actualizados en tiempo real.');
+    }
+
+    function startEditProduct(pid) {
+      const prod = state.products.find(p => p.id === pid && p.shopId === state.merchantId);
+      if (!prod) return;
+      state.editingProductId = pid;
+      state.draftProductImg = prod.img || '';
+      render();
+      window.scrollTo({ top: 200, behavior: 'smooth' });
+    }
+
+    function cancelEditProduct() {
+      state.editingProductId = '';
+      state.draftProductImg = '';
+      render();
+    }
+
+    function handleSaveProduct(e) {
+      e.preventDefault();
+      const s = state.shops.find(x => x.id === state.merchantId);
+      if (!s) return;
+
+      const name = ($('#p-name').value || '').trim();
+      const brand = ($('#p-brand').value || '').trim();
+      const variety = ($('#p-variety').value || '').trim();
+      const presentation = ($('#p-presentation').value || '').trim();
+      const quantity = ($('#p-quantity').value || '').trim();
+      const basePrice = parseFloat($('#p-price').value || '0');
+      const isOffer = $('#p-is-offer').checked;
+      const offerPrice = parseFloat($('#p-offer-price').value || '0');
+      const offerEnd = $('#p-offer-end').value || getTodayAR();
+      const offerDesc = ($('#p-offer-desc')?.value || '').trim();
+
+      if (!name || basePrice <= 0) {
+        showMessage('Datos incompletos', 'Completá el nombre y un precio válido.');
+        return;
+      }
+
+      if (isOffer && (offerPrice <= 0 || offerPrice >= basePrice)) {
+        showMessage('Precio de oferta inválido', 'El precio promocional debe ser menor al precio habitual.');
+        return;
+      }
+
+      if (state.editingProductId) {
+        const existing = state.products.find(p => p.id === state.editingProductId && p.shopId === s.id);
+        if (!existing) return;
+        existing.name = name;
+        existing.brand = brand;
+        existing.variety = variety;
+        existing.presentation = presentation;
+        existing.quantity = quantity;
+        existing.price = isOffer ? offerPrice : basePrice;
+        existing.basePrice = isOffer ? basePrice : null;
+        existing.isOffer = isOffer;
+        existing.offerStart = isOffer ? (existing.offerStart || getTodayAR()) : '';
+        existing.offerEnd = isOffer ? offerEnd : '';
+        existing.offerDesc = isOffer ? offerDesc : '';
+        if (state.draftProductImg) existing.img = state.draftProductImg;
+        syncProductCloud(existing);
+        state.editingProductId = '';
+        state.draftProductImg = '';
+        render();
+        showMessage('Producto actualizado', 'El precio y los datos de tu producto se actualizaron correctamente.');
+        return;
+      }
+
+      const prod = {
+        id: 'prod_' + Date.now(),
+        shopId: s.id,
+        name,
+        brand,
+        variety,
+        presentation,
+        quantity,
+        price: isOffer ? offerPrice : basePrice,
+        basePrice: isOffer ? basePrice : null,
+        isOffer,
+        offerStart: isOffer ? getTodayAR() : '',
+        offerEnd: isOffer ? offerEnd : '',
+        offerDesc: isOffer ? offerDesc : '',
+        isFeatured: false,
+        img: state.draftProductImg || ''
+      };
+
+      state.products.unshift(prod);
+      state.draftProductImg = '';
+      syncProductCloud(prod);
+      render();
+      showMessage('Producto publicado', 'Tu producto ya está disponible en tu comercio y en el comparador de precios.');
+    }
+
+    function removeProduct(pid) {
+      if (state.merchantId) {
+        const own = state.products.find(p => p.id === pid && p.shopId === state.merchantId);
+        if (!own) return;
+      }
+      state.products = state.products.filter(p => p.id !== pid);
+      deleteProductCloud(pid);
+      render();
+    }
+
+    function captureDraftLocation() {
+      if (!navigator.geolocation) {
+        showMessage('GPS no disponible', 'Tu dispositivo no permite obtener ubicación automática.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          state.draftCoords = [pos.coords.latitude, pos.coords.longitude];
+          const el = $('#draft-gps-status');
+          if (el) el.textContent = '✅ Ubicación GPS capturada correctamente';
+        },
+        () => showMessage('Ubicación bloqueada', 'No se pudo obtener el GPS. Podés registrarte igual con tu dirección escrita.')
+      );
+    }
+
+    function clearDraftLocation() {
+      state.draftCoords = null;
+      const el = $('#draft-gps-status');
+      if (el) el.textContent = '';
+    }
+
+    function handleCoverFile(input) {
+      if (!input.files || !input.files[0]) return;
+      compressImageFile(input.files[0], 900, 0.78, (dataUrl) => {
+        state.draftCover = dataUrl;
+      });
+    }
+
+    function handleProductImgFile(input) {
+      if (!input.files || !input.files[0]) return;
+      compressImageFile(input.files[0], 720, 0.78, (dataUrl) => {
+        state.draftProductImg = dataUrl;
+      });
+    }
+
+    function updateShopCoverNow(input) {
+      if (!input.files || !input.files[0]) return;
+      const s = state.shops.find(x => x.id === state.merchantId);
+      if (!s) return;
+      compressImageFile(input.files[0], 900, 0.78, (dataUrl) => {
+        s.cover = dataUrl;
+        syncShopCloud(s);
+        render();
+        showMessage('Portada actualizada', 'La nueva foto de portada de tu comercio ya está visible.');
+      });
+    }
+
+    async function notifyAdminNewMerchant(shop) {
+      if (!state.web3Key) return;
+      try {
+        await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            access_key: state.web3Key,
+            subject: `Nuevo comercio registrado en Mercado Nicoleño: ${shop.name}`,
+            from_name: 'Mercado Nicoleño',
+            comercio: shop.name,
+            rubro: shop.category,
+            titular: shop.owner,
+            correo: shop.email,
+            whatsapp: shop.whatsapp || 'No informado',
+            direccion: shop.address || 'No informada'
+          })
+        });
+      } catch (e) {
+        console.warn('Aviso por correo omitido:', e);
+      }
+    }
+
+    function handleMerchantAuth(e) {
+      e.preventDefault();
+      const action = e.submitter ? e.submitter.value : 'login';
+      const email = ($('#m-email').value || '').trim().toLowerCase();
+      const pass = ($('#m-pass').value || '').trim();
+
+      if (!email || !pass) {
+        showMessage('Campos requeridos', 'Completá tu correo electrónico y contraseña.');
+        return;
+      }
+
+      if (action === 'login') {
+        const found = state.shops.find(s => s.email.toLowerCase() === email && s.pass === pass);
+        if (!found) {
+          showMessage('Acceso no encontrado', 'Correo o contraseña incorrectos. Si sos nuevo, tocá "Crear cuenta de comerciante".');
+          return;
+        }
+        state.adminLogged = false;
+        state.merchantId = found.id;
+        sessionStorage.setItem('mn_merchant_id', found.id);
+        render();
+        return;
+      }
+
+      const name = ($('#m-shop-name').value || '').trim();
+      const owner = ($('#m-owner').value || '').trim();
+      if (!name || !owner) {
+        showMessage('Faltan datos del comercio', 'Para crear tu cuenta completá también el nombre del comercio y tu nombre y apellido.');
+        return;
+      }
+
+      const newShop = {
+        id: 'shop_' + Date.now(),
+        email,
+        pass,
+        name,
+        owner,
+        category: $('#m-cat').value,
+        whatsapp: ($('#m-wa').value || '').trim(),
+        address: ($('#m-addr').value || '').trim(),
+        lat: state.draftCoords ? state.draftCoords[0] : null,
+        lng: state.draftCoords ? state.draftCoords[1] : null,
+        ig: ($('#m-ig').value || '').trim(),
+        fb: ($('#m-fb').value || '').trim(),
+        desc: ($('#m-desc').value || '').trim(),
+        cover: state.draftCover || '',
+        schedule: createEmptySchedule(),
+        status: 'pendiente',
+        featured: false,
+        createdAt: Date.now()
+      };
+
+      state.shops.unshift(newShop);
+      state.draftCoords = null;
+      state.draftCover = '';
+      state.adminLogged = false;
+      state.merchantId = newShop.id;
+      sessionStorage.setItem('mn_merchant_id', newShop.id);
+
+      syncShopCloud(newShop);
+      notifyAdminNewMerchant(newShop);
+      render();
+      showMessage('Cuenta creada', 'Tu comercio fue guardado y enviado al administrador para su aprobación.');
+    }
+
+    function switchMerchantShop(shopId) {
+      state.merchantId = shopId;
+      state.editingProductId = '';
+      sessionStorage.setItem('mn_merchant_id', shopId);
+      render();
+    }
+
+    function logoutMerchant() {
+      state.merchantId = '';
+      state.editingProductId = '';
+      state.editingAccount = false;
+      state.addingExtraShop = false;
+      sessionStorage.removeItem('mn_merchant_id');
+      go('inicio');
+    }
+
+    function handleRequestProfileEdit(e) {
+      e.preventDefault();
+      const s = state.shops.find(x => x.id === state.merchantId);
+      if (!s) return;
+
+      s.pendingEdit = {
+        name: ($('#ed-name').value || '').trim(),
+        owner: ($('#ed-owner').value || '').trim(),
+        category: $('#ed-cat').value,
+        whatsapp: ($('#ed-wa').value || '').trim(),
+        address: ($('#ed-addr').value || '').trim(),
+        ig: ($('#ed-ig').value || '').trim(),
+        fb: ($('#ed-fb').value || '').trim(),
+        desc: ($('#ed-desc').value || '').trim(),
+        pass: ($('#ed-pass').value || '').trim()
+      };
+
+      state.editingAccount = false;
+      syncShopCloud(s);
+      render();
+      showMessage('Edición enviada', 'Tus cambios fueron enviados al administrador. Se publicarán cuando los apruebe.');
+    }
+
+    function handleAddExtraShop(e) {
+      e.preventDefault();
+      const base = state.shops.find(x => x.id === state.merchantId);
+      if (!base) return;
+
+      const name = ($('#ex-name').value || '').trim();
+      if (!name) return;
+
+      const extraShop = {
+        id: 'shop_' + Date.now(),
+        email: base.email,
+        pass: base.pass,
+        name,
+        owner: base.owner,
+        category: $('#ex-cat').value,
+        whatsapp: ($('#ex-wa').value || '').trim(),
+        address: ($('#ex-addr').value || '').trim(),
+        lat: null,
+        lng: null,
+        ig: '',
+        fb: '',
+        desc: ($('#ex-desc').value || '').trim(),
+        cover: '',
+        schedule: createEmptySchedule(),
+        status: 'pendiente',
+        featured: false,
+        createdAt: Date.now()
+      };
+
+      state.shops.unshift(extraShop);
+      state.addingExtraShop = false;
+      state.merchantId = extraShop.id;
+      sessionStorage.setItem('mn_merchant_id', extraShop.id);
+      syncShopCloud(extraShop);
+      notifyAdminNewMerchant(extraShop);
+      render();
+      showMessage('Nuevo comercio creado', 'El local adicional quedó registrado y pendiente de aprobación del administrador.');
+    }
+
+    /* =========================================================================
+       PANEL DE ADMINISTRADOR (GESTIÓN + ESTADÍSTICAS GENERALES COMPLETAS)
+       ========================================================================= */
+    function renderAdmin(app) {
+      if (state.merchantId) {
+        app.innerHTML = `<div class="card" style="text-align:center"><p class="m">Acceso exclusivo del administrador.</p></div>`;
+        return;
+      }
+      if (!state.adminLogged) {
+        app.innerHTML = `
+          <h2>🛡️ Acceso Administrador</h2>
+          <div class="card" style="max-width:420px;margin:0 auto">
+            <form onsubmit="handleAdminLogin(event)">
+              <label class="m">Clave de administrador</label>
+              <div class="pw-wrap" style="margin:6px 0 12px">
+                <input id="admin-pass-input" type="password" required placeholder="Ingresá la clave...">
+                <button type="button" class="pw-eye" onclick="const i=$('#admin-pass-input');i.type=i.type==='password'?'text':'password'">👁️</button>
+              </div>
+              <button type="submit" class="btn b" style="width:100%">Ingresar al panel</button>
+            </form>
+          </div>
+        `;
+        return;
+      }
+
+      const pendingShops = state.shops.filter(s => s.status === 'pendiente');
+      const pendingEdits = state.shops.filter(s => s.pendingEdit);
+      const approvedShops = state.shops.filter(s => s.status === 'aprobado');
+      const activeOffers = state.products.filter(isOfferActive);
+
+      app.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          <h2 style="margin:0;text-align:left">🛡️ Panel Administrador</h2>
+          <button type="button" class="btn r" style="padding:7px 12px" onclick="state.adminLogged=false;go('inicio')">🔒 Cerrar sesión</button>
+        </div>
+
+        <div class="tab-strip">
+          <button type="button" class="btn ${state.adminTab === 'comercios' ? '' : 's'}" style="flex:1" onclick="state.adminTab='comercios';render()">🏪 Comercios y moderación</button>
+          <button type="button" class="btn ${state.adminTab === 'estadisticas' ? '' : 's'}" style="flex:1" onclick="state.adminTab='estadisticas';render()">📊 Estadísticas generales</button>
+        </div>
+
+        ${state.adminTab === 'estadisticas' ? renderAdminGeneralStatsHTML() : `
+          <div class="card">
+            <h3 style="text-align:left;margin-top:0">⏳ Pendientes (${pendingShops.length})</h3>
+            ${pendingShops.length ? `
+              <div class="sc">
+                <table>
+                  <thead><tr><th>Comercio</th><th>Rubro</th><th>Contacto</th><th>Acción</th></tr></thead>
+                  <tbody>
+                    ${pendingShops.map(s => `
+                      <tr>
+                        <td><b>${esc(s.name)}</b><div class="m">${esc(s.address || 'Sin dirección')}</div></td>
+                        <td>${esc(s.category)}</td>
+                        <td>${esc(s.owner)}<div class="m">${esc(s.email)}</div></td>
+                        <td>
+                          <div style="display:flex;gap:6px">
+                            <button type="button" class="btn g" style="padding:6px 10px" onclick="approveShop('${s.id}')">✅ Aprobar</button>
+                            <button type="button" class="btn r" style="padding:6px 10px" onclick="removeShop('${s.id}')">🗑️ Rechazar</button>
+                          </div>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : `<p class="m" style="margin-bottom:0">No hay solicitudes pendientes de aprobación.</p>`}
+          </div>
+
+          <div class="card">
+            <h3 style="text-align:left;margin-top:0">📝 Ediciones de perfil pendientes (${pendingEdits.length})</h3>
+            ${pendingEdits.length ? `
+              <div class="sc">
+                <table>
+                  <thead><tr><th>Comercio actual</th><th>Cambios solicitados</th><th>Acción</th></tr></thead>
+                  <tbody>
+                    ${pendingEdits.map(s => `
+                      <tr>
+                        <td><b>${esc(s.name)}</b><div class="m">${esc(s.email)}</div></td>
+                        <td>
+                          <div><b>Nuevo nombre:</b> ${esc(s.pendingEdit.name)}</div>
+                          <div class="m"><b>Rubro:</b> ${esc(s.pendingEdit.category)} · <b>Titular:</b> ${esc(s.pendingEdit.owner)}</div>
+                          <div class="m"><b>Dir:</b> ${esc(s.pendingEdit.address || '-')} · <b>WA:</b> ${esc(s.pendingEdit.whatsapp || '-')}</div>
+                        </td>
+                        <td>
+                          <div style="display:flex;gap:6px">
+                            <button type="button" class="btn g" style="padding:6px 10px" onclick="approveProfileEdit('${s.id}')">✅ Aprobar cambios</button>
+                            <button type="button" class="btn r" style="padding:6px 10px" onclick="rejectProfileEdit('${s.id}')">✕ Rechazar</button>
+                          </div>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : `<p class="m" style="margin-bottom:0">No hay ediciones de perfil pendientes.</p>`}
+          </div>
+
+          <div class="card">
+            <h3 style="text-align:left;margin-top:0">🏪 Aprobados (${approvedShops.length})</h3>
+            <div class="sc">
+              <table>
+                <thead><tr><th>Comercio</th><th>Rubro</th><th>Rotación destacada</th><th>Acción</th></tr></thead>
+                <tbody>
+                  ${approvedShops.map(s => `
+                    <tr>
+                      <td><b>${esc(s.name)}</b><div class="m">${esc(s.address || 'Sin dirección')}</div></td>
+                      <td>${esc(s.category)}</td>
+                      <td>
+                        <button type="button" class="btn ${s.featured ? 'g' : 's'}" style="padding:5px 10px" onclick="toggleFeatured('${s.id}')">
+                          ${s.featured ? '⭐ En rotación' : '☆ Incluir'}
+                        </button>
+                      </td>
+                      <td><button type="button" class="btn r" style="padding:5px 10px" onclick="removeShop('${s.id}')">🗑️ Eliminar</button></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="text-align:left;margin-top:0">🔥 Administración general de Ofertas (${activeOffers.length})</h3>
+            ${activeOffers.length ? `
+              <div class="sc">
+                <table>
+                  <thead><tr><th>Oferta</th><th>Comercio</th><th>Precio</th><th>Acción</th></tr></thead>
+                  <tbody>
+                    ${activeOffers.map(p => {
+                      const sh = state.shops.find(x => x.id === p.shopId);
+                      return `
+                        <tr>
+                          <td><b>${esc(p.name)}</b></td>
+                          <td>${esc(sh ? sh.name : 'Comercio')}</td>
+                          <td>$${Number(p.price).toLocaleString('es-AR')}</td>
+                          <td><button type="button" class="btn r" style="padding:5px 10px" onclick="removeProduct('${p.id}')">🗑️ Quitar</button></td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : `<p class="m" style="margin-bottom:0">No hay ofertas cargadas por los comerciantes en este momento.</p>`}
+          </div>
+
+          <div class="card">
+            <h3 style="text-align:left;margin-top:0">📧 Notificaciones por correo al registrar comerciante</h3>
+            <p class="m">
+              Correo receptor configurado: <b>mercadonicoleno@gmail.com</b>. La plataforma envía el aviso directamente desde sus propios servidores sin usar ni abrir el correo personal del comerciante. Pegá aquí tu <i>Access Key</i> gratuita de <b>web3forms.com</b> vinculada a <b>mercadonicoleno@gmail.com</b>:
+            </p>
+            <input id="web3-key-input" value="${esc(state.web3Key)}" style="margin-bottom:10px">
+            <button type="button" class="btn g" style="width:100%" onclick="state.web3Key=($('#web3-key-input').value||'').trim();showMessage('Clave guardada','La Access Key de notificaciones quedó actualizada.')">💾 Guardar clave</button>
+          </div>
+        `}
+      `;
+    }
+
+    function renderAdminGeneralStatsHTML() {
+      const period = state.adminStatsPeriod;
+      const plat = computePlatformAnalytics(period);
+      const qSearch = normalizeCompareToken(state.adminStatsSearch);
+
+      let rows = state.shops.map(s => {
+        const st = computeShopAnalytics(s.id, period, 0);
+        return { shop: s, st };
+      }).filter(item => {
+        if (state.adminStatsRubro && item.shop.category !== state.adminStatsRubro) return false;
+        if (qSearch && !normalizeCompareToken(item.shop.name).includes(qSearch)) return false;
+        return true;
+      });
+
+      rows.sort((a, b) => {
+        if (state.adminStatsSort === 'views') return b.st.shopViews - a.st.shopViews;
+        if (state.adminStatsSort === 'wa') return b.st.waClicks - a.st.waClicks;
+        if (state.adminStatsSort === 'pviews') return b.st.prodViews - a.st.prodViews;
+        return b.st.totalInteractions - a.st.totalInteractions;
+      });
+
+      const selectedShop = state.shops.find(s => s.id === state.adminSelectedShopId) || null;
+      const selectedCurr = selectedShop ? computeShopAnalytics(selectedShop.id, period, 0) : null;
+      const selectedPrev = (selectedShop && period !== 'all') ? computeShopAnalytics(selectedShop.id, period, 1) : null;
+
+      // Comparación entre comercios del mismo rubro
+      const compRubro = state.adminCompareRubro || RUBROS[0].id;
+      const rubroShops = state.shops.filter(s => s.category === compRubro);
+      const shopA = rubroShops.find(s => s.id === state.adminCompareShopA) || rubroShops[0] || null;
+      const shopB = rubroShops.find(s => s.id === state.adminCompareShopB && s.id !== (shopA ? shopA.id : '')) || rubroShops[1] || null;
+      const statsA = shopA ? computeShopAnalytics(shopA.id, period, 0) : null;
+      const statsB = shopB ? computeShopAnalytics(shopB.id, period, 0) : null;
+
+      return `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <h3 style="text-align:left;margin:0">📊 Estadísticas generales de la plataforma</h3>
+            <select style="max-width:210px" onchange="state.adminStatsPeriod=this.value;render()">
+              <option value="7" ${period === '7' ? 'selected' : ''}>Últimos 7 días</option>
+              <option value="30" ${period === '30' ? 'selected' : ''}>Últimos 30 días</option>
+              <option value="90" ${period === '90' ? 'selected' : ''}>Últimos 90 días</option>
+              <option value="all" ${period === 'all' ? 'selected' : ''}>Todo el período disponible</option>
+            </select>
+          </div>
+          <p class="m" style="margin:6px 0 10px">Rendimiento global real de Mercado Nicoleño. Los clics en WhatsApp miden clics en el botón de contacto y no mensajes enviados ni ventas.</p>
+
+          <div class="stats-kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-value">${plat.totalVisits}</div>
+              <div class="kpi-label">🌐 Visitas a Mercado Nicoleño</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-value">${plat.totalShopViews}</div>
+              <div class="kpi-label">🏪 Visitas a fichas</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-value">${plat.totalProdViews}</div>
+              <div class="kpi-label">📦 Vistas de productos</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-value" style="color:var(--ok)">${plat.totalWa}</div>
+              <div class="kpi-label">💬 Clics en WhatsApp</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-value">${plat.totalIg}</div>
+              <div class="kpi-label">📸 Clics en Instagram</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-value">${plat.totalSearches}</div>
+              <div class="kpi-label">🔍 Búsquedas realizadas</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-value">${plat.totalPromo}</div>
+              <div class="kpi-label">🔥 Interacciones ofertas/dest.</div>
+            </div>
+          </div>
+
+          ${renderBarChartHTML(plat.dailySeries, 'totalActivity', '📈 Evolución de la actividad de la plataforma')}
+        </div>
+
+        <div class="card">
+          <h3 style="text-align:left;margin-top:0">📋 Estadísticas individuales por comercio (${rows.length})</h3>
+          <div class="row" style="margin-top:0">
+            <input value="${esc(state.adminStatsSearch)}" placeholder="Buscar comercio por nombre..." oninput="state.adminStatsSearch=this.value;render()">
+            <select onchange="state.adminStatsRubro=this.value;render()">
+              <option value="">Todos los rubros</option>
+              ${RUBROS.map(r => `<option value="${esc(r.id)}" ${state.adminStatsRubro === r.id ? 'selected' : ''}>${esc(r.id)}</option>`).join('')}
+            </select>
+            <select onchange="state.adminStatsSort=this.value;render()">
+              <option value="interactions" ${state.adminStatsSort === 'interactions' ? 'selected' : ''}>Ordenar: Mayor total interacciones</option>
+              <option value="views" ${state.adminStatsSort === 'views' ? 'selected' : ''}>Ordenar: Mayor cantidad de visitas</option>
+              <option value="wa" ${state.adminStatsSort === 'wa' ? 'selected' : ''}>Ordenar: Mayor clics en WhatsApp</option>
+              <option value="pviews" ${state.adminStatsSort === 'pviews' ? 'selected' : ''}>Ordenar: Mayor vistas de productos</option>
+            </select>
+          </div>
+
+          <div class="sc">
+            <table>
+              <thead>
+                <tr>
+                  <th>Comercio</th>
+                  <th>Rubro</th>
+                  <th>Visitas ficha</th>
+                  <th>Vistas prod.</th>
+                  <th>Clics WA</th>
+                  <th>Clics IG</th>
+                  <th>Total</th>
+                  <th>Detalle</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(({ shop, st }) => `
+                  <tr style="background:${state.adminSelectedShopId === shop.id ? 'rgba(255,122,26,0.12)' : 'transparent'}">
+                    <td><b>${esc(shop.name)}</b></td>
+                    <td>${esc(shop.category)}</td>
+                    <td>${st.shopViews}</td>
+                    <td>${st.prodViews}</td>
+                    <td><b>${st.waClicks}</b></td>
+                    <td>${st.igClicks}</td>
+                    <td><b>${st.totalInteractions}</b></td>
+                    <td><button type="button" class="btn b" style="padding:5px 9px;font-size:12px" onclick="state.adminSelectedShopId='${shop.id}';render()">Ver informe</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        ${selectedShop && selectedCurr ? `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <h3 style="text-align:left;margin:0">🔎 Informe individual: ${esc(selectedShop.name)}</h3>
+              <button type="button" class="btn s" style="padding:5px 10px" onclick="state.adminSelectedShopId='';render()">✕ Cerrar informe</button>
+            </div>
+            <p class="m" style="margin:6px 0 10px">Rubro: <b>${esc(selectedShop.category)}</b> · Estado: <b>${esc(selectedShop.status)}</b></p>
+
+            ${selectedPrev ? `
+              <div style="padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--l);margin-bottom:10px;font-size:13px">
+                <b>📊 Comparación contra los ${period} días anteriores:</b>
+                <div class="m" style="margin-top:4px">
+                  Visitas ficha: <b>${selectedCurr.shopViews}</b> (antes ${selectedPrev.shopViews}) ·
+                  Clics WhatsApp: <b>${selectedCurr.waClicks}</b> (antes ${selectedPrev.waClicks}) ·
+                  Vistas productos: <b>${selectedCurr.prodViews}</b> (antes ${selectedPrev.prodViews})
+                </div>
+              </div>
+            ` : ''}
+
+            ${renderBarChartHTML(selectedCurr.dailySeries, 'shopViews', '👁️ Evolución de visitas a la ficha')}
+            ${renderBarChartHTML(selectedCurr.dailySeries, 'waClicks', '💬 Evolución de clics en WhatsApp', 'green')}
+            ${renderBarChartHTML(selectedCurr.dailySeries, 'prodViews', '📦 Evolución de visualizaciones de productos')}
+
+            <div class="row" style="margin-top:12px">
+              <div class="bar-chart-wrap" style="margin-top:0">
+                <div style="font-weight:800;font-size:13px;margin-bottom:6px">🏆 Productos más vistos</div>
+                ${selectedCurr.topProducts.length ? selectedCurr.topProducts.slice(0, 5).map(item => `
+                  <div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:4px 0;border-bottom:1px solid rgba(159,194,240,0.3)">
+                    <span>${esc(item.product.name)}</span>
+                    <b>${item.views} vista(s)</b>
+                  </div>
+                `).join('') : `<div class="m">Sin visualizaciones individuales registradas en este período.</div>`}
+              </div>
+
+              <div class="bar-chart-wrap" style="margin-top:0">
+                <div style="font-weight:800;font-size:13px;margin-bottom:6px">🔥 Ofertas con más interacciones</div>
+                ${selectedCurr.topOffers.length ? selectedCurr.topOffers.slice(0, 5).map(item => `
+                  <div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:4px 0;border-bottom:1px solid rgba(159,194,240,0.3)">
+                    <span>${esc(item.product.name)}</span>
+                    <b>${item.promoInteractions} interacción(es)</b>
+                  </div>
+                `).join('') : `<div class="m">Sin interacciones en ofertas registradas en este período.</div>`}
+              </div>
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="card">
+          <h3 style="text-align:left;margin-top:0">⚖️ Comparación entre comercios del mismo rubro</h3>
+          <div class="row" style="margin-top:0">
+            <select onchange="state.adminCompareRubro=this.value;state.adminCompareShopA='';state.adminCompareShopB='';render()">
+              ${RUBROS.map(r => `<option value="${esc(r.id)}" ${compRubro === r.id ? 'selected' : ''}>Rubro: ${esc(r.id)}</option>`).join('')}
+            </select>
+          </div>
+          ${rubroShops.length >= 2 && statsA && statsB ? `
+            <div class="row">
+              <select onchange="state.adminCompareShopA=this.value;render()">
+                ${rubroShops.map(s => `<option value="${s.id}" ${shopA.id === s.id ? 'selected' : ''}>Comercio A: ${esc(s.name)}</option>`).join('')}
+              </select>
+              <select onchange="state.adminCompareShopB=this.value;render()">
+                ${rubroShops.map(s => `<option value="${s.id}" ${shopB.id === s.id ? 'selected' : ''}>Comercio B: ${esc(s.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="sc">
+              <table>
+                <thead><tr><th>Métrica</th><th>${esc(shopA.name)}</th><th>${esc(shopB.name)}</th></tr></thead>
+                <tbody>
+                  <tr><td>👁️ Visitas a ficha</td><td><b>${statsA.shopViews}</b></td><td><b>${statsB.shopViews}</b></td></tr>
+                  <tr><td>💬 Clics en WhatsApp</td><td><b>${statsA.waClicks}</b></td><td><b>${statsB.waClicks}</b></td></tr>
+                  <tr><td>📸 Clics en Instagram</td><td><b>${statsA.igClicks}</b></td><td><b>${statsB.igClicks}</b></td></tr>
+                  <tr><td>📦 Vistas de productos</td><td><b>${statsA.prodViews}</b></td><td><b>${statsB.prodViews}</b></td></tr>
+                  <tr><td>📊 Total interacciones</td><td><b>${statsA.totalInteractions}</b></td><td><b>${statsB.totalInteractions}</b></td></tr>
+                </tbody>
+              </table>
+            </div>
+          ` : `<p class="m" style="margin-bottom:0">Se necesitan al menos 2 comercios registrados en este rubro para comparar su rendimiento.</p>`}
+        </div>
+      `;
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      if (state.merchantId) {
+        showMessage('Acceso bloqueado', 'Cerrá la sesión de comerciante antes de ingresar como administrador.');
+        return;
+      }
+      const val = ($('#admin-pass-input').value || '').trim();
+      if (val === ADMIN_KEY) {
+        state.adminLogged = true;
+        render();
+      } else {
+        showMessage('Clave incorrecta', 'La contraseña ingresada no es válida.');
+      }
+    }
+
+    function approveShop(sid) {
+      const s = state.shops.find(x => x.id === sid);
+      if (!s) return;
+      s.status = 'aprobado';
+      syncShopCloud(s);
+      render();
+    }
+
+    function approveProfileEdit(sid) {
+      const s = state.shops.find(x => x.id === sid);
+      if (!s || !s.pendingEdit) return;
+      const pe = s.pendingEdit;
+      s.name = pe.name;
+      s.owner = pe.owner;
+      s.category = pe.category;
+      s.whatsapp = pe.whatsapp;
+      s.address = pe.address;
+      s.ig = pe.ig;
+      s.fb = pe.fb;
+      s.desc = pe.desc;
+      if (pe.pass) {
+        state.shops.filter(x => x.email.toLowerCase() === s.email.toLowerCase()).forEach(x => {
+          x.pass = pe.pass;
+          syncShopCloud(x);
+        });
+      }
+      if (typeof pe.lat === 'number' && typeof pe.lng === 'number') {
+        s.lat = pe.lat;
+        s.lng = pe.lng;
+      }
+      delete s.pendingEdit;
+      syncShopCloud(s);
+      render();
+      showMessage('Edición aprobada', 'Los nuevos datos del perfil del comercio ya quedaron publicados.');
+    }
+
+    function rejectProfileEdit(sid) {
+      const s = state.shops.find(x => x.id === sid);
+      if (!s) return;
+      delete s.pendingEdit;
+      syncShopCloud(s);
+      render();
+    }
+
+    function toggleFeatured(sid) {
+      const s = state.shops.find(x => x.id === sid);
+      if (!s) return;
+      s.featured = !s.featured;
+      syncShopCloud(s);
+      render();
+    }
+
+    function removeShop(sid) {
+      state.shops = state.shops.filter(x => x.id !== sid);
+      state.products = state.products.filter(p => p.shopId !== sid);
+      if (isShopFavorite(sid)) {
+        saveFavoriteIds(state.favoriteIds.filter(id => id !== sid));
+      }
+      deleteShopCloud(sid);
+      render();
+    }
+
+    /* Botón flotante scroll arriba */
+    window.addEventListener('scroll', () => {
+      const btn = $('#scroll-top-btn');
+      if (btn) btn.classList.toggle('show', window.scrollY > 240);
+    }, { passive: true });
+
+    /* Arranque inicial */
+    window.addEventListener('load', () => {
+      updateWeatherBanner();
+      fetchLiveWeather();
+      setInterval(updateWeatherBanner, 60000);
+      setInterval(fetchLiveWeather, 300000);
+      render();
+
+      setTimeout(() => {
+        const intro = $('#intro-screen');
+        if (intro) intro.classList.add('hide');
+      }, 950);
+    });
+  </script>
+</body>
+</html>
