@@ -2193,7 +2193,7 @@
             ${s.desc ? `<p class="m" style="margin:0 0 10px;color:var(--t)">${esc(s.desc)}</p>` : ''}
           </div>
           <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px">
-            <button class="btn b" style="width:100%" onclick="openShopDetailModal('${esc(s.id)}')">🛍️ Ver ficha y productos (${prodsCount})</button>
+            <button class="btn b" style="width:100%" onclick="openShopDetailModal('${esc(s.id)}')">🛍️ Ver ficha y publicaciones (${prodsCount})</button>
             ${waLink ? `<a class="btn g" style="width:100%" href="${esc(waLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('waClicks','${esc(s.id)}')">💬 Contactar por WhatsApp</a>` : ''}
           </div>
         </div>
@@ -2236,15 +2236,16 @@
               ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" style="width:64px;height:64px;object-fit:cover;border-radius:9px;flex-shrink:0;cursor:zoom-in" onclick="openImageLightbox('${esc(pImg)}','${esc(p.name)}','${esc(s.name)} · $${Number(p.price).toLocaleString('es-AR')}')">` : ''}
               <div style="flex:1">
                 <div style="font-weight:800">${esc(p.name)}</div>
+                <div class="m" style="font-size:11px">${esc(p.type || 'Producto')}</div>
                 ${specs ? `<div class="m">${esc(specs)}</div>` : ''}
                 <div style="display:flex;align-items:center;gap:6px;margin-top:3px">
-                  <span style="color:var(--o);font-weight:900;font-size:15px">$${Number(p.price).toLocaleString('es-AR')}</span>
+                  <span style="color:var(--o);font-weight:900;font-size:15px">${p.type === 'Servicio' ? 'Desde ' : ''}${Number(p.price).toLocaleString('es-AR')}</span>
                   ${p.oldPrice && Number(p.oldPrice) > Number(p.price) ? `<span class="m" style="text-decoration:line-through">$${Number(p.oldPrice).toLocaleString('es-AR')}</span>` : ''}
                 </div>
               </div>
             </div>
           `;
-        }).join('') : '<p class="m" style="margin:0">Este comercio aún no publicó productos en su catálogo.</p>'}
+        }).join('') : '<p class="m" style="margin:0">Este comercio aún no publicó productos ni servicios en su catálogo.</p>'}
       `);
     }
 
