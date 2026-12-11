@@ -2598,7 +2598,7 @@
       `;
     }
 
-    function renderExplorar() {
+    function getExploreShops() {
       const q = state.exploreSearch.trim().toLowerCase();
       let list = state.shops.filter(s => {
         if (s.status !== 'aprobado') return false;
@@ -2623,12 +2623,28 @@
       } else {
         list.sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
       }
+      return list;
+    }
 
+    function updateExploreResults() {
+      const list = getExploreShops();
+      const count = document.getElementById('explore-count');
+      const results = document.getElementById('explore-results');
+      if (count) count.textContent = `Mostrando ${list.length} comercios y servicios`;
+      if (results) {
+        results.innerHTML = list.length
+          ? list.map(renderShopCard).join('')
+          : '<div class="card"><p class="m" style="text-align:center;margin:0">No encontramos comercios con esos filtros.</p></div>';
+      }
+    }
+
+    function renderExplorar() {
+      const list = getExploreShops();
       return `
         <h2>🔍 Explorar Comercios y Servicios</h2>
         <div class="card">
           <div class="row" style="margin-top:0">
-            <input value="${esc(state.exploreSearch)}" placeholder="Buscar comercio, producto o barrio..." oninput="state.exploreSearch=this.value;render()">
+            <input value="${esc(state.exploreSearch)}" placeholder="Buscar comercio, producto o barrio..." oninput="state.exploreSearch=this.value;updateExploreResults()">
             <select onchange="state.exploreRubro=this.value;render()">
               <option value="">Todos los rubros</option>
               ${RUBROS.map(r => `<option value="${esc(r.name)}" ${state.exploreRubro === r.name ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}
@@ -2644,8 +2660,8 @@
           </div>
         </div>
 
-        <p class="m" style="text-align:center;font-weight:700">Mostrando ${list.length} comercios y servicios</p>
-        <div class="grid">
+        <p id="explore-count" class="m" style="text-align:center;font-weight:700">Mostrando ${list.length} comercios y servicios</p>
+        <div id="explore-results" class="grid">
           ${list.length ? list.map(renderShopCard).join('') : '<div class="card"><p class="m" style="text-align:center;margin:0">No encontramos comercios con esos filtros.</p></div>'}
         </div>
       `;
