@@ -210,19 +210,9 @@
       pointer-events: none;
     }
 
-    .hero-credit {
-      display: block;
-      margin-top: 9px;
-      color: rgba(235, 244, 255, 0.78);
-      font-size: 9px;
-      line-height: 1.35;
-    }
-
-    .hero-credit a { color: inherit; text-decoration: underline; }
-
     .home-section-heading {
       margin: 24px 2px 12px;
-      text-align: left;
+      text-align: center;
     }
     .home-section-kicker {
       display: block;
@@ -232,10 +222,11 @@
       letter-spacing: 1.5px;
       text-transform: uppercase;
       margin-bottom: 4px;
+      text-align: center;
     }
     .home-section-title {
       margin: 0;
-      text-align: left;
+      text-align: center;
       color: var(--b);
       font-family: 'Plus Jakarta Sans', sans-serif;
       font-size: clamp(19px, 4vw, 23px);
@@ -246,6 +237,7 @@
     :root[data-theme="dark"] .home-section-title { color: #fff; }
     .home-section-subtitle {
       margin: 5px 0 0;
+      text-align: center;
       color: var(--muted, #64748b);
       font-size: 12px;
       line-height: 1.45;
@@ -505,6 +497,39 @@
       text-transform: uppercase;
       line-height: 1.2;
       text-shadow: 1.5px 1.5px 0px #041024;
+    }
+
+    /* Rubros: emoji e identificación en una misma línea */
+    .rubro-tile {
+      flex-direction: row;
+      justify-content: flex-start;
+      align-items: center;
+      text-align: left;
+      gap: 10px;
+      min-height: 104px;
+      padding: 12px;
+    }
+    .rubro-ico-box {
+      flex: 0 0 52px;
+      width: 52px;
+      height: 52px;
+      padding: 0;
+      border-radius: 15px;
+      font-size: 25px;
+      letter-spacing: 0;
+    }
+    .rubro-name {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+      font-size: 10px;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 390px) {
+      .rubro-tile { min-height: 96px; padding: 9px; gap: 8px; }
+      .rubro-ico-box { flex-basis: 44px; width: 44px; height: 44px; font-size: 22px; }
+      .rubro-name { font-size: 9px; }
     }
 
     .dashed-sep {
@@ -2429,7 +2454,6 @@
             <button class="btn" onclick="state.exploreSearch=($('#home-search-input')?.value||'');recordAnalyticsEvent('searches');goTab('explorar')">Explorar comercios</button>
             <button class="btn s" onclick="goTab('mapa')">Ver mapa de la ciudad</button>
           </div>
-          <span class="hero-credit">Fotografía: Luigi bosca · <a href="https://commons.wikimedia.org/wiki/File:San_Nicolas_-_Plaza_Mitre.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a> · imagen adaptada</span>
         </div>
 
         <div class="home-section-heading"><span class="home-section-kicker">Explorá la ciudad</span><h2 class="home-section-title">Encontrá lo que necesitás</h2><p class="home-section-subtitle">Comercios y servicios nicoleños, organizados por rubro.</p></div>
