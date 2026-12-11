@@ -1814,27 +1814,33 @@
 
     function requestUserLocation() {
       if (!navigator.geolocation) {
-        alertModal('Ubicación no disponible', 'Tu navegador no soporta geolocalización.');
+        state.exploreSort = 'default';
+        alertModal('Ubicación no disponible', 'Este navegador no permite compartir la ubicación. Podés seguir explorando y ordenar los comercios por nombre.');
+        render();
         return;
       }
       navigator.geolocation.getCurrentPosition(
         pos => {
           state.userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          if (state.tab === 'explorar') {
-            state.exploreSort = 'near';
-          }
+          state.exploreSort = 'near';
           render();
         },
-        () => alertModal('Ubicación no autorizada', 'No se pudo obtener tu ubicación. Verificá los permisos del navegador.')
+        () => {
+          state.userCoords = null;
+          state.exploreSort = 'default';
+          render();
+          alertModal('No pudimos acceder a tu ubicación', 'Revisá el permiso de ubicación del navegador o del celular. También podés usar Mercado Nicoleño sin compartirla.');
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 }
       );
     }
 
     function handleExploreSortChange(val) {
-      state.exploreSort = val;
       if (val === 'near' && !state.userCoords) {
         requestUserLocation();
         return;
       }
+      state.exploreSort = val;
       render();
     }
 
@@ -3067,8 +3073,12 @@
 
       if (state.exploreSort === 'near' && state.userCoords) {
         list.sort((a, b) => {
-          const da = (typeof a.lat === 'number' && typeof a.lng === 'number') ? haversineKm(state.userCoords.lat, state.userCoords.lng, a.lat, a.lng) : 9999;
-          const db = (typeof b.lat === 'number' && typeof b.lng === 'number') ? haversineKm(state.userCoords.lat, state.userCoords.lng, b.lat, b.lng) : 9999;
+          const hasA = Number.isFinite(Number(a.lat)) && Number.isFinite(Number(a.lng));
+          const hasB = Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lng));
+          if (hasA !== hasB) return hasA ? -1 : 1;
+          if (!hasA) return String(a.name || '').localeCompare(String(b.name || ''), 'es', { sensitivity: 'base' });
+          const da = haversineKm(state.userCoords.lat, state.userCoords.lng, Number(a.lat), Number(a.lng));
+          const db = haversineKm(state.userCoords.lat, state.userCoords.lng, Number(b.lat), Number(b.lng));
           return da - db;
         });
       } else if (state.exploreSort === 'az') {
@@ -3096,6 +3106,10 @@
       return `
         <h2>🔍 Explorar Comercios y Servicios</h2>
         <div class="card">
+          <button type="button" class="btn ${state.userCoords ? 'g' : 'b'}" style="width:100%;min-height:46px;margin-bottom:10px" onclick="requestUserLocation()">
+            ${state.userCoords ? '📍 Ubicación activada · Actualizar cercanía' : '📍 Encontrar comercios cerca de mí'}
+          </button>
+          <p class="m" style="font-size:12px;text-align:center;margin:0 0 10px">${state.userCoords ? 'Mostramos primero los comercios con ubicación registrada más próximos a vos.' : 'Es opcional. Si no compartís tu ubicación, podés buscar y explorar normalmente.'}</p>
           <div class="row" style="margin-top:0">
             <input value="${esc(state.exploreSearch)}" placeholder="¿Qué necesitás? Ej.: arreglo de lavarropas" oninput="state.exploreSearch=this.value;updateExploreResults()">
             <select onchange="applyExploreRubro(this.value)">
