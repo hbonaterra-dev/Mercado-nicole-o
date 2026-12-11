@@ -1417,6 +1417,7 @@
       const name = ($('#m-shop-name')?.value || '').trim();
       const owner = ($('#m-owner')?.value || '').trim();
       const category = $('#m-cat')?.value || 'Almacén';
+      const type = $('#m-type')?.value || 'producto';
       const whatsapp = ($('#m-wa')?.value || '').trim();
       const address = ($('#m-addr')?.value || '').trim();
       const ig = ($('#m-ig')?.value || '').trim();
@@ -1461,7 +1462,7 @@
         const coverUrl = await uploadMerchantImage(coverFile, 'comercio');
         const coords = window.__pendingMerchantCoords || { lat: -33.3358, lng: -60.2252 };
         const newShop = {
-          id: '', email, name, owner, category, type: 'producto', whatsapp: cleanWhatsapp,
+          id: '', email, name, owner, category, type, whatsapp: cleanWhatsapp,
           address: address || 'San Nicolás de los Arroyos', lat: coords.lat, lng: coords.lng,
           desc, cover: coverUrl, instagram: ig, facebook: fb, status: 'pendiente', featured: false,
           schedule: { allDays24h: false, note: '' }
@@ -1532,6 +1533,7 @@
       const name = ($('#edit-shop-name')?.value || '').trim();
       const owner = ($('#edit-owner')?.value || '').trim();
       const category = $('#edit-cat')?.value || sh.category;
+      const type = $('#edit-type')?.value || sh.type || 'producto';
       const whatsapp = ($('#edit-wa')?.value || '').trim();
       const address = ($('#edit-addr')?.value || '').trim();
       const instagram = ($('#edit-ig')?.value || '').trim();
@@ -1557,7 +1559,7 @@
       try {
         const coverUrl = coverFile ? await uploadMerchantImage(coverFile, 'comercio') : sh.cover;
         const updated = {
-          ...sh, name, owner, category, whatsapp: cleanWhatsapp,
+          ...sh, name, owner, category, type, whatsapp: cleanWhatsapp,
           address, lat: coords.lat, lng: coords.lng,
           instagram, facebook, desc, cover: coverUrl
         };
@@ -1578,6 +1580,7 @@
       if (!base) return;
       const name = ($('#branch-shop-name')?.value || '').trim();
       const category = $('#branch-cat')?.value || base.category;
+      const type = $('#branch-type')?.value || base.type || 'producto';
       const whatsapp = ($('#branch-wa')?.value || '').trim();
       const address = ($('#branch-addr')?.value || '').trim();
       const instagram = ($('#branch-ig')?.value || '').trim();
@@ -1597,7 +1600,7 @@
       }
       const coords = window.__branchMerchantCoords || { lat: -33.3358, lng: -60.2252 };
       const branchShop = {
-        id: '', email: base.email, owner: base.owner, name, category, type: base.type || 'producto',
+        id: '', email: base.email, owner: base.owner, name, category, type,
         whatsapp: cleanWhatsapp, address, lat: coords.lat, lng: coords.lng,
         desc: desc || base.desc, cover: '', instagram: instagram || base.instagram || '', facebook: facebook || base.facebook || '', status: 'pendiente', featured: false,
         schedule: { allDays24h: false, note: '' }
@@ -1709,6 +1712,10 @@
             <select id="m-cat" style="margin-bottom:9px">
               ${RUBROS.map(r => `<option value="${esc(r.name)}">${esc(r.name)}</option>`).join('')}
             </select>
+            <select id="m-type" style="margin-bottom:9px">
+              <option value="producto">Publico productos</option>
+              <option value="servicio">Ofrezco servicios</option>
+            </select>
             <input id="m-wa" placeholder="WhatsApp con característica * (ej: 3364123456)" style="margin-bottom:9px">
 
             <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Dirección del local *</label>
@@ -1794,6 +1801,10 @@
                 return `<option value="${esc(r.name)}" ${curCat === r.name ? 'selected' : ''}>${esc(r.name)}</option>`;
               }).join('')}
             </select>
+            <select id="edit-type" style="margin-bottom:9px">
+              <option value="producto" ${shop.type === 'producto' ? 'selected' : ''}>Publico productos</option>
+              <option value="servicio" ${shop.type === 'servicio' ? 'selected' : ''}>Ofrezco servicios</option>
+            </select>
 
             <input id="edit-wa" placeholder="WhatsApp (ej: 3364123456)" value="${esc(shop.pendingEdit?.whatsapp ?? shop.whatsapp ?? '')}" style="margin-bottom:9px">
             <input id="edit-addr" placeholder="Dirección del local" value="${esc(shop.pendingEdit?.address ?? shop.address ?? '')}" style="margin-bottom:9px">
@@ -1822,7 +1833,11 @@
             <select id="branch-cat" style="margin-bottom:9px">
               ${RUBROS.map(r => `<option value="${esc(r.name)}" ${shop.category === r.name ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}
             </select>
-            <input id="branch-wa" placeholder="WhatsApp del local * (puede repetirse solo si la base lo permite)" style="margin-bottom:9px">
+            <select id="branch-type" style="margin-bottom:9px">
+              <option value="producto" ${(shop.type || 'producto') === 'producto' ? 'selected' : ''}>Publico productos</option>
+              <option value="servicio" ${shop.type === 'servicio' ? 'selected' : ''}>Ofrezco servicios</option>
+            </select>
+            <input id="branch-wa" placeholder="WhatsApp del nuevo local * (debe ser único)" style="margin-bottom:9px">
             <input id="branch-addr" placeholder="Dirección del nuevo local *" style="margin-bottom:9px">
             <button type="button" class="btn s" style="width:100%;margin-bottom:9px" onclick="fillBranchMerchantGeo()">📍 Capturar ubicación GPS del nuevo local</button>
             <input id="branch-ig" placeholder="Instagram (opcional)" value="${esc(shop.instagram || '')}" style="margin-bottom:9px">
