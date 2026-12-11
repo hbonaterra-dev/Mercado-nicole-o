@@ -846,14 +846,33 @@
       display:flex; align-items:center; justify-content:center; gap:16px; cursor:pointer;
     }
     .mn-explore-cta span { font-size:25px; } .mn-explore-cta b { font-size:27px; }
-    .mn-category-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px; margin:26px 0 40px; }
-    .mn-category {
-      min-width:0; min-height:132px; padding:13px 8px; border:1px solid #d9e8fb; border-radius:22px;
-      background:linear-gradient(145deg,#fff,#f2f8ff); color:#082b64; cursor:pointer;
-      box-shadow:0 5px 12px rgba(7,58,125,.11); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+    .mn-catalog-panel {
+      margin:26px 0 40px; padding:20px; border:1px solid rgba(166,211,255,.55); border-radius:28px;
+      background:linear-gradient(145deg,#0b4fa8 0%,#087bd5 48%,#063575 100%);
+      box-shadow:0 9px 0 #052653,0 15px 25px rgba(2,28,70,.24);
     }
-    .mn-category span { font-size:35px; line-height:1.1; }
+    .mn-category-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px; margin:0; }
+    .mn-category {
+      min-width:0; min-height:132px; padding:13px 8px; border:1px solid rgba(225,242,255,.85); border-radius:18px;
+      background:linear-gradient(155deg,#43a5f5 0%,#1674d0 48%,#06418e 100%); color:#fff; cursor:pointer;
+      box-shadow:0 6px 0 #03295e,0 9px 14px rgba(0,15,48,.3),inset 0 2px 0 rgba(255,255,255,.42);
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+      text-shadow:0 2px 2px rgba(0,20,55,.38); transition:transform .12s ease,box-shadow .12s ease;
+    }
+    .mn-category:active,.mn-quick-links button:active { transform:translateY(4px); box-shadow:0 2px 0 #03295e,0 4px 7px rgba(0,15,48,.25),inset 0 2px 0 rgba(255,255,255,.35); }
+    .mn-category span { font-size:35px; line-height:1.1; filter:drop-shadow(0 2px 1px rgba(0,20,55,.3)); }
     .mn-category strong { font-size:clamp(12px,1.55vw,17px); line-height:1.15; text-align:center; }
+    .mn-quick-links { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:22px 0 0; }
+    .mn-quick-links button {
+      min-width:0; min-height:104px; padding:12px 8px; border:1px solid rgba(225,242,255,.85); border-radius:18px;
+      color:#fff; background:linear-gradient(155deg,#43a5f5 0%,#1674d0 48%,#06418e 100%);
+      box-shadow:0 6px 0 #03295e,0 9px 14px rgba(0,15,48,.3),inset 0 2px 0 rgba(255,255,255,.42);
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px;
+      font:800 14px 'Plus Jakarta Sans',sans-serif; text-shadow:0 2px 2px rgba(0,20,55,.38);
+      cursor:pointer; transition:transform .12s ease,box-shadow .12s ease;
+    }
+    .mn-quick-links button span { font-size:30px; line-height:1; filter:drop-shadow(0 2px 1px rgba(0,20,55,.3)); }
+    .mn-quick-links button strong { font-size:clamp(11px,1.2vw,14px); line-height:1.15; text-align:center; }
     .mn-section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 20px; }
     .mn-section-heading h2 { text-align:left; margin:0; padding-left:18px; border-left:7px solid #087be8; color:#09285d; font-size:clamp(22px,3vw,34px); text-shadow:none; }
     .mn-section-heading button { border:0; border-radius:999px; padding:12px 20px; background:#e3f2ff; color:#0068d5; font:800 16px inherit; cursor:pointer; white-space:nowrap; }
@@ -886,9 +905,12 @@
       .mn-search { min-height:64px; padding-left:17px; gap:7px; }
       .mn-search button { padding:13px 17px; font-size:14px; }
       .mn-search button span { margin-left:3px; }
-      .mn-category-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:22px 0 32px; }
-      .mn-category { min-height:108px; border-radius:17px; }
+      .mn-catalog-panel { padding:14px; margin:22px 0 34px; border-radius:22px; }
+      .mn-category-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+      .mn-category { min-height:108px; border-radius:16px; }
       .mn-category span { font-size:30px; }
+      .mn-quick-links { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:18px; }
+      .mn-quick-links button { min-height:94px; border-radius:16px; }
       .mn-shop-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
       .mn-shop-grid .shop-cover { height:112px; }
       .mn-section-heading h2 { font-size:21px; padding-left:11px; }
@@ -2710,19 +2732,20 @@
         </form>
         <button class="mn-explore-cta" onclick="state.exploreSearch='';state.exploreRubro='';goTab('explorar')"><span>▣</span> Explorar comercios <b>→</b></button>
 
-        <section class="mn-quick-links" aria-label="Información útil y emergencias">
-          <button onclick="openFarmaciasModal()">✚ Farmacias de turno</button>
-          <button onclick="openEmergenciasModal()">🚨 Teléfonos de emergencia</button>
-          <button onclick="openVeterinariasUrgenciaModal()">🐾 Urgencia veterinaria</button>
-          <button onclick="openServiciosPublicosModal()">⚡ EDEN y Litoral Gas</button>
-        </section>
-
-        <section class="mn-category-grid" aria-label="Rubros comerciales">
-          ${homeRubros.map(r => `
-            <button class="mn-category" onclick="selectHomeRubro('${esc(r.name)}')">
-              <span>${r.icons}</span><strong>${esc(r.name === 'Verdulería y Frutería' ? 'Verdulería' : r.name === 'Ropa y Calzado' ? 'Ropa y calzado' : r.name)}</strong>
-            </button>
-          `).join('')}
+        <section class="mn-catalog-panel" aria-label="Rubros e información útil">
+          <section class="mn-category-grid" aria-label="Rubros comerciales">
+            ${homeRubros.map(r => `
+              <button class="mn-category" onclick="selectHomeRubro('${esc(r.name)}')">
+                <span>${r.icons}</span><strong>${esc(r.name === 'Verdulería y Frutería' ? 'Verdulería' : r.name === 'Ropa y Calzado' ? 'Ropa y calzado' : r.name)}</strong>
+              </button>
+            `).join('')}
+          </section>
+          <section class="mn-quick-links" aria-label="Información útil y emergencias">
+            <button onclick="openFarmaciasModal()"><span>✚</span><strong>Farmacias de turno</strong></button>
+            <button onclick="openEmergenciasModal()"><span>🚨</span><strong>Teléfonos de emergencia</strong></button>
+            <button onclick="openVeterinariasUrgenciaModal()"><span>🐾</span><strong>Urgencia veterinaria</strong></button>
+            <button onclick="openServiciosPublicosModal()"><span>⚡</span><strong>EDEN y Litoral Gas</strong></button>
+          </section>
         </section>
 
         <section class="mn-discover">
