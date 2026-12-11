@@ -2432,12 +2432,14 @@
 
         <div class="card">
           <h3 style="margin-top:0;text-align:left;font-size:17px">🕒 Horarios de atención</h3>
-          <label style="display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:8px">
+          <p class="m" style="margin-top:0">Indicá cuándo pueden visitarte o comunicarse con tu negocio.</p>
+          <label style="display:flex;align-items:center;gap:9px;font-weight:700;margin-bottom:10px">
             <input id="m-sched-24" type="checkbox" style="width:auto" ${shop.schedule?.allDays24h ? 'checked' : ''}>
-            <span>Abierto todos los días las 24 horas</span>
+            <span>Abierto todos los días, las 24 horas</span>
           </label>
-          <input id="m-sched-note" placeholder="Ej: Lun a Sáb de 8:30 a 13:00 y 16:30 a 20:30" value="${esc(shop.schedule?.note || '')}" style="margin-bottom:9px">
-          <button class="btn b" onclick="saveMerchantSchedule('${esc(shop.id)}')">💾 Guardar horarios</button>
+          <label class="m" for="m-sched-note" style="display:block;font-weight:800;margin-bottom:4px">Días y horarios habituales</label>
+          <textarea id="m-sched-note" rows="2" maxlength="250" placeholder="Ej.: Lunes a sábados de 8:30 a 13:00 y de 16:30 a 20:30" style="margin-bottom:10px">${esc(shop.schedule?.note || '')}</textarea>
+          <button type="button" class="btn b" style="width:100%;min-height:44px" onclick="saveMerchantSchedule('${esc(shop.id)}')">💾 Guardar horarios</button>
         </div>
 
         <div class="card">
