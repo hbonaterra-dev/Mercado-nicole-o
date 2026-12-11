@@ -25,6 +25,7 @@ create table comercios (
   estado text not null default 'pendiente' check (estado in ('pendiente','aprobado','suspendido','rechazado')),
   destacado boolean not null default false,
   marcado boolean not null default false,
+  es_demo boolean not null default false,
   creado timestamptz default now()
 );
 create unique index comercios_nombre_uq on comercios (lower(nombre));
