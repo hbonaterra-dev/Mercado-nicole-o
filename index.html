@@ -1893,7 +1893,7 @@
           throw new Error('El correo ingresado no coincide con la cuenta autenticada.');
         }
         const coverUrl = await uploadMerchantImage(coverFile, 'comercio');
-        const coords = window.__pendingMerchantCoords || { lat: -33.3358, lng: -60.2252 };
+        const coords = window.__pendingMerchantCoords || { lat: null, lng: null };
         const newShop = {
           id: '', email, name, owner, category, type, whatsapp: cleanWhatsapp,
           address: address || 'San Nicolás de los Arroyos', lat: coords.lat, lng: coords.lng,
@@ -1901,6 +1901,7 @@
           schedule: { allDays24h: false, note: '' }
         };
         await syncShopCloud(newShop);
+        window.__pendingMerchantCoords = null;
         state.shops.push(newShop);
         state.merchantId = newShop.id;
         localStorage.setItem(MERCHANT_SESSION_KEY, newShop.id);
