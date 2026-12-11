@@ -220,6 +220,61 @@
 
     .hero-credit a { color: inherit; text-decoration: underline; }
 
+    .home-section-heading {
+      margin: 24px 2px 12px;
+      text-align: left;
+    }
+    .home-section-kicker {
+      display: block;
+      color: var(--o);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .home-section-title {
+      margin: 0;
+      text-align: left;
+      color: var(--b);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(19px, 4vw, 23px);
+      line-height: 1.2;
+      font-weight: 900;
+      text-shadow: none;
+    }
+    :root[data-theme="dark"] .home-section-title { color: #fff; }
+    .home-section-subtitle {
+      margin: 5px 0 0;
+      color: var(--muted, #64748b);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .rubro-tile {
+      min-height: 128px;
+      border-radius: 18px;
+      padding: 13px 9px;
+      background: linear-gradient(145deg, rgba(38, 91, 158, .98), rgba(8, 37, 78, .98));
+      box-shadow: 0 7px 16px rgba(7, 25, 54, .17);
+    }
+    .rubro-ico-box {
+      width: 56px;
+      height: 56px;
+      padding: 0;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.13);
+      border-radius: 17px;
+      font-size: 26px;
+    }
+    .rubro-name { font-size: 11px; letter-spacing: .45px; }
+    @media (max-width: 390px) {
+      .hero-box { min-height: 350px; padding: 22px 14px 17px; }
+      .hero-btns-row { grid-template-columns: 1fr; gap: 7px; }
+      .hero-btns-row .btn { min-height: 42px; }
+      .rubro-grid { gap: 9px; }
+      .rubro-tile { min-height: 120px; }
+    }
+
     .hero-title {
       font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
       font-size: clamp(24px, 5.4vw, 33px);
@@ -2374,10 +2429,10 @@
             <button class="btn" onclick="state.exploreSearch=($('#home-search-input')?.value||'');recordAnalyticsEvent('searches');goTab('explorar')">Explorar comercios</button>
             <button class="btn s" onclick="goTab('mapa')">Ver mapa de la ciudad</button>
           </div>
-          <span class="hero-credit">Imagen: Luigi bosca · <a href="https://commons.wikimedia.org/wiki/File:San_Nicolas_-_Plaza_Mitre.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · CC BY-SA</span>
+          <span class="hero-credit">Fotografía: Luigi bosca · <a href="https://commons.wikimedia.org/wiki/File:San_Nicolas_-_Plaza_Mitre.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a> · imagen adaptada</span>
         </div>
 
-        <h2>Categorías y Servicios</h2>
+        <div class="home-section-heading"><span class="home-section-kicker">Explorá la ciudad</span><h2 class="home-section-title">Encontrá lo que necesitás</h2><p class="home-section-subtitle">Comercios y servicios nicoleños, organizados por rubro.</p></div>
         <div class="rubro-grid">
           ${RUBROS.map(r => `
             <div class="rubro-tile" onclick="selectHomeRubro('${esc(r.name)}')">
@@ -2397,7 +2452,7 @@
 
         <hr class="dashed-sep">
 
-        <h2>🔥 Ofertas y Destacados (${offers.length})</h2>
+        <div class="home-section-heading"><span class="home-section-kicker">Oportunidades locales</span><h2 class="home-section-title">Ofertas y destacados (${offers.length})</h2><p class="home-section-subtitle">Mirá las publicaciones de los comercios de la ciudad.</p></div>
         ${offers.length ? `
           <div class="grid">
             ${offers.slice(0, 8).map(p => {
