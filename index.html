@@ -1883,6 +1883,13 @@
         alertModal('Descripción incompleta', 'La descripción debe tener al menos 20 caracteres.');
         return;
       }
+      const draft = {
+        email, name, owner, category, type, whatsapp, address, instagram: ig,
+        facebook: fb, description: desc,
+        coords: window.__pendingMerchantCoords || null
+      };
+      saveMerchantRegistrationDraft(draft);
+
       try {
         if (!state.authUser) {
           const { data, error } = await supabaseClient.auth.signUp({ email, password: pass });
@@ -1905,6 +1912,7 @@
         };
         await syncShopCloud(newShop);
         window.__pendingMerchantCoords = null;
+        clearMerchantRegistrationDraft();
         state.shops.push(newShop);
         state.merchantId = newShop.id;
         localStorage.setItem(MERCHANT_SESSION_KEY, newShop.id);
@@ -2895,12 +2903,43 @@
       });
     }
 
+    const MERCHANT_DRAFT_KEY = 'mn_merchant_registration_draft';
+
+    function saveMerchantRegistrationDraft(draft) {
+      try { localStorage.setItem(MERCHANT_DRAFT_KEY, JSON.stringify(draft)); } catch {}
+    }
+
+    function restoreMerchantRegistrationDraft() {
+      try {
+        const draft = JSON.parse(localStorage.getItem(MERCHANT_DRAFT_KEY) || 'null');
+        if (!draft || typeof draft !== 'object') return;
+        const fields = {
+          'm-email': draft.email, 'm-shop-name': draft.name, 'm-owner': draft.owner,
+          'm-cat': draft.category, 'm-type': draft.type, 'm-wa': draft.whatsapp,
+          'm-addr': draft.address, 'm-ig': draft.instagram, 'm-fb': draft.facebook,
+          'm-desc': draft.description
+        };
+        Object.entries(fields).forEach(([id, value]) => {
+          const el = document.getElementById(id);
+          if (el && value != null) el.value = value;
+        });
+        if (draft.coords && Number.isFinite(draft.coords.lat) && Number.isFinite(draft.coords.lng)) {
+          window.__pendingMerchantCoords = draft.coords;
+        }
+      } catch {}
+    }
+
+    function clearMerchantRegistrationDraft() {
+      try { localStorage.removeItem(MERCHANT_DRAFT_KEY); } catch {}
+    }
+
     function clearMerchantForm() {
       ['m-email', 'm-pass', 'm-shop-name', 'm-owner', 'm-wa', 'm-addr', 'm-ig', 'm-fb', 'm-desc', 'm-cover'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
       window.__pendingMerchantCoords = null;
+      clearMerchantRegistrationDraft();
     }
 
     async function readFileAsDataUrl(file) {
@@ -3277,6 +3316,7 @@
         }
       }
       else app.innerHTML = renderInicio();
+      if (state.tab === 'comerciante' && !state.shops.some(s => s.id === state.merchantId)) restoreMerchantRegistrationDraft();
       document.querySelectorAll('.mn-bottom-nav button').forEach(button => {
         button.classList.toggle('active', button.dataset.tab === state.tab || (state.tab === 'explorar' && button.dataset.tab === 'explorar'));
       });
