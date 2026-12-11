@@ -2403,7 +2403,7 @@
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
           ${waLink ? `<a class="btn g" style="flex:1;min-width:150px" href="${esc(waLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('waClicks','${esc(s.id)}')">💬 WhatsApp</a>` : ''}
-          ${s.serviceMode !== 'a_domicilio' ? `<a class="btn b" style="flex:1;min-width:150px" href="${esc(mapsLink)}" target="_blank" rel="noopener">🗺️ Cómo llegar</a>` : ''}
+          ${!s.demo && s.serviceMode !== 'a_domicilio' ? `<a class="btn b" style="flex:1;min-width:150px" href="${esc(mapsLink)}" target="_blank" rel="noopener">🗺️ Cómo llegar</a>` : ''}
         </div>
 
         <h4 style="margin:0 0 8px">📦 Productos y servicios (${prods.length})</h4>
