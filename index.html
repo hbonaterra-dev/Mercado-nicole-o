@@ -3154,11 +3154,11 @@
     }
 
     function renderComparador() {
-      const q = state.compareQuery.trim().toLowerCase();
+      const q = state.compareQuery.trim();
       const approvedMap = new Map(state.shops.filter(s => s.status === 'aprobado').map(s => [s.id, s]));
       const matches = q
         ? state.products
-            .filter(p => approvedMap.has(p.shopId) && [p.name, p.desc].join(' ').toLowerCase().includes(q))
+            .filter(p => approvedMap.has(p.shopId) && matchesFlexibleSearch(q, [p.name, p.desc].join(' ')))
             .sort((a, b) => Number(a.price) - Number(b.price))
         : [];
 
