@@ -2139,6 +2139,55 @@
       }
     }
 
+    function renderMerchantAnalyticsTrend(events) {
+      const days = [];
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      for (let i = 29; i >= 0; i--) {
+        const day = new Date(today);
+        day.setDate(day.getDate() - i);
+        const key = day.toISOString().slice(0, 10);
+        days.push({ key, label: day.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }), views: 0, contacts: 0 });
+      }
+      const byDay = new Map(days.map(day => [day.key, day]));
+      (events || []).forEach(event => {
+        if (!event.creado) return;
+        const key = new Date(event.creado).toISOString().slice(0, 10);
+        const day = byDay.get(key);
+        if (!day) return;
+        if (event.tipo === 'comercio_vista' || event.tipo === 'publicacion_vista') day.views++;
+        if (event.tipo === 'whatsapp_click' || event.tipo === 'instagram_click') day.contacts++;
+      });
+      const maxValue = Math.max(1, ...days.map(day => Math.max(day.views, day.contacts)));
+      const chartWidth = 320, chartHeight = 116, left = 8, right = 8, top = 8, bottom = 16;
+      const x = i => left + i * (chartWidth - left - right) / 29;
+      const y = value => top + (maxValue - value) * (chartHeight - top - bottom) / maxValue;
+      const viewPoints = days.map((day, i) => `${x(i).toFixed(1)},${y(day.views).toFixed(1)}`).join(' ');
+      const contactPoints = days.map((day, i) => `${x(i).toFixed(1)},${y(day.contacts).toFixed(1)}`).join(' ');
+      const hasData = days.some(day => day.views || day.contacts);
+      return `
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--l)">
+          <div style="font-weight:900;font-size:14px;margin-bottom:3px">📈 Evolución de los últimos 30 días</div>
+          <p class="m" style="margin:0 0 7px">Visitas y vistas de publicaciones frente a clics de contacto, día por día.</p>
+          ${hasData ? `
+            <svg viewBox="0 0 320 116" role="img" aria-label="Gráfico de actividad diaria de los últimos 30 días" style="display:block;width:100%;height:auto;overflow:visible">
+              <line x1="8" y1="8" x2="312" y2="8" stroke="var(--l)" stroke-dasharray="3 4"/>
+              <line x1="8" y1="58" x2="312" y2="58" stroke="var(--l)" stroke-dasharray="3 4"/>
+              <line x1="8" y1="100" x2="312" y2="100" stroke="var(--l)"/>
+              <polyline points="${viewPoints}" fill="none" stroke="#1b4a8f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="${contactPoints}" fill="none" stroke="#ff7a1a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <text x="8" y="113" fill="var(--m)" font-size="8">Hace 30 días</text>
+              <text x="312" y="113" text-anchor="end" fill="var(--m)" font-size="8">Hoy</text>
+            </svg>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:11px;font-weight:800;margin-top:5px">
+              <span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#1b4a8f;margin-right:5px"></span>Visitas y vistas</span>
+              <span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff7a1a;margin-right:5px"></span>Clics de contacto</span>
+            </div>
+          ` : '<div class="m" style="padding:18px 8px;text-align:center;background:var(--bg);border-radius:10px">Todavía no hay actividad suficiente para mostrar una evolución. El gráfico se actualizará cuando ingresen nuevas visitas o clics.</div>'}
+        </div>
+      `;
+    }
+
     function renderComerciante() {
       const dateStr = new Date().toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
       const shop = state.shops.find(s => s.id === state.merchantId);
@@ -2222,6 +2271,7 @@
             <div style="background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:12px"><div class="m">Clics en WhatsApp</div><b style="font-size:24px">${merchantStats.whatsapp}</b></div>
             <div style="background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:12px"><div class="m">Clics en Instagram</div><b style="font-size:24px">${merchantStats.instagram}</b></div>
           </div>
+          ${renderMerchantAnalyticsTrend(merchantEvents)}
           <p class="m" style="font-size:11px;margin:8px 0 0">Un clic indica que tocaron el enlace; no confirma que hayan enviado un mensaje o realizado una compra.</p>
         </div>
         ${accountShops.length > 1 ? `
