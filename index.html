@@ -1317,7 +1317,8 @@
           lat: row.lat,
           lng: row.lng,
           schedule: { note: row.horarios || '' },
-          demo: false
+          serviceMode: row.tipo === 'servicio' ? 'a_domicilio' : 'local',
+          demo: Boolean(row.es_demo)
         }));
         state.products = (postRows || []).map(row => ({
           id: String(row.id),
@@ -2347,7 +2348,7 @@
         ? haversineKm(state.userCoords.lat, state.userCoords.lng, s.lat, s.lng)
         : null;
       const waDigits = String(s.whatsapp || '').replace(/\D/g, '');
-      const waLink = waDigits ? `https://wa.me/${waDigits.startsWith('54') ? waDigits : '549' + waDigits}?text=${encodeURIComponent('Hola! Te contacto desde Mercado Nicoleño.')}` : '';
+      const waLink = !s.demo && waDigits ? `https://wa.me/${waDigits.startsWith('54') ? waDigits : '549' + waDigits}?text=${encodeURIComponent('Hola! Te contacto desde Mercado Nicoleño.')}` : '';
       const prodsCount = state.products.filter(p => p.shopId === s.id).length;
 
       return `
@@ -2367,6 +2368,7 @@
             <div class="m" style="margin-bottom:4px;text-align:center">📍 ${esc(s.address || 'San Nicolás de los Arroyos')}</div>
             <div class="m" style="margin-bottom:6px;text-align:center">🕒 ${esc(getScheduleSummary(s))}</div>
             ${s.desc ? `<p class="m" style="margin:0 0 10px;color:var(--t);text-align:center">${esc(s.desc)}</p>` : ''}
+            ${s.demo ? '<div class="tag demo" style="display:block;text-align:center;white-space:normal;margin:8px 0">Ejemplo de demostración · Dirección, precios y datos de contacto ilustrativos. No contactar ni trasladarse.</div>' : ''}
           </div>
           <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px">
             <button class="btn b" style="width:100%" onclick="openShopDetailModal('${esc(s.id)}')">🛍️ Ver ficha y publicaciones (${prodsCount})</button>
@@ -2382,7 +2384,7 @@
       recordAnalyticsEvent('shopViews', s.id);
       const prods = state.products.filter(p => p.shopId === s.id);
       const waDigits = String(s.whatsapp || '').replace(/\D/g, '');
-      const waLink = waDigits ? `https://wa.me/${waDigits.startsWith('54') ? waDigits : '549' + waDigits}?text=${encodeURIComponent('Hola ' + s.name + '! Te vi en Mercado Nicoleño.')}` : '';
+      const waLink = !s.demo && waDigits ? `https://wa.me/${waDigits.startsWith('54') ? waDigits : '549' + waDigits}?text=${encodeURIComponent('Hola ' + s.name + '! Te vi en Mercado Nicoleño.')}` : '';
       const mapsLink = (typeof s.lat === 'number' && typeof s.lng === 'number')
         ? `https://www.google.com/maps?q=${s.lat},${s.lng}`
         : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((s.address || s.name) + ', San Nicolás de los Arroyos')}`;
@@ -2397,6 +2399,7 @@
         <div class="m" style="text-align:center">📍 ${esc(s.address || 'San Nicolás de los Arroyos')}</div>
         <div class="m" style="margin-bottom:8px;text-align:center">🕒 ${esc(getScheduleSummary(s))}</div>
         ${s.desc ? `<p style="margin:0 0 12px;text-align:center">${esc(s.desc)}</p>` : ''}
+        ${s.demo ? '<div class="tag demo" style="display:block;text-align:center;white-space:normal;margin:8px 0">Comercio de demostración · Dirección, precios y datos de contacto ilustrativos. No contactar ni trasladarse.</div>' : ''}
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
           ${waLink ? `<a class="btn g" style="flex:1;min-width:150px" href="${esc(waLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('waClicks','${esc(s.id)}')">💬 WhatsApp</a>` : ''}
