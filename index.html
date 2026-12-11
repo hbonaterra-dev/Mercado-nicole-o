@@ -1625,9 +1625,26 @@
       return data;
     }
 
-    async function recordAnalyticsEvent() {
-      // La tabla analytics_daily no forma parte del esquema vigente.
-      return;
+    async function recordAnalyticsEvent(eventType, shopId, publicationId = null) {
+      if (!supabaseClient || !shopId) return;
+      const shop = state.shops.find(item => String(item.id) === String(shopId));
+      if (!shop || shop.demo || !/^\\d+$/.test(String(shopId))) return;
+      const eventMap = {
+        shopViews: 'comercio_vista',
+        productViews: 'publicacion_vista',
+        waClicks: 'whatsapp_click',
+        igClicks: 'instagram_click'
+      };
+      const tipo = eventMap[eventType];
+      if (!tipo) return;
+      const payload = { comercio_id: Number(shopId), tipo };
+      if (publicationId && /^\\d+$/.test(String(publicationId))) payload.publicacion_id = Number(publicationId);
+      try {
+        const { error } = await supabaseClient.from('eventos_estadisticas').insert(payload);
+        if (error) console.warn('No se pudo registrar la estadística:', error.message);
+      } catch (err) {
+        console.warn('No se pudo registrar la estadística:', err?.message || err);
+      }
     }
 
     // --- 35 COMERCIOS DE DEMOSTRACIÓN ---
@@ -2658,6 +2675,8 @@
       const prods = state.products.filter(p => p.shopId === s.id);
       const waDigits = String(s.whatsapp || '').replace(/\D/g, '');
       const waLink = !s.demo && waDigits ? `https://wa.me/${waDigits.startsWith('54') ? waDigits : '549' + waDigits}?text=${encodeURIComponent('Hola ' + s.name + '! Te vi en Mercado Nicoleño.')}` : '';
+      const igRaw = String(s.instagram || '').trim();
+      const igLink = !s.demo && igRaw ? (igRaw.startsWith('http') ? igRaw : `https://www.instagram.com/${igRaw.replace(/^@/, '')}/`) : '';
       const mapsLink = (typeof s.lat === 'number' && typeof s.lng === 'number')
         ? `https://www.google.com/maps?q=${s.lat},${s.lng}`
         : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((s.address || s.name) + ', San Nicolás de los Arroyos')}`;
@@ -2676,11 +2695,13 @@
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
           ${waLink ? `<a class="btn g" style="flex:1;min-width:150px" href="${esc(waLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('waClicks','${esc(s.id)}')">💬 WhatsApp</a>` : ''}
+          ${igLink ? `<a class="btn s" style="flex:1;min-width:150px" href="${esc(igLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('igClicks','${esc(s.id)}')">📸 Instagram</a>` : ''}
           ${!s.demo && s.serviceMode !== 'a_domicilio' ? `<a class="btn b" style="flex:1;min-width:150px" href="${esc(mapsLink)}" target="_blank" rel="noopener">🗺️ Cómo llegar</a>` : ''}
         </div>
 
         <h4 style="margin:0 0 8px">📦 Productos y servicios (${prods.length})</h4>
         ${prods.length ? prods.map(p => {
+          recordAnalyticsEvent('productViews', s.id, p.id);
           const pImg = p.img || p.image || p.photo || '';
           const specs = formatProductSpecs(p);
           return `
