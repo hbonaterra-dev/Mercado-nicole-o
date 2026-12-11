@@ -1352,6 +1352,8 @@
     }
 
     function goTab(tabId) {
+      const adminEntryEnabled = state.adminAuth || new URLSearchParams(window.location.search).get('admin') === '1';
+      if (tabId === 'admin' && !adminEntryEnabled) return;
       state.tab = tabId;
       const d = $('#nav-drawer');
       if (d) d.classList.remove('open');
@@ -2948,9 +2950,12 @@
         { id: 'comparador', label: '⚖️ Comparador de precios' },
         { id: 'explorar', label: '🔍 Explorar' },
         { id: 'mapa', label: '🏙️ Ciudad' },
-        { id: 'comerciante', label: '🏪 Comerciante' },
-        { id: 'admin', label: '🛡️ Administración' }
+        { id: 'comerciante', label: '🏪 Comerciante' }
       ];
+      // El acceso de administración no se publica en el menú general.
+      // El administrador puede abrir el ingreso con ?admin=1 o verá el acceso al autenticarse.
+      const adminEntryEnabled = state.adminAuth || new URLSearchParams(window.location.search).get('admin') === '1';
+      if (adminEntryEnabled) items.push({ id: 'admin', label: '🛡️ Administración' });
       d.innerHTML = items.map(it => `
         <button class="nav-item ${state.tab === it.id ? 'active' : ''}" onclick="goTab('${it.id}')">${it.label}</button>
       `).join('');
@@ -2965,7 +2970,15 @@
       else if (state.tab === 'explorar') app.innerHTML = renderExplorar();
       else if (state.tab === 'mapa') app.innerHTML = renderMapa();
       else if (state.tab === 'comerciante') app.innerHTML = renderComerciante();
-      else if (state.tab === 'admin') app.innerHTML = renderAdmin();
+      else if (state.tab === 'admin') {
+        const adminEntryEnabled = state.adminAuth || new URLSearchParams(window.location.search).get('admin') === '1';
+        if (!adminEntryEnabled) {
+          state.tab = 'inicio';
+          app.innerHTML = renderInicio();
+        } else {
+          app.innerHTML = renderAdmin();
+        }
+      }
       else app.innerHTML = renderInicio();
       document.querySelectorAll('.mn-bottom-nav button').forEach(button => {
         button.classList.toggle('active', button.dataset.tab === state.tab || (state.tab === 'explorar' && button.dataset.tab === 'explorar'));
