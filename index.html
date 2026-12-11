@@ -1218,6 +1218,7 @@
       adminAuth: false,
       merchantEditOpen: false,
       merchantNewBranchOpen: false,
+      merchantProductEditId: '',
       adminSection: 'moderacion',
       statsDays: 30,
       statsShopQuery: '',
@@ -2060,13 +2061,52 @@
       }
     }
 
+    async function handleSaveMerchantProductEdit(prodId, shopId) {
+      const product = state.products.find(p => String(p.id) === String(prodId));
+      const shop = state.shops.find(s => String(s.id) === String(shopId));
+      if (!product || !shop || String(product.shopId) !== String(shopId)) {
+        alertModal('Publicación no encontrada', 'Actualizá el panel e intentá nuevamente.');
+        return;
+      }
+      if (!state.authUser || String(shop.ownerId) !== String(state.authUser.id)) {
+        alertModal('Acceso denegado', 'Solo el titular del comercio puede editar esta publicación.');
+        return;
+      }
+      const name = ($('#edit-p-name')?.value || '').trim();
+      const price = Number($('#edit-p-price')?.value || 0);
+      const desc = ($('#edit-p-desc')?.value || '').trim();
+      const imgFile = $('#edit-p-img')?.files?.[0] || null;
+      if (!name || !Number.isFinite(price) || price <= 0) {
+        alertModal('Faltan datos', 'Ingresá el nombre de la publicación y un precio válido.');
+        return;
+      }
+      try {
+        const imgUrl = imgFile ? await uploadMerchantImage(imgFile, 'publicacion') : (product.img || '');
+        const updated = { ...product, name, price, desc, img: imgUrl };
+        await syncProductCloud(updated);
+        const index = state.products.findIndex(p => String(p.id) === String(prodId));
+        if (index >= 0) state.products[index] = updated;
+        state.merchantProductEditId = '';
+        render();
+        alertModal('Publicación actualizada', 'Los cambios ya están guardados y se reflejarán en el catálogo.');
+      } catch (err) {
+        alertModal('No se pudo guardar', err.message || 'Revisá los datos e intentá nuevamente.');
+      }
+    }
+
     async function deleteMerchantProduct(prodId) {
       try {
+        const product = state.products.find(p => String(p.id) === String(prodId));
+        const shop = product && state.shops.find(s => String(s.id) === String(product.shopId));
+        if (!product || !shop || !state.authUser || String(shop.ownerId) !== String(state.authUser.id)) {
+          throw new Error('Solo podés eliminar publicaciones de tus propios comercios.');
+        }
         if (supabaseClient) {
           const { error } = await supabaseClient.from('publicaciones').delete().eq('id', Number(prodId));
           if (error) throw error;
         }
-        state.products = state.products.filter(p => p.id !== prodId);
+        state.products = state.products.filter(p => String(p.id) !== String(prodId));
+        if (String(state.merchantProductEditId) === String(prodId)) state.merchantProductEditId = '';
         render();
       } catch (err) {
         alertModal('Error', err.message || 'No se pudo eliminar el producto.');
@@ -2282,14 +2322,34 @@
           <h3 style="margin-top:0;text-align:left;font-size:17px">📋 Mis ${shop.type === 'servicio' ? 'servicios' : 'productos'} publicados (${myProds.length})</h3>
           ${myProds.length ? myProds.map(p => {
             const pImg = p.img || p.image || p.photo || '';
+            const editing = String(state.merchantProductEditId) === String(p.id);
             return `
               <div style="background:var(--bg);border:1px solid var(--l);border-radius:12px;padding:14px 10px;margin-bottom:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center">
                 ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" style="width:76px;height:76px;object-fit:cover;border-radius:10px;cursor:zoom-in" onclick="openImageLightbox('${esc(pImg)}','${esc(p.name)}','$${Number(p.price).toLocaleString('es-AR')}')">` : ''}
                 <div style="width:100%;text-align:center">
                   <b style="display:block;text-align:center">${esc(p.name)}</b>
                   <div style="color:var(--o);font-weight:800;text-align:center">$${Number(p.price).toLocaleString('es-AR')}</div>
+                  ${p.desc ? `<div class="m" style="margin-top:3px">${esc(p.desc)}</div>` : ''}
                 </div>
-                <button class="btn r btn-admin-sm" onclick="deleteMerchantProduct('${esc(p.id)}')">🗑️</button>
+                ${editing ? `
+                  <div style="width:100%;text-align:left;border-top:1px solid var(--l);padding-top:10px">
+                    <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Nombre *</label>
+                    <input id="edit-p-name" value="${esc(p.name)}" style="margin-bottom:8px">
+                    <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Precio *</label>
+                    <input id="edit-p-price" type="number" min="0" step="0.01" value="${esc(p.price)}" style="margin-bottom:8px">
+                    <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Descripción</label>
+                    <input id="edit-p-desc" value="${esc(p.desc || '')}" placeholder="Descripción breve, marca o presentación" style="margin-bottom:8px">
+                    <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Reemplazar fotografía (opcional)</label>
+                    <input id="edit-p-img" type="file" accept="image/*" style="margin-bottom:10px">
+                    <button type="button" class="btn g" style="width:100%;margin-bottom:7px" onclick="handleSaveMerchantProductEdit('${esc(p.id)}','${esc(shop.id)}')">💾 Guardar cambios</button>
+                    <button type="button" class="btn s" style="width:100%" onclick="state.merchantProductEditId='';render()">Cancelar</button>
+                  </div>
+                ` : `
+                  <div style="display:flex;gap:8px;width:100%">
+                    <button type="button" class="btn b btn-admin-sm" style="flex:1" onclick="state.merchantProductEditId='${esc(p.id)}';render()">✏️ Editar</button>
+                    <button type="button" class="btn r btn-admin-sm" style="flex:1" onclick="deleteMerchantProduct('${esc(p.id)}')">🗑️ Eliminar</button>
+                  </div>
+                `}
               </div>
             `;
           }).join('') : '<p class="m" style="margin:0">Todavía no cargaste productos.</p>'}
