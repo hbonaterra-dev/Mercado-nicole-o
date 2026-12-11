@@ -44,8 +44,12 @@ create table publicaciones (
 );
 
 create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
 create or replace function private.es_admin() returns boolean language sql security definer set search_path = public as
 $ select exists (select 1 from public.perfiles where id = auth.uid() and rol = 'admin') $;
+revoke all on function private.es_admin() from public, anon, authenticated;
+grant execute on function private.es_admin() to authenticated;
 
 -- Un comerciante no puede cambiar estado, destacado ni dueño de su comercio
 create or replace function proteger_campos() returns trigger language plpgsql security definer set search_path = public as $$
@@ -55,6 +59,7 @@ begin
   end if; return new;
 end $$;
 create trigger t_proteger before update on comercios for each row execute function proteger_campos();
+revoke all on function proteger_campos() from public, anon, authenticated;
 
 alter table categorias enable row level security;
 alter table perfiles enable row level security;
@@ -76,6 +81,12 @@ create policy "gestionar mis publicaciones" on publicaciones for all
   using (exists (select 1 from comercios c where c.id = comercio_id and c.owner_id = auth.uid()))
   with check (exists (select 1 from comercios c where c.id = comercio_id and c.owner_id = auth.uid()));
 create policy "admin publicaciones" on publicaciones for all using (private.es_admin()) with check (private.es_admin());
+
+-- Privilegios mínimos de acceso al Data API (RLS completa las restricciones por fila).
+grant select on categorias, comercios, publicaciones to anon, authenticated;
+grant select on perfiles to authenticated;
+grant insert, update, delete on categorias, comercios, publicaciones to authenticated;
+
 
 insert into categorias (nombre) values ('Alimentos'),('Ropa'),('Hogar'),('Tecnología'),('Salud y belleza'),('Servicios'),('Gastronomía');
 
