@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -785,8 +786,8 @@
 
   <script>
     // --- CONFIGURACIÓN SUPABASE ---
-    const SUPABASE_URL = 'https://wvtjkhxdnmdcrqcjwcsi.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_9Xm9nOeXeB-UXvvrlGFJqw_Y4dwVrGI';
+    const SUPABASE_URL = window.CFG?.URL || '';
+    const SUPABASE_ANON_KEY = window.CFG?.KEY || '';
     // La autenticación y los permisos se verifican en Supabase Auth + perfiles.
     const FAV_STORAGE_KEY = 'mn_favorites_v1';
     const MERCHANT_SESSION_KEY = 'mn_merchant_id_v1';
@@ -1154,7 +1155,8 @@
           localStorage.removeItem(MERCHANT_SESSION_KEY);
         }
         if (state.authUser) {
-          const { data: profile } = await supabaseClient.from('perfiles').select('rol').eq('id', state.authUser.id).maybeSingle();
+          const { data: profile, error: profileError } = await supabaseClient.from('perfiles').select('rol').eq('id', state.authUser.id).maybeSingle();
+          if (profileError) throw profileError;
           state.adminAuth = profile?.rol === 'admin';
         } else {
           state.adminAuth = false;
@@ -1424,8 +1426,8 @@
         alertModal('Revisá correo y contraseña', 'Ingresá un correo válido y una contraseña de al menos 6 caracteres.');
         return;
       }
-      if (!name || !owner) {
-        alertModal('Faltan datos del comercio', 'Para crear tu cuenta completá también el nombre del comercio y tu nombre y apellido.');
+      if (!name || !owner || !address) {
+        alertModal('Faltan datos del comercio', 'Completá el nombre, el responsable y la dirección del comercio.');
         return;
       }
       if (state.shops.some(s => !s.demo && String(s.email || '').toLowerCase() === email)) {
@@ -1540,32 +1542,32 @@
         return;
       }
 
-      const coverDataUrl = coverFile ? await readFileAsDataUrl(coverFile) : (sh.pendingEdit?.cover || sh.cover || '');
+      const cleanWhatsapp = whatsapp.replace(/\D/g, '');
+      if (!/^\d{10,13}$/.test(cleanWhatsapp)) {
+        alertModal('WhatsApp inválido', 'Ingresá un WhatsApp válido con característica y número.');
+        return;
+      }
+      if (desc.length < 20 || !address) {
+        alertModal('Datos incompletos', 'La dirección es obligatoria y la descripción debe tener al menos 20 caracteres.');
+        return;
+      }
       const coords = window.__editMerchantCoords || { lat: sh.lat, lng: sh.lng };
-
-      sh.pendingEdit = {
-        name,
-        owner,
-        category,
-        whatsapp,
-        address: address || sh.address,
-        lat: coords.lat,
-        lng: coords.lng,
-        instagram,
-        facebook,
-        desc,
-        cover: coverDataUrl,
-        requestedAt: new Date().toISOString()
-      };
-
       try {
-        await syncShopCloud(sh);
+        const coverUrl = coverFile ? await uploadMerchantImage(coverFile, 'comercio') : sh.cover;
+        const updated = {
+          ...sh, name, owner, category, whatsapp: cleanWhatsapp,
+          address, lat: coords.lat, lng: coords.lng,
+          instagram, facebook, desc, cover: coverUrl
+        };
+        await syncShopCloud(updated);
+        Object.assign(sh, updated);
+        delete sh.pendingEdit;
         state.merchantEditOpen = false;
         window.__editMerchantCoords = null;
         render();
-        alertModal('Cambios enviados', 'Tus nuevos datos quedaron pendientes hasta que el administrador los apruebe.');
+        alertModal('Perfil actualizado', 'Los cambios se guardaron correctamente en tu comercio.');
       } catch (err) {
-        alertModal('Error al enviar', err.message || 'No se pudieron guardar los cambios.');
+        alertModal('Error al guardar', err.message || 'No se pudieron guardar los cambios.');
       }
     }
 
@@ -1591,7 +1593,6 @@
         alertModal('WhatsApp requerido', 'Ingresá un WhatsApp válido para el nuevo local.');
         return;
       }
-      const coverUrl = await uploadMerchantImage(coverFile, 'comercio');
       const coords = window.__branchMerchantCoords || { lat: -33.3358, lng: -60.2252 };
       const branchShop = {
         id: '', email: base.email, owner: base.owner, name, category, type: base.type || 'producto',
@@ -1601,6 +1602,7 @@
       };
 
       try {
+        branchShop.cover = await uploadMerchantImage(coverFile, 'comercio');
         await syncShopCloud(branchShop);
         state.shops.push(branchShop);
         state.merchantNewBranchOpen = false;
@@ -1608,7 +1610,7 @@
         localStorage.setItem(MERCHANT_SESSION_KEY, branchShop.id);
         window.__branchMerchantCoords = null;
         render();
-        alertModal('Nuevo local registrado', 'El local quedó asociado a tu cuenta y pendiente de aprobación por el administrador.');
+        alertModal('Nuevo local registrado', 'El nuevo local quedó asociado a tu cuenta y pendiente de aprobación.');
       } catch (err) {
         alertModal('Error al registrar', err.message || 'No se pudo guardar el nuevo local.');
       }
@@ -1705,16 +1707,16 @@
             <select id="m-cat" style="margin-bottom:9px">
               ${RUBROS.map(r => `<option value="${esc(r.name)}">${esc(r.name)}</option>`).join('')}
             </select>
-            <input id="m-wa" placeholder="WhatsApp (opcional · ej: 3364123456)" style="margin-bottom:9px">
+            <input id="m-wa" placeholder="WhatsApp con característica * (ej: 3364123456)" style="margin-bottom:9px">
 
-            <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Dirección del local</label>
+            <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Dirección del local *</label>
             <input id="m-addr" placeholder="Calle y altura (ej: Mitre 450)" style="margin-bottom:9px">
             <button type="button" class="btn s" style="width:100%;margin-bottom:9px" onclick="fillMerchantGeo()">📍 Usar ubicación</button>
             <button type="button" class="btn r" style="width:100%;margin-bottom:10px" onclick="clearMerchantForm()">🧹 Limpiar</button>
 
             <input id="m-ig" placeholder="Instagram (opcional · @usuario o enlace)" style="margin-bottom:9px">
             <input id="m-fb" placeholder="Facebook (opcional · usuario o enlace)" style="margin-bottom:9px">
-            <textarea id="m-desc" rows="3" placeholder="Descripción del comercio (opcional · qué vendés, horarios, envíos...)" style="margin-bottom:10px"></textarea>
+            <textarea id="m-desc" rows="3" placeholder="Descripción del comercio (mínimo 20 caracteres) *" style="margin-bottom:10px"></textarea>
 
             <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Foto de portada del comercio (opcional)</label>
             <input id="m-cover" type="file" accept="image/*" style="margin-bottom:14px">
@@ -1729,7 +1731,7 @@
 
       const myProds = state.products.filter(p => p.shopId === shop.id);
       const accountShops = state.shops.filter(
-        s => !s.demo && String(s.email || '').toLowerCase() === String(shop.email || '').toLowerCase()
+        s => !s.demo && s.ownerId === shop.ownerId
       );
 
       return `
@@ -1775,7 +1777,7 @@
         ${state.merchantEditOpen ? `
           <div class="card" style="border:2px solid var(--b-light)">
             <h3 style="margin-top:0;text-align:left;font-size:17px">✏️ Editar datos de ${esc(shop.name)}</h3>
-            <p class="m" style="margin-top:0">Los cambios que guardes quedarán pendientes hasta que el administrador los apruebe.</p>
+            <p class="m" style="margin-top:0">Los cambios se guardan directamente en tu ficha comercial.</p>
 
             <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Nombre del comercio *</label>
             <input id="edit-shop-name" value="${esc(shop.pendingEdit?.name || shop.name)}" style="margin-bottom:9px">
@@ -1818,7 +1820,7 @@
             <select id="branch-cat" style="margin-bottom:9px">
               ${RUBROS.map(r => `<option value="${esc(r.name)}" ${shop.category === r.name ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}
             </select>
-            <input id="branch-wa" placeholder="WhatsApp del local (opcional)" value="${esc(shop.whatsapp || '')}" style="margin-bottom:9px">
+            <input id="branch-wa" placeholder="WhatsApp del local *" value="${esc(shop.whatsapp || '')}" style="margin-bottom:9px">
             <input id="branch-addr" placeholder="Dirección del nuevo local *" style="margin-bottom:9px">
             <button type="button" class="btn s" style="width:100%;margin-bottom:9px" onclick="fillBranchMerchantGeo()">📍 Capturar ubicación GPS del nuevo local</button>
             <input id="branch-ig" placeholder="Instagram (opcional)" value="${esc(shop.instagram || '')}" style="margin-bottom:9px">
