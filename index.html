@@ -3037,7 +3037,7 @@
     ];
 
     function getSearchAlternatives(token) {
-      const group = SEARCH_SYNONYM_GROUPS.find(items => items.some(term => normalizeSearchText(term) === token));
+      const group = SEARCH_SYNONYM_GROUPS.find(items => items.some(term => normalizeSearchText(term).split(/\\s+/).includes(token)));
       return group ? group.map(normalizeSearchText).filter(Boolean) : [token];
     }
 
