@@ -181,15 +181,44 @@
     :root[data-theme="dark"] h3 { color: #fff; }
 
     .hero-box {
-      background: linear-gradient(180deg, #133b75 0%, #092247 100%);
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      background:
+        linear-gradient(180deg, rgba(7, 31, 66, 0.34) 0%, rgba(7, 31, 66, 0.72) 44%, #082653 100%),
+        url("https://commons.wikimedia.org/wiki/Special:FilePath/San_Nicolas_-_Plaza_Mitre.jpg") center 38% / cover no-repeat,
+        linear-gradient(180deg, #1b4a8f 0%, #082653 100%);
       color: #fff;
-      border-radius: 22px;
-      padding: 20px 16px;
+      border-radius: 24px;
+      padding: clamp(22px, 5vw, 38px) 18px 20px;
       text-align: center;
-      box-shadow: 0 12px 28px rgba(8, 28, 60, 0.32);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      margin-bottom: 16px;
+      box-shadow: 0 16px 34px rgba(8, 28, 60, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      margin-bottom: 18px;
+      min-height: 330px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
     }
+
+    .hero-box::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(135deg, rgba(29, 78, 150, 0.22), transparent 48%, rgba(3, 18, 42, 0.42));
+      pointer-events: none;
+    }
+
+    .hero-credit {
+      display: block;
+      margin-top: 9px;
+      color: rgba(235, 244, 255, 0.78);
+      font-size: 9px;
+      line-height: 1.35;
+    }
+
+    .hero-credit a { color: inherit; text-decoration: underline; }
 
     .hero-title {
       font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
@@ -2331,20 +2360,21 @@
         </div>
 
         <div class="hero-box">
+          <span class="top-pill" style="align-self:center;background:rgba(255,255,255,.94);border-color:rgba(255,255,255,.55);margin-bottom:13px">SAN NICOLÁS DE LOS ARROYOS</span>
           <h1 class="hero-title">COMPRÁ CERCA.<br><span class="orange">COMPRÁ LOCAL.</span></h1>
-          <p class="hero-sub">Encontrá comercios, productos y servicios cerca tuyo con mapa en vivo y contacto directo.</p>
+          <p class="hero-sub">Descubrí comercios y servicios de tu ciudad. Encontrá lo que necesitás y contactá directamente.</p>
 
           <div class="hero-search-wrap">
-            <span>🤔</span>
-            <input id="home-search-input" value="${esc(state.homeSearch)}" placeholder="¿Qué estás buscando hoy en San Nicolás?" onkeydown="if(event.key==='Enter'){state.exploreSearch=this.value;recordAnalyticsEvent('searches');goTab('explorar')}">
-            <button type="button" class="mic-btn" onclick="startVoiceSearch()" title="Buscar por voz">🎤</button>
+            <span aria-hidden="true">🔎</span>
+            <input id="home-search-input" value="${esc(state.homeSearch)}" placeholder="¿Qué estás buscando?" aria-label="Buscar comercios, productos o servicios" onkeydown="if(event.key==='Enter'){state.exploreSearch=this.value;recordAnalyticsEvent('searches');goTab('explorar')}">
+            <button type="button" class="mic-btn" onclick="startVoiceSearch()" title="Buscar por voz" aria-label="Buscar por voz">🎤</button>
           </div>
 
           <div class="hero-btns-row">
-            <button class="btn" onclick="state.exploreSearch=($('#home-search-input')?.value||'');recordAnalyticsEvent('searches');goTab('explorar')">Buscar</button>
-            <button class="btn s" onclick="goTab('mapa')">Ciudad</button>
+            <button class="btn" onclick="state.exploreSearch=($('#home-search-input')?.value||'');recordAnalyticsEvent('searches');goTab('explorar')">Explorar comercios</button>
+            <button class="btn s" onclick="goTab('mapa')">Ver mapa de la ciudad</button>
           </div>
-          <button class="btn b" style="width:100%" onclick="goTab('comparador')">⚖️ Comparador de precios</button>
+          <span class="hero-credit">Imagen: Luigi bosca · <a href="https://commons.wikimedia.org/wiki/File:San_Nicolas_-_Plaza_Mitre.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · CC BY-SA</span>
         </div>
 
         <h2>Categorías y Servicios</h2>
