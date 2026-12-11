@@ -2952,9 +2952,9 @@
         { id: 'mapa', label: '🏙️ Ciudad' },
         { id: 'comerciante', label: '🏪 Comerciante' }
       ];
-      // El acceso de administración no se publica en el menú general.
-      // El administrador puede abrir el ingreso con ?admin=1 o verá el acceso al autenticarse.
-      const adminEntryEnabled = state.adminAuth || new URLSearchParams(window.location.search).get('admin') === '1';
+      // El acceso de administración solo se muestra en la ruta administrativa explícita.
+      // La sesión de administrador no debe exponer el acceso en la navegación pública.
+      const adminEntryEnabled = new URLSearchParams(window.location.search).get('admin') === '1';
       if (adminEntryEnabled) items.push({ id: 'admin', label: '🛡️ Administración' });
       d.innerHTML = items.map(it => `
         <button class="nav-item ${state.tab === it.id ? 'active' : ''}" onclick="goTab('${it.id}')">${it.label}</button>
