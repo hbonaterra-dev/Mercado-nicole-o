@@ -1183,7 +1183,6 @@
     async function syncShopCloud(shop) {
       if (!supabaseClient || !state.authUser) throw new Error('Iniciá sesión con tu cuenta de comerciante.');
       const payload = {
-        owner_id: state.authUser.id,
         nombre: shop.name,
         responsable: shop.owner,
         categoria: shop.category,
@@ -1197,7 +1196,9 @@
         facebook: shop.facebook || null,
         foto_url: shop.cover || null,
         lat: Number.isFinite(Number(shop.lat)) ? Number(shop.lat) : null,
-        lng: Number.isFinite(Number(shop.lng)) ? Number(shop.lng) : null
+        lng: Number.isFinite(Number(shop.lng)) ? Number(shop.lng) : null,
+        estado: state.adminAuth ? shop.status : undefined,
+        destacado: state.adminAuth ? Boolean(shop.featured) : undefined
       };
       let query = supabaseClient.from('comercios');
       if (shop.id && /^\d+$/.test(String(shop.id))) {
@@ -1206,6 +1207,9 @@
         shop.id = String(data.id);
         return data;
       }
+      payload.owner_id = state.authUser.id;
+      payload.estado = 'pendiente';
+      payload.destacado = false;
       const { data, error } = await query.insert(payload).select().single();
       if (error) throw error;
       shop.id = String(data.id);
@@ -1439,13 +1443,17 @@
         return;
       }
       try {
-        const { data, error } = await supabaseClient.auth.signUp({ email, password: pass });
-        if (error) throw error;
-        if (!data.session || !data.user) {
-          alertModal('Confirmá tu correo', 'Supabase creó la cuenta. Confirmá el correo electrónico y luego ingresá para completar el alta del comercio.');
-          return;
+        if (!state.authUser) {
+          const { data, error } = await supabaseClient.auth.signUp({ email, password: pass });
+          if (error) throw error;
+          if (!data.session || !data.user) {
+            alertModal('Confirmá tu correo', 'La cuenta quedó creada. Confirmá el correo, volvé a ingresar con tu contraseña y después tocá «Crear cuenta de comerciante» para completar los datos del local.');
+            return;
+          }
+          state.authUser = data.user;
+        } else if (state.authUser.email?.toLowerCase() !== email) {
+          throw new Error('El correo ingresado no coincide con la cuenta autenticada.');
         }
-        state.authUser = data.user;
         const coverUrl = await uploadMerchantImage(coverFile, 'comercio');
         const coords = window.__pendingMerchantCoords || { lat: -33.3358, lng: -60.2252 };
         const newShop = {
@@ -2287,7 +2295,11 @@
         await loadCloudData();
         const found = state.shops.find(s => s.ownerId === data.user.id);
         if (!found) {
-          alertModal('Cuenta sin comercio', 'La cuenta ingresó correctamente, pero todavía no tiene un comercio registrado.');
+          state.merchantId = '';
+          localStorage.removeItem(MERCHANT_SESSION_KEY);
+          goTab('comerciante');
+          render();
+          alertModal('Cuenta verificada', 'Ahora completá los datos del comercio y tocá «Crear cuenta de comerciante».');
           return;
         }
         state.merchantId = found.id;
