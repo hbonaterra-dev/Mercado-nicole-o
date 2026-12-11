@@ -787,7 +787,7 @@
     // --- CONFIGURACIÓN SUPABASE ---
     const SUPABASE_URL = 'https://wvtjkhxdnmdcrqcjwcsi.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_9Xm9nOeXeB-UXvvrlGFJqw_Y4dwVrGI';
-    const ADMIN_PASS = 'renoleta';
+    // La autenticación y los permisos se verifican en Supabase Auth + perfiles.
     const FAV_STORAGE_KEY = 'mn_favorites_v1';
     const MERCHANT_SESSION_KEY = 'mn_merchant_id_v1';
     const ADMIN_SESSION_KEY = 'mn_admin_auth_v1';
@@ -877,9 +877,10 @@
       products: [],
       favorites: loadFavoriteIds(),
       merchantId: localStorage.getItem(MERCHANT_SESSION_KEY) || '',
+      authUser: null,
+      adminAuth: false,
       merchantEditOpen: false,
       merchantNewBranchOpen: false,
-      adminAuth: localStorage.getItem(ADMIN_SESSION_KEY) === '1',
       adminSection: 'moderacion',
       statsDays: 30,
       statsShopQuery: '',
@@ -1106,98 +1107,141 @@
       `);
     }
 
-    // --- SUPABASE CARGA Y SINCRONIZACIÓN ---
+    // --- SUPABASE: ESQUEMA ACTUAL ---
     async function loadCloudData() {
       if (!supabaseClient) return;
       try {
-        const [shopsRes, prodsRes, statsRes] = await Promise.all([
-          supabaseClient.from('shops').select('*'),
-          supabaseClient.from('products').select('*'),
-          supabaseClient.from('analytics_daily').select('*')
+        const { data: authData } = await supabaseClient.auth.getUser();
+        state.authUser = authData?.user || null;
+        const [{ data: shopRows, error: shopsError }, { data: postRows, error: postsError }] = await Promise.all([
+          supabaseClient.from('comercios').select('*').order('creado', { ascending: false }),
+          supabaseClient.from('publicaciones').select('*').order('creado', { ascending: false })
         ]);
-        if (!shopsRes.error && Array.isArray(shopsRes.data)) {
-          state.shops = shopsRes.data.map(row => {
-            const d = row.data || {};
-            return {
-              ...d,
-              id: row.id,
-              email: row.email || d.email || '',
-              name: row.name || d.name || '',
-              category: row.category || d.category || 'Almacén',
-              status: row.status || d.status || 'pendiente',
-              featured: Boolean(row.featured ?? d.featured)
-            };
-          });
+        if (shopsError) throw shopsError;
+        if (postsError) throw postsError;
+        state.shops = (shopRows || []).map(row => ({
+          id: String(row.id),
+          ownerId: row.owner_id,
+          email: row.email || state.authUser?.email || '',
+          name: row.nombre || '',
+          owner: row.responsable || '',
+          category: row.categoria || 'Servicios',
+          type: row.tipo || 'producto',
+          status: row.estado || 'pendiente',
+          featured: Boolean(row.destacado),
+          address: row.direccion || '',
+          whatsapp: row.whatsapp || '',
+          desc: row.descripcion || '',
+          cover: row.foto_url || '',
+          lat: row.lat,
+          lng: row.lng,
+          schedule: { note: row.horarios || '' },
+          demo: false
+        }));
+        state.products = (postRows || []).map(row => ({
+          id: String(row.id),
+          shopId: String(row.comercio_id),
+          name: row.nombre || '',
+          price: Number(row.precio || 0),
+          desc: row.descripcion || '',
+          img: row.foto_url || '',
+          onOffer: Boolean(row.promo || row.en_promocion),
+          oldPrice: null,
+          type: row.tipo || 'Producto'
+        }));
+        if (state.merchantId && !state.shops.some(s => s.id === state.merchantId)) {
+          state.merchantId = '';
+          localStorage.removeItem(MERCHANT_SESSION_KEY);
         }
-        if (!prodsRes.error && Array.isArray(prodsRes.data)) {
-          state.products = prodsRes.data.map(row => {
-            const d = row.data || {};
-            const resolvedImg = row.img || row.image || row.image_url || d.img || d.image || d.imageUrl || d.photo || '';
-            return {
-              ...d,
-              id: row.id,
-              shopId: row.shop_id || d.shopId || '',
-              name: row.name || d.name || '',
-              price: Number(row.price ?? d.price ?? 0),
-              img: resolvedImg
-            };
-          });
-        }
-        if (!statsRes.error && Array.isArray(statsRes.data)) {
-          state.analyticsDaily = statsRes.data;
+        if (state.authUser) {
+          const { data: profile } = await supabaseClient.from('perfiles').select('rol').eq('id', state.authUser.id).maybeSingle();
+          state.adminAuth = profile?.rol === 'admin';
+        } else {
+          state.adminAuth = false;
         }
         renderDrawer();
         render();
       } catch (e) {
-        console.warn('Error cargando datos:', e);
+        console.error('Error cargando Mercado Nicoleño:', e);
+        alertModal('Error de conexión', e.message || 'No se pudieron cargar los comercios.');
       }
     }
 
-    async function syncShopCloud(shop) {
-      if (!supabaseClient) throw new Error('Base de datos no conectada');
-      const payload = {
-        id: shop.id,
-        email: shop.email || '',
-        name: shop.name,
-        category: shop.category,
-        status: shop.status || 'pendiente',
-        featured: Boolean(shop.featured),
-        data: shop,
-        updated_at: new Date().toISOString()
-      };
-      const { error } = await supabaseClient.from('shops').upsert(payload, { onConflict: 'id' });
+    async function uploadMerchantImage(file, prefix) {
+      if (!file) return '';
+      if (!state.authUser) throw new Error('Iniciá sesión para subir fotografías.');
+      if (!file.type || !file.type.startsWith('image/')) throw new Error('El archivo debe ser una imagen.');
+      if (file.size > 8 * 1024 * 1024) throw new Error('La imagen no puede superar los 8 MB.');
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      const path = state.authUser.id + '/' + prefix + '_' + Date.now() + '.' + ext;
+      const { error } = await supabaseClient.storage.from('fotos').upload(path, file, { upsert: false, contentType: file.type });
       if (error) throw error;
+      const { data } = supabaseClient.storage.from('fotos').getPublicUrl(path);
+      return data.publicUrl;
+    }
+
+    async function syncShopCloud(shop) {
+      if (!supabaseClient || !state.authUser) throw new Error('Iniciá sesión con tu cuenta de comerciante.');
+      const payload = {
+        owner_id: state.authUser.id,
+        nombre: shop.name,
+        responsable: shop.owner,
+        categoria: shop.category,
+        tipo: shop.type || 'producto',
+        direccion: shop.address,
+        whatsapp: String(shop.whatsapp || '').replace(/\\D/g, ''),
+        email: shop.email || state.authUser.email || '',
+        descripcion: shop.desc,
+        horarios: shop.schedule?.note || '',
+        foto_url: shop.cover || null,
+        lat: Number.isFinite(Number(shop.lat)) ? Number(shop.lat) : null,
+        lng: Number.isFinite(Number(shop.lng)) ? Number(shop.lng) : null
+      };
+      let query = supabaseClient.from('comercios');
+      if (shop.id && /^\\d+$/.test(String(shop.id))) {
+        const { data, error } = await query.update(payload).eq('id', Number(shop.id)).select().single();
+        if (error) throw error;
+        shop.id = String(data.id);
+        return data;
+      }
+      const { data, error } = await query.insert(payload).select().single();
+      if (error) throw error;
+      shop.id = String(data.id);
+      shop.ownerId = data.owner_id;
+      return data;
     }
 
     async function syncProductCloud(prod) {
-      if (!supabaseClient) throw new Error('Base de datos no conectada');
-      const imgVal = prod.img || prod.image || prod.photo || '';
-      const cleanProd = { ...prod, img: imgVal };
+      if (!supabaseClient || !state.authUser) throw new Error('Iniciá sesión con tu cuenta de comerciante.');
       const payload = {
-        id: cleanProd.id,
-        shop_id: cleanProd.shopId,
-        name: cleanProd.name,
-        price: Number(cleanProd.price || 0),
-        data: cleanProd,
-        updated_at: new Date().toISOString()
+        comercio_id: Number(prod.shopId),
+        nombre: prod.name,
+        descripcion: prod.desc || '',
+        precio: Number(prod.price),
+        categoria: state.shops.find(s => s.id === String(prod.shopId))?.category || null,
+        disponible: true,
+        promo: Boolean(prod.onOffer),
+        marcado: false,
+        foto_url: prod.img || null,
+        en_promocion: Boolean(prod.onOffer),
+        tipo: 'Producto'
       };
-      const { error } = await supabaseClient.from('products').upsert(payload, { onConflict: 'id' });
+      let query = supabaseClient.from('publicaciones');
+      if (prod.id && /^\\d+$/.test(String(prod.id))) {
+        const { data, error } = await query.update(payload).eq('id', Number(prod.id)).select().single();
+        if (error) throw error;
+        prod.id = String(data.id);
+        return data;
+      }
+      const { data, error } = await query.insert(payload).select().single();
       if (error) throw error;
+      prod.id = String(data.id);
+      return data;
     }
 
-    async function recordAnalyticsEvent(type, shopId) {
-      try {
-        if (shopId) {
-          const sh = state.shops.find(s => s.id === shopId);
-          if (sh && sh.demo === true) return;
-        }
-        if (!supabaseClient) return;
-        const day = new Date().toISOString().slice(0, 10);
-        const existing = state.analyticsDaily.find(r => r.day === day);
-        const metrics = existing ? { ...(existing.metrics || {}) } : {};
-        metrics[type] = Number(metrics[type] || 0) + 1;
-        await supabaseClient.from('analytics_daily').upsert({ day, metrics }, { onConflict: 'day' });
-      } catch {}
+    async function recordAnalyticsEvent() {
+      // La tabla analytics_daily no forma parte del esquema vigente.
+      return;
     }
 
     // --- 35 COMERCIOS DE DEMOSTRACIÓN ---
@@ -1295,39 +1339,7 @@
     }
 
     async function loadAllDemoShops() {
-      if (!supabaseClient) {
-        alertModal('Sin conexión', 'No se pudo conectar a la base de datos.');
-        return;
-      }
-      const { shops, products } = buildDemoCatalog();
-      try {
-        const shopRows = shops.map(s => ({
-          id: s.id,
-          email: s.email,
-          name: s.name,
-          category: s.category,
-          status: 'aprobado',
-          featured: s.featured,
-          data: s,
-          updated_at: new Date().toISOString()
-        }));
-        const prodRows = products.map(p => ({
-          id: p.id,
-          shop_id: p.shopId,
-          name: p.name,
-          price: p.price,
-          data: p,
-          updated_at: new Date().toISOString()
-        }));
-        const { error: e1 } = await supabaseClient.from('shops').upsert(shopRows, { onConflict: 'id' });
-        if (e1) throw e1;
-        const { error: e2 } = await supabaseClient.from('products').upsert(prodRows, { onConflict: 'id' });
-        if (e2) throw e2;
-        await loadCloudData();
-        alertModal('Ejemplos cargados', 'Se incorporaron correctamente los 35 comercios y emprendimientos de demostración sin duplicados.');
-      } catch (err) {
-        alertModal('Error al cargar ejemplos', err.message || 'No se pudieron guardar los ejemplos.');
-      }
+      alertModal('Función desactivada', 'La carga masiva de comercios ficticios está deshabilitada durante la migración al esquema real.');
     }
 
     function confirmDeleteAllDemoShops() {
@@ -1342,17 +1354,7 @@
     }
 
     async function deleteAllDemoShops() {
-      closeModal();
-      if (!supabaseClient) return;
-      const demoIds = Array.from({ length: 35 }, (_, i) => `demo_shop_${String(i + 1).padStart(2, '0')}`);
-      try {
-        await supabaseClient.from('products').delete().in('shop_id', demoIds);
-        await supabaseClient.from('shops').delete().in('id', demoIds);
-        await loadCloudData();
-        alertModal('Ejemplos eliminados', 'Se retiraron todos los comercios de demostración sin afectar ningún comercio real.');
-      } catch (err) {
-        alertModal('Error al eliminar', err.message || 'No se pudieron eliminar los ejemplos.');
-      }
+      alertModal('Función desactivada', 'La eliminación masiva de datos de demostración está deshabilitada durante la migración.');
     }
 
     // --- BÚSQUEDA POR VOZ Y GEOLOCALIZACIÓN ---
@@ -1425,42 +1427,47 @@
         return;
       }
 
-      const coverDataUrl = await readFileAsDataUrl(coverFile);
-      const coords = window.__pendingMerchantCoords || { lat: -33.3358, lng: -60.2252 };
-      const newShop = {
-        id: 'shop_' + Date.now(),
-        email,
-        password: pass,
-        name,
-        owner,
-        category,
-        whatsapp,
-        address: address || 'San Nicolás de los Arroyos',
-        lat: coords.lat,
-        lng: coords.lng,
-        instagram: ig,
-        facebook: fb,
-        desc,
-        cover: coverDataUrl,
-        status: 'pendiente',
-        featured: false,
-        schedule: { allDays24h: false, note: '' }
-      };
-
+      const cleanWhatsapp = whatsapp.replace(/\\D/g, '');
+      if (!/^\\d{10,13}$/.test(cleanWhatsapp)) {
+        alertModal('WhatsApp requerido', 'Ingresá un WhatsApp válido con característica y número (10 a 13 dígitos).');
+        return;
+      }
+      if (desc.length < 20) {
+        alertModal('Descripción incompleta', 'La descripción debe tener al menos 20 caracteres.');
+        return;
+      }
       try {
+        const { data, error } = await supabaseClient.auth.signUp({ email, password: pass });
+        if (error) throw error;
+        if (!data.session || !data.user) {
+          alertModal('Confirmá tu correo', 'Supabase creó la cuenta. Confirmá el correo electrónico y luego ingresá para completar el alta del comercio.');
+          return;
+        }
+        state.authUser = data.user;
+        const coverUrl = await uploadMerchantImage(coverFile, 'comercio');
+        const coords = window.__pendingMerchantCoords || { lat: -33.3358, lng: -60.2252 };
+        const newShop = {
+          id: '', email, name, owner, category, type: 'producto', whatsapp: cleanWhatsapp,
+          address: address || 'San Nicolás de los Arroyos', lat: coords.lat, lng: coords.lng,
+          desc, cover: coverUrl, status: 'pendiente', featured: false,
+          schedule: { allDays24h: false, note: '' }
+        };
         await syncShopCloud(newShop);
         state.shops.push(newShop);
         state.merchantId = newShop.id;
         localStorage.setItem(MERCHANT_SESSION_KEY, newShop.id);
         render();
-        alertModal('Cuenta creada', 'Tu comercio quedó registrado y está pendiente de aprobación por el administrador.');
+        alertModal('Cuenta creada', 'Tu comercio quedó registrado y pendiente de aprobación.');
       } catch (err) {
-        alertModal('Error al guardar', err.message || 'No se pudo registrar el comercio.');
+        alertModal('Error al registrar', err.message || 'No se pudo crear la cuenta o guardar el comercio.');
       }
     }
 
-    function merchantLogout() {
+    async function merchantLogout() {
+      if (supabaseClient) await supabaseClient.auth.signOut();
+      state.authUser = null;
       state.merchantId = '';
+      state.adminAuth = false;
       state.merchantEditOpen = false;
       state.merchantNewBranchOpen = false;
       localStorage.removeItem(MERCHANT_SESSION_KEY);
@@ -1569,25 +1576,17 @@
         return;
       }
 
-      const coverDataUrl = await readFileAsDataUrl(coverFile);
+      const cleanWhatsapp = String(whatsapp || base.whatsapp || '').replace(/\\D/g, '');
+      if (!/^\\d{10,13}$/.test(cleanWhatsapp)) {
+        alertModal('WhatsApp requerido', 'Ingresá un WhatsApp válido para el nuevo local.');
+        return;
+      }
+      const coverUrl = await uploadMerchantImage(coverFile, 'comercio');
       const coords = window.__branchMerchantCoords || { lat: -33.3358, lng: -60.2252 };
       const branchShop = {
-        id: 'shop_' + Date.now(),
-        email: base.email,
-        password: base.password,
-        name,
-        owner: base.owner,
-        category,
-        whatsapp,
-        address,
-        lat: coords.lat,
-        lng: coords.lng,
-        instagram,
-        facebook,
-        desc,
-        cover: coverDataUrl,
-        status: 'pendiente',
-        featured: false,
+        id: '', email: base.email, owner: base.owner, name, category, type: base.type || 'producto',
+        whatsapp: cleanWhatsapp, address, lat: coords.lat, lng: coords.lng,
+        desc: desc || base.desc, cover: coverUrl, status: 'pendiente', featured: false,
         schedule: { allDays24h: false, note: '' }
       };
 
@@ -1632,16 +1631,13 @@
         return;
       }
 
-      const imgDataUrl = await readFileAsDataUrl(imgFile);
+      let imgUrl = '';
+      try { imgUrl = await uploadMerchantImage(imgFile, 'publicacion'); }
+      catch (err) { alertModal('Error con la fotografía', err.message); return; }
       const prod = {
-        id: 'prod_' + Date.now(),
-        shopId,
-        name,
-        price,
+        id: '', shopId, name, price,
         oldPrice: oldPriceRaw > price ? oldPriceRaw : null,
-        onOffer: oldPriceRaw > price,
-        desc,
-        img: imgDataUrl
+        onOffer: oldPriceRaw > price, desc, img: imgUrl
       };
 
       try {
@@ -1657,7 +1653,8 @@
     async function deleteMerchantProduct(prodId) {
       try {
         if (supabaseClient) {
-          await supabaseClient.from('products').delete().eq('id', prodId);
+          const { error } = await supabaseClient.from('publicaciones').delete().eq('id', Number(prodId));
+          if (error) throw error;
         }
         state.products = state.products.filter(p => p.id !== prodId);
         render();
@@ -1881,20 +1878,35 @@
     }
 
     // --- PANTALLA ADMINISTRADOR ---
-    function handleAdminLogin() {
-      const val = ($('#admin-pass-input')?.value || '').trim();
-      if (val !== ADMIN_PASS) {
-        alertModal('Clave incorrecta', 'La clave de administrador ingresada no es válida.');
+    async function handleAdminLogin() {
+      const email = ($('#admin-email-input')?.value || '').trim().toLowerCase();
+      const pass = ($('#admin-pass-input')?.value || '').trim();
+      if (!email || !pass) {
+        alertModal('Datos requeridos', 'Ingresá el correo y la contraseña de tu cuenta administradora.');
         return;
       }
-      state.adminAuth = true;
-      localStorage.setItem(ADMIN_SESSION_KEY, '1');
-      render();
+      try {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
+        if (error) throw error;
+        const { data: profile, error: profileError } = await supabaseClient.from('perfiles').select('rol').eq('id', data.user.id).maybeSingle();
+        if (profileError) throw profileError;
+        if (profile?.rol !== 'admin') {
+          await supabaseClient.auth.signOut();
+          throw new Error('Esta cuenta no tiene permisos de administrador en la tabla perfiles.');
+        }
+        state.authUser = data.user;
+        state.adminAuth = true;
+        await loadCloudData();
+        render();
+      } catch (err) {
+        alertModal('Acceso administrador denegado', err.message || 'No se pudo validar la cuenta.');
+      }
     }
 
-    function adminLogout() {
+    async function adminLogout() {
+      await supabaseClient.auth.signOut();
+      state.authUser = null;
       state.adminAuth = false;
-      localStorage.removeItem(ADMIN_SESSION_KEY);
       render();
     }
 
@@ -1963,8 +1975,8 @@
     async function removeShop(shopId) {
       try {
         if (supabaseClient) {
-          await supabaseClient.from('products').delete().eq('shop_id', shopId);
-          await supabaseClient.from('shops').delete().eq('id', shopId);
+          const { error } = await supabaseClient.from('comercios').delete().eq('id', Number(shopId));
+          if (error) throw error;
         }
         state.products = state.products.filter(p => p.shopId !== shopId);
         state.shops = state.shops.filter(s => s.id !== shopId);
@@ -1985,7 +1997,9 @@
           <h2 style="font-size:23px">🛡️ Acceso Administrador</h2>
 
           <div class="card">
-            <label class="m" style="display:block;font-weight:800;margin-bottom:5px">Clave de administrador</label>
+            <label class="m" style="display:block;font-weight:800;margin-bottom:5px">Correo de administrador</label>
+            <input id="admin-email-input" type="email" placeholder="tu-correo@ejemplo.com" style="margin-bottom:9px">
+            <label class="m" style="display:block;font-weight:800;margin-bottom:5px">Contraseña</label>
             <div class="pass-wrap" style="margin-bottom:12px">
               <input id="admin-pass-input" type="password" placeholder="Ingresá la clave..." onkeydown="if(event.key==='Enter')handleAdminLogin()">
               <button type="button" class="eye-btn" onclick="togglePassVis('admin-pass-input')" title="Mostrar u ocultar clave">👁️</button>
@@ -2257,23 +2271,30 @@
       });
     }
 
-    function handleMerchantLogin() {
+    async function handleMerchantLogin() {
       const email = ($('#m-email')?.value || '').trim().toLowerCase();
       const pass = ($('#m-pass')?.value || '').trim();
       if (!email || !pass) {
         alertModal('Datos requeridos', 'Ingresá tu correo electrónico y contraseña.');
         return;
       }
-      const found = state.shops.find(
-        s => !s.demo && String(s.email || '').toLowerCase() === email && String(s.password || '') === pass
-      );
-      if (!found) {
-        alertModal('Acceso inválido', 'No encontramos una cuenta con ese correo y contraseña.');
-        return;
+      try {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
+        if (error) throw error;
+        state.authUser = data.user;
+        await loadCloudData();
+        const found = state.shops.find(s => s.ownerId === data.user.id);
+        if (!found) {
+          alertModal('Cuenta sin comercio', 'La cuenta ingresó correctamente, pero todavía no tiene un comercio registrado.');
+          return;
+        }
+        state.merchantId = found.id;
+        localStorage.setItem(MERCHANT_SESSION_KEY, found.id);
+        goTab('comerciante');
+        render();
+      } catch (err) {
+        alertModal('No se pudo ingresar', err.message || 'Revisá el correo y la contraseña.');
       }
-      state.merchantId = found.id;
-      localStorage.setItem(MERCHANT_SESSION_KEY, found.id);
-      render();
     }
 
     // --- PANTALLAS PRINCIPALES ---
@@ -2549,6 +2570,10 @@
       } catch {}
       renderDrawer();
       render();
+      supabaseClient?.auth.onAuthStateChange((_event, session) => {
+        state.authUser = session?.user || null;
+        if (!state.authUser) state.adminAuth = false;
+      });
       loadCloudData();
       recordAnalyticsEvent('visits');
       mnIntroAutoTimer = setTimeout(() => {
