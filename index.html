@@ -3073,8 +3073,8 @@
 
       if (state.exploreSort === 'near' && state.userCoords) {
         list.sort((a, b) => {
-          const hasA = Number.isFinite(Number(a.lat)) && Number.isFinite(Number(a.lng));
-          const hasB = Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lng));
+          const hasA = a.lat !== null && a.lat !== undefined && a.lat !== '' && a.lng !== null && a.lng !== undefined && a.lng !== '' && Number.isFinite(Number(a.lat)) && Number.isFinite(Number(a.lng));
+          const hasB = b.lat !== null && b.lat !== undefined && b.lat !== '' && b.lng !== null && b.lng !== undefined && b.lng !== '' && Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lng));
           if (hasA !== hasB) return hasA ? -1 : 1;
           if (!hasA) return String(a.name || '').localeCompare(String(b.name || ''), 'es', { sensitivity: 'base' });
           const da = haversineKm(state.userCoords.lat, state.userCoords.lng, Number(a.lat), Number(a.lng));
