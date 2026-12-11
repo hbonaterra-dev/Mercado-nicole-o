@@ -1528,7 +1528,24 @@
     }
 
     async function loadAllDemoShops() {
-      alertModal('Función desactivada', 'La carga masiva de comercios ficticios está deshabilitada durante la migración al esquema real.');
+      if (!supabaseClient) {
+        alertModal('Sin conexión', 'No se pudo conectar con la base de datos. Recargá la página e intentá nuevamente.');
+        return;
+      }
+      try {
+        await loadCloudData();
+        const demoShops = state.shops.filter(shop => shop.demo === true && shop.status === 'aprobado');
+        const demoIds = new Set(demoShops.map(shop => shop.id));
+        const demoProducts = state.products.filter(product => demoIds.has(product.shopId));
+        alertModal(
+          'Demostraciones actualizadas',
+          'La plataforma ya utiliza el esquema real. Se actualizaron los datos desde Supabase: ' +
+          demoShops.length + ' comercios ficticios aprobados y ' + demoProducts.length +
+          ' publicaciones de demostración. No se duplicó ni se modificó ningún comercio real.'
+        );
+      } catch (err) {
+        alertModal('No se pudieron actualizar los ejemplos', err.message || 'Revisá la conexión e intentá nuevamente.');
+      }
     }
 
     function confirmDeleteAllDemoShops() {
@@ -2257,7 +2274,7 @@
               Cargá de una sola vez 35 comercios, emprendimientos y servicios ficticios de San Nicolás de los Arroyos (almacenes, carnicerías, verdulerías, panaderías, comidas caseras desde el hogar, ropa, electrónica, ferretería, estética y 10 oficios a domicilio) para mostrar la plataforma completa mientras se suman los comercios reales.
             </p>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="btn g btn-admin-sm" style="flex:1;min-width:170px" onclick="loadAllDemoShops()">✨ Cargar todos los ejemplos</button>
+              <button class="btn g btn-admin-sm" style="flex:1;min-width:170px" onclick="loadAllDemoShops()">↻ Actualizar ejemplos cargados</button>
               <button class="btn r btn-admin-sm" style="flex:1;min-width:170px" onclick="confirmDeleteAllDemoShops()">🗑️ Eliminar todos los ejemplos</button>
             </div>
           </div>
