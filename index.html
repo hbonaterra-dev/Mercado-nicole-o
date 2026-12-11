@@ -2206,50 +2206,77 @@
             <span class="top-pill">📅 ${esc(dateStr)} · 🌦️ ${esc(state.weatherText)}</span>
           </div>
 
-          <h2 style="font-size:23px">👤 Acceso y Registro para Comerciantes</h2>
+          <h2 style="font-size:23px">🏪 Sumá tu comercio gratis</h2>
+          <p class="m" style="text-align:center;max-width:520px;margin:0 auto 14px">Completá estos datos desde tu celular. Tu comercio quedará pendiente de aprobación y, una vez aprobado, aparecerá en Mercado Nicoleño.</p>
 
-          <div class="card">
-            <p class="m" style="text-align:center;margin-top:0">Ingresá con tu cuenta o creá una nueva. Al registrarte podés cargar los datos de tu comercio y esperar la aprobación del administrador para publicar.</p>
+          <div class="card" style="max-width:620px;margin-left:auto;margin-right:auto">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:11px;border-radius:13px;background:var(--bg);border:1px solid var(--l)">
+              <span style="font-size:25px">🆓</span>
+              <div><b style="display:block">Inscripción gratuita</b><span class="m">No necesitás pagar para registrar tu negocio.</span></div>
+            </div>
 
-            <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Correo electrónico *</label>
-            <input id="m-email" type="email" placeholder="comercio@ejemplo.com" style="margin-bottom:10px">
-
-            <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Contraseña *</label>
-            <div class="pass-wrap" style="margin-bottom:12px">
-              <input id="m-pass" type="password" placeholder="Mínimo 6 caracteres">
+            <div style="font-weight:900;font-size:15px;margin:4px 0 9px">1. Creá tu acceso</div>
+            <label class="m" for="m-email" style="display:block;font-weight:800;margin-bottom:4px">Correo electrónico *</label>
+            <input id="m-email" type="email" autocomplete="email" placeholder="tunegocio@ejemplo.com" style="margin-bottom:10px">
+            <label class="m" for="m-pass" style="display:block;font-weight:800;margin-bottom:4px">Contraseña *</label>
+            <div class="pass-wrap" style="margin-bottom:8px">
+              <input id="m-pass" type="password" autocomplete="new-password" placeholder="Al menos 6 caracteres">
               <button type="button" class="eye-btn" onclick="togglePassVis('m-pass')" title="Mostrar u ocultar contraseña">👁️</button>
             </div>
 
             <hr class="dashed-sep">
-            <div style="font-weight:900;margin-bottom:8px">Datos de tu comercio y cuenta:</div>
-
-            <input id="m-shop-name" placeholder="Nombre del comercio *" style="margin-bottom:9px">
-            <input id="m-owner" placeholder="Nombre y apellido del comerciante *" style="margin-bottom:9px">
-            <select id="m-cat" style="margin-bottom:9px">
+            <div style="font-weight:900;font-size:15px;margin:4px 0 9px">2. Contanos sobre tu negocio</div>
+            <label class="m" for="m-shop-name" style="display:block;font-weight:800;margin-bottom:4px">Nombre del comercio *</label>
+            <input id="m-shop-name" autocomplete="organization" placeholder="Ej.: Almacén La Esquina" style="margin-bottom:10px">
+            <label class="m" for="m-owner" style="display:block;font-weight:800;margin-bottom:4px">Tu nombre y apellido *</label>
+            <input id="m-owner" autocomplete="name" placeholder="Quién estará a cargo del comercio" style="margin-bottom:10px">
+            <label class="m" for="m-cat" style="display:block;font-weight:800;margin-bottom:4px">Rubro *</label>
+            <select id="m-cat" style="margin-bottom:10px">
               ${RUBROS.map(r => `<option value="${esc(r.name)}">${esc(r.name)}</option>`).join('')}
             </select>
-            <select id="m-type" style="margin-bottom:9px">
-              <option value="producto">Publico productos</option>
+            <label class="m" for="m-type" style="display:block;font-weight:800;margin-bottom:4px">¿Qué ofrecés?</label>
+            <select id="m-type" style="margin-bottom:2px">
+              <option value="producto">Vendo productos</option>
               <option value="servicio">Ofrezco servicios</option>
             </select>
-            <input id="m-wa" placeholder="WhatsApp con característica * (ej: 3364123456)" style="margin-bottom:9px">
 
-            <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Dirección del local *</label>
-            <input id="m-addr" placeholder="Calle y altura (ej: Mitre 450)" style="margin-bottom:9px">
-            <button type="button" class="btn s" style="width:100%;margin-bottom:9px" onclick="fillMerchantGeo()">📍 Usar ubicación</button>
-            <button type="button" class="btn r" style="width:100%;margin-bottom:10px" onclick="clearMerchantForm()">🧹 Limpiar</button>
+            <hr class="dashed-sep">
+            <div style="font-weight:900;font-size:15px;margin:4px 0 9px">3. Cómo te encuentran</div>
+            <label class="m" for="m-wa" style="display:block;font-weight:800;margin-bottom:4px">WhatsApp de contacto *</label>
+            <input id="m-wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ej.: 3364123456" style="margin-bottom:10px">
+            <label class="m" for="m-addr" style="display:block;font-weight:800;margin-bottom:4px">Dirección del comercio *</label>
+            <input id="m-addr" autocomplete="street-address" placeholder="Calle y altura, localidad" style="margin-bottom:8px">
+            <button type="button" class="btn s" style="width:100%;margin:0 0 5px" onclick="fillMerchantGeo()">📍 Usar mi ubicación para marcar el local</button>
+            <p class="m" style="margin:4px 0 0">La ubicación es opcional. Si no la compartís, podés ingresar la dirección manualmente.</p>
 
-            <input id="m-ig" placeholder="Instagram (opcional · @usuario o enlace)" style="margin-bottom:9px">
-            <input id="m-fb" placeholder="Facebook (opcional · usuario o enlace)" style="margin-bottom:9px">
-            <textarea id="m-desc" rows="3" placeholder="Descripción del comercio (mínimo 20 caracteres) *" style="margin-bottom:10px"></textarea>
+            <hr class="dashed-sep">
+            <label class="m" for="m-desc" style="display:block;font-weight:800;margin-bottom:4px">Descripción del comercio *</label>
+            <textarea id="m-desc" rows="3" maxlength="600" placeholder="Contá brevemente qué vendés o qué servicios ofrecés (mínimo 20 caracteres)" style="margin-bottom:5px"></textarea>
+            <p class="m" style="margin:0">Con una descripción de al menos 20 caracteres, los clientes podrán conocer mejor tu negocio.</p>
 
-            <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Foto de portada del comercio (opcional)</label>
-            <input id="m-cover" type="file" accept="image/*" style="margin-bottom:14px">
+            <details style="margin-top:13px;padding:11px;border:1px solid var(--l);border-radius:12px;background:var(--bg)">
+              <summary style="font-weight:800;cursor:pointer;color:var(--b)">Agregar redes sociales y foto (opcional)</summary>
+              <div style="padding-top:12px">
+                <label class="m" for="m-ig" style="display:block;font-weight:800;margin-bottom:4px">Instagram</label>
+                <input id="m-ig" placeholder="@usuario o enlace" style="margin-bottom:10px">
+                <label class="m" for="m-fb" style="display:block;font-weight:800;margin-bottom:4px">Facebook</label>
+                <input id="m-fb" placeholder="Usuario o enlace" style="margin-bottom:10px">
+                <label class="m" for="m-cover" style="display:block;font-weight:800;margin-bottom:4px">Foto de portada</label>
+                <input id="m-cover" type="file" accept="image/*" style="margin-bottom:5px">
+                <p class="m" style="margin:3px 0 0">Podés agregar estos datos más adelante desde tu cuenta.</p>
+              </div>
+            </details>
 
-            <div style="display:flex;flex-direction:column;gap:9px">
-              <button type="button" class="btn" style="width:100%" onclick="handleMerchantLogin()">🔑 Ingresar</button>
-              <button type="button" class="btn g" style="width:100%" onclick="handleMerchantRegister()">✨ Crear cuenta de comerciante</button>
+            <button type="button" class="btn g" style="width:100%;margin-top:15px;min-height:48px" onclick="handleMerchantRegister()">✨ Registrar mi comercio gratis</button>
+            <p class="m" style="text-align:center;margin:8px 0 0">Al registrarte, tu comercio quedará pendiente de revisión.</p>
+
+            <hr class="dashed-sep">
+            <div style="text-align:center">
+              <b>¿Ya tenés una cuenta?</b>
+              <p class="m" style="margin:4px 0 9px">Ingresá para administrar tu comercio.</p>
+              <button type="button" class="btn b" style="width:100%" onclick="handleMerchantLogin()">🔑 Ya tengo una cuenta · Ingresar</button>
             </div>
+            <button type="button" class="btn s" style="width:100%;margin-top:12px" onclick="clearMerchantForm()">Limpiar formulario</button>
           </div>
         `;
       }
