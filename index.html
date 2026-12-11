@@ -1339,45 +1339,17 @@
 
     // --- FARMACIAS Y EMERGENCIAS ---
     function openFarmaciasModal() {
-      const dateStr = new Date().toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-      let list = FARMACIAS_TURNO_SN.map(f => {
-        const km = (state.userCoords && typeof f.lat === 'number' && typeof f.lng === 'number')
-          ? haversineKm(state.userCoords.lat, state.userCoords.lng, f.lat, f.lng)
-          : null;
-        return { ...f, km };
-      });
-      if (state.userCoords) {
-        list.sort((a, b) => (a.km ?? 999) - (b.km ?? 999));
-      }
       showModal(`
-        <h3 style="margin-top:0;font-size:20px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap">
-          <span style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:#1f9d55;color:#fff;font-size:25px;font-weight:900;box-shadow:0 2px 6px rgba(31,157,85,0.35)">✚</span>
-          <span>Farmacias de Turno Hoy (${list.length} en San Nicolás)</span>
-        </h3>
-        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px">
-          <button class="btn s" onclick="requestUserLocationForFarmacias()">📍 ${state.userCoords ? 'Actualizar cercanía' : 'Ordenar por cercanía'}</button>
-          <button class="btn s" onclick="closeModal()">✕ Cerrar</button>
+        <h3 style="margin-top:0;font-size:20px;text-align:center">✚ Farmacias de turno · San Nicolás</h3>
+        <p class="m" style="text-align:center;margin:0 0 14px">La guardia cambia todos los días a las 08:30. Para evitar mostrar farmacias que ya no están de turno, consultá el listado actualizado del día.</p>
+        <div class="card" style="text-align:center;padding:16px;margin-bottom:10px">
+          <div style="font-size:34px;margin-bottom:8px">🌙</div>
+          <h4 style="margin:4px 0 10px">Farmacias de guardia hoy</h4>
+          <a class="btn g" style="width:100%" href="https://buscandofarmacias.com.ar/farmacias-de-turno/san-nicolas/" target="_blank" rel="noopener">📍 Ver farmacias de turno, teléfonos y direcciones</a>
+          <a class="btn b" style="width:100%;margin-top:8px" href="https://www.turnofarmacia.com.ar/" target="_blank" rel="noopener">🔎 Consultar otra fuente de turnos</a>
         </div>
-        <p class="m" style="margin:0 0 12px;text-align:center">Listado actualizado automáticamente para hoy (${esc(dateStr)})${state.userCoords ? ' · Ordenadas desde tu ubicación' : ''}:</p>
-        ${list.map((f, idx) => {
-          const mapsUrl = (typeof f.lat === 'number' && typeof f.lng === 'number')
-            ? `https://www.google.com/maps?q=${f.lat},${f.lng}`
-            : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.address + ', San Nicolás de los Arroyos')}`;
-          return `
-            <div class="card" style="text-align:center;padding:13px;margin-bottom:10px">
-              <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:6px">
-                <span class="tag dom">De turno hoy</span>
-                ${f.km != null ? `<span class="tag b">${idx === 0 ? '📍 Más cercana · ' : '📍 '}A ${f.km.toFixed(1)} km</span>` : ''}
-              </div>
-              <h4 style="margin:4px 0;font-size:16px">${esc(f.name)}</h4>
-              <div class="m" style="margin-bottom:10px">📍 ${esc(f.address)}</div>
-              <div style="display:flex;flex-direction:column;gap:7px">
-                <a class="btn g" style="width:100%" href="tel:${esc(f.tel)}">📞 Llamar (${esc(f.phone)})</a>
-                <a class="btn b" style="width:100%" href="${esc(mapsUrl)}" target="_blank" rel="noopener">🗺️ Ver ubicación en el mapa</a>
-              </div>
-            </div>
-          `;
-        }).join('')}
+        <p class="m" style="text-align:center;margin:10px 2px 0">Llamá antes de salir para confirmar que la farmacia esté atendiendo y tenga el medicamento que necesitás.</p>
+        <div style="text-align:center;margin-top:12px"><button class="btn s" onclick="closeModal()">✕ Cerrar</button></div>
       `);
     }
 
