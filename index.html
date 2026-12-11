@@ -1550,6 +1550,14 @@
         }
         renderDrawer();
         render();
+        const sharedShopId = new URLSearchParams(window.location.search).get('comercio');
+        if (sharedShopId) {
+          const sharedShop = state.shops.find(shop => String(shop.id) === sharedShopId && shop.status === 'aprobado' && !shop.demo);
+          if (sharedShop) {
+            window.history.replaceState(null, '', window.location.pathname);
+            openShopDetailModal(sharedShop.id);
+          }
+        }
       } catch (e) {
         console.error('Error cargando Mercado Nicoleño:', e);
         alertModal('Error de conexión', e.message || 'No se pudieron cargar los comercios.');
@@ -2742,10 +2750,32 @@
           </div>
           <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px">
             <button class="btn b" style="width:100%" onclick="openShopDetailModal('${esc(s.id)}')">🛍️ Ver ficha y publicaciones (${prodsCount})</button>
+            ${!s.demo ? `<button class="btn s" style="width:100%" onclick="shareShop('${esc(s.id)}')">↗️ Compartir comercio</button>` : ''}
             ${waLink ? `<a class="btn g" style="width:100%" href="${esc(waLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('waClicks','${esc(s.id)}')">💬 Contactar por WhatsApp</a>` : ''}
           </div>
         </div>
       `;
+    }
+
+    async function shareShop(shopId) {
+      const shop = state.shops.find(item => String(item.id) === String(shopId));
+      if (!shop || shop.demo || shop.status !== 'aprobado') return;
+      const shareUrl = new URL(window.location.href);
+      shareUrl.search = '';
+      shareUrl.hash = '';
+      shareUrl.searchParams.set('comercio', String(shop.id));
+      const text = `Mirá ${shop.name} en Mercado Nicoleño. ${shop.category ? shop.category + '. ' : ''}Descubrí comercios y servicios de tu ciudad.`;
+      const shareData = { title: shop.name + ' · Mercado Nicoleño', text, url: shareUrl.toString() };
+      if (navigator.share) {
+        try {
+          await navigator.share(shareData);
+          return;
+        } catch (err) {
+          if (err?.name === 'AbortError') return;
+        }
+      }
+      const whatsappUrl = 'https://wa.me/?text=' + encodeURIComponent(text + ' ' + shareUrl.toString());
+      window.open(whatsappUrl, '_blank', 'noopener');
     }
 
     function openShopDetailModal(shopId) {
@@ -2774,6 +2804,7 @@
         ${s.demo ? '<div class="tag demo" style="display:block;text-align:center;white-space:normal;margin:8px 0">Comercio de demostración · Dirección, precios y datos de contacto ilustrativos. No contactar ni trasladarse.</div>' : ''}
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+          ${!s.demo ? `<button class="btn s" style="flex:1;min-width:150px" onclick="shareShop('${esc(s.id)}')">↗️ Compartir comercio</button>` : ''}
           ${waLink ? `<a class="btn g" style="flex:1;min-width:150px" href="${esc(waLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('waClicks','${esc(s.id)}')">💬 WhatsApp</a>` : ''}
           ${igLink ? `<a class="btn s" style="flex:1;min-width:150px" href="${esc(igLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('igClicks','${esc(s.id)}')">📸 Instagram</a>` : ''}
           ${!s.demo && s.serviceMode !== 'a_domicilio' ? `<a class="btn b" style="flex:1;min-width:150px" href="${esc(mapsLink)}" target="_blank" rel="noopener">🗺️ Cómo llegar</a>` : ''}
