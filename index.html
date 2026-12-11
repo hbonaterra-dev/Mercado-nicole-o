@@ -1189,16 +1189,18 @@
         categoria: shop.category,
         tipo: shop.type || 'producto',
         direccion: shop.address,
-        whatsapp: String(shop.whatsapp || '').replace(/\\D/g, ''),
+        whatsapp: String(shop.whatsapp || '').replace(/\D/g, ''),
         email: shop.email || state.authUser.email || '',
         descripcion: shop.desc,
         horarios: shop.schedule?.note || '',
+        instagram: shop.instagram || null,
+        facebook: shop.facebook || null,
         foto_url: shop.cover || null,
         lat: Number.isFinite(Number(shop.lat)) ? Number(shop.lat) : null,
         lng: Number.isFinite(Number(shop.lng)) ? Number(shop.lng) : null
       };
       let query = supabaseClient.from('comercios');
-      if (shop.id && /^\\d+$/.test(String(shop.id))) {
+      if (shop.id && /^\d+$/.test(String(shop.id))) {
         const { data, error } = await query.update(payload).eq('id', Number(shop.id)).select().single();
         if (error) throw error;
         shop.id = String(data.id);
@@ -1227,7 +1229,7 @@
         tipo: 'Producto'
       };
       let query = supabaseClient.from('publicaciones');
-      if (prod.id && /^\\d+$/.test(String(prod.id))) {
+      if (prod.id && /^\d+$/.test(String(prod.id))) {
         const { data, error } = await query.update(payload).eq('id', Number(prod.id)).select().single();
         if (error) throw error;
         prod.id = String(data.id);
@@ -1427,8 +1429,8 @@
         return;
       }
 
-      const cleanWhatsapp = whatsapp.replace(/\\D/g, '');
-      if (!/^\\d{10,13}$/.test(cleanWhatsapp)) {
+      const cleanWhatsapp = whatsapp.replace(/\D/g, '');
+      if (!/^\d{10,13}$/.test(cleanWhatsapp)) {
         alertModal('WhatsApp requerido', 'Ingresá un WhatsApp válido con característica y número (10 a 13 dígitos).');
         return;
       }
@@ -1576,8 +1578,8 @@
         return;
       }
 
-      const cleanWhatsapp = String(whatsapp || base.whatsapp || '').replace(/\\D/g, '');
-      if (!/^\\d{10,13}$/.test(cleanWhatsapp)) {
+      const cleanWhatsapp = String(whatsapp || base.whatsapp || '').replace(/\D/g, '');
+      if (!/^\d{10,13}$/.test(cleanWhatsapp)) {
         alertModal('WhatsApp requerido', 'Ingresá un WhatsApp válido para el nuevo local.');
         return;
       }
