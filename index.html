@@ -1130,6 +1130,8 @@
 
     const $ = sel => document.querySelector(sel);
     const esc = v => String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    // Serializa argumentos JS y escapa el atributo HTML para evitar inyección desde datos comerciales.
+    const jsArg = value => esc(JSON.stringify(String(value ?? '')).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026'));
 
     const DAYS_WEEK = [
       { key: 'lun', label: 'Lunes' },
@@ -1261,8 +1263,9 @@
     function isShopOpenNow(shop) {
       if (shop.serviceMode === 'a_domicilio') return true;
       const sc = shop.schedule;
-      if (!sc) return true;
+      if (!sc) return null;
       if (sc.allDays24h) return true;
+      if (!sc.days || !Object.keys(sc.days).length) return null;
       const keys = ['dom', 'lun', 'mar', 'mie', 'jue', 'vie', 'sab'];
       const now = new Date();
       const dayCfg = sc.days && sc.days[keys[now.getDay()]];
@@ -1516,7 +1519,7 @@
           lat: row.lat,
           lng: row.lng,
           schedule: { note: row.horarios || '' },
-          serviceMode: row.tipo === 'servicio' ? 'a_domicilio' : 'local',
+          serviceMode: null,
           demo: Boolean(row.es_demo)
         }));
         state.products = (postRows || []).map(row => ({
@@ -2321,7 +2324,7 @@
             <div style="font-weight:900;font-size:14px;margin-bottom:8px">🏬 Mis locales asociados a ${esc(shop.email)} (${accountShops.length})</div>
             <div style="display:flex;gap:7px;flex-wrap:wrap">
               ${accountShops.map(st => `
-                <button type="button" class="btn ${st.id === shop.id ? '' : 's'} btn-admin-sm" onclick="switchMerchantShop('${esc(st.id)}')">
+                <button type="button" class="btn ${st.id === shop.id ? '' : 's'} btn-admin-sm" onclick="switchMerchantShop(${jsArg(st.id)})">
                   ${esc(st.name)} ${st.status === 'aprobado' ? '✅' : '⏳'}
                 </button>
               `).join('')}
@@ -2335,7 +2338,7 @@
             <span class="tag b">${esc(shop.category)}</span>
             ${shop.pendingEdit ? '<span class="tag">📝 Edición de datos pendiente de aprobación</span>' : ''}
           </div>
-          ${shop.cover ? `<img src="${esc(shop.cover)}" alt="${esc(shop.name)}" class="shop-cover" style="height:140px;cursor:zoom-in" onclick="openImageLightbox('${esc(shop.cover)}','${esc(shop.name)}','Foto de portada')">` : ''}
+          ${shop.cover ? `<img src="${esc(shop.cover)}" alt="${esc(shop.name)}" class="shop-cover" style="height:140px;cursor:zoom-in" onclick="openImageLightbox(${jsArg(shop.cover)},${jsArg(shop.name)},'Foto de portada')">` : ''}
           <div class="m">👤 ${esc(shop.owner || '')} · 📍 ${esc(shop.address || '')}</div>
           ${shop.whatsapp ? `<div class="m">💬 WhatsApp: ${esc(shop.whatsapp)}</div>` : ''}
           ${shop.desc ? `<div class="m" style="margin-top:4px">${esc(shop.desc)}</div>` : ''}
@@ -2394,7 +2397,7 @@
               </div>
             </details>
             <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
-              <button type="button" class="btn g" style="width:100%;min-height:46px" onclick="handleSaveMerchantProfileEdit('${esc(shop.id)}')">💾 Guardar cambios del comercio</button>
+              <button type="button" class="btn g" style="width:100%;min-height:46px" onclick="handleSaveMerchantProfileEdit(${jsArg(shop.id)})">💾 Guardar cambios del comercio</button>
               <button type="button" class="btn s" style="width:100%" onclick="state.merchantEditOpen=false;render()">Cancelar</button>
             </div>
           </div>
@@ -2423,7 +2426,7 @@
             <input id="branch-cover" type="file" accept="image/*" style="margin-bottom:12px">
 
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn g" style="flex:1" onclick="handleCreateAdditionalBranch('${esc(shop.id)}')">✨ Registrar local para aprobación</button>
+              <button type="button" class="btn g" style="flex:1" onclick="handleCreateAdditionalBranch(${jsArg(shop.id)})">✨ Registrar local para aprobación</button>
               <button type="button" class="btn s" onclick="state.merchantNewBranchOpen=false;render()">Cancelar</button>
             </div>
           </div>
@@ -2446,7 +2449,7 @@
           </label>
           <label class="m" for="m-sched-note" style="display:block;font-weight:800;margin-bottom:4px">Días y horarios habituales</label>
           <textarea id="m-sched-note" rows="2" maxlength="250" placeholder="Ej.: Lunes a sábados de 8:30 a 13:00 y de 16:30 a 20:30" style="margin-bottom:10px">${esc(shop.schedule?.note || '')}</textarea>
-          <button type="button" class="btn b" style="width:100%;min-height:44px" onclick="saveMerchantSchedule('${esc(shop.id)}')">💾 Guardar horarios</button>
+          <button type="button" class="btn b" style="width:100%;min-height:44px" onclick="saveMerchantSchedule(${jsArg(shop.id)})">💾 Guardar horarios</button>
         </div>
 
         <div class="card">
@@ -2459,7 +2462,7 @@
           <input id="p-desc" placeholder="Descripción breve, marca o presentación" style="margin-bottom:8px">
           <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Fotografía del producto</label>
           <input id="p-img" type="file" accept="image/*" style="margin-bottom:10px">
-          <button class="btn g" style="width:100%" onclick="handleAddMerchantProduct('${esc(shop.id)}')">${shop.type === 'servicio' ? '🧰 Guardar servicio' : '📦 Guardar producto'}</button>
+          <button class="btn g" style="width:100%" onclick="handleAddMerchantProduct(${jsArg(shop.id)})">${shop.type === 'servicio' ? '🧰 Guardar servicio' : '📦 Guardar producto'}</button>
         </div>
 
         <div class="card">
@@ -2469,7 +2472,7 @@
             const editing = String(state.merchantProductEditId) === String(p.id);
             return `
               <div style="background:var(--bg);border:1px solid var(--l);border-radius:12px;padding:14px 10px;margin-bottom:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center">
-                ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" style="width:76px;height:76px;object-fit:cover;border-radius:10px;cursor:zoom-in" onclick="openImageLightbox('${esc(pImg)}','${esc(p.name)}','$${Number(p.price).toLocaleString('es-AR')}')">` : ''}
+                ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" style="width:76px;height:76px;object-fit:cover;border-radius:10px;cursor:zoom-in" onclick="openImageLightbox(${jsArg(pImg)},${jsArg(p.name)},'$${Number(p.price).toLocaleString('es-AR')}')">` : ''}
                 <div style="width:100%;text-align:center">
                   <b style="display:block;text-align:center">${esc(p.name)}</b>
                   <div style="color:var(--o);font-weight:800;text-align:center">$${Number(p.price).toLocaleString('es-AR')}</div>
@@ -2485,13 +2488,13 @@
                     <input id="edit-p-desc" value="${esc(p.desc || '')}" placeholder="Descripción breve, marca o presentación" style="margin-bottom:8px">
                     <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Reemplazar fotografía (opcional)</label>
                     <input id="edit-p-img" type="file" accept="image/*" style="margin-bottom:10px">
-                    <button type="button" class="btn g" style="width:100%;margin-bottom:7px" onclick="handleSaveMerchantProductEdit('${esc(p.id)}','${esc(shop.id)}')">💾 Guardar cambios</button>
+                    <button type="button" class="btn g" style="width:100%;margin-bottom:7px" onclick="handleSaveMerchantProductEdit(${jsArg(p.id)},${jsArg(shop.id)})">💾 Guardar cambios</button>
                     <button type="button" class="btn s" style="width:100%" onclick="state.merchantProductEditId='';render()">Cancelar</button>
                   </div>
                 ` : `
                   <div style="display:flex;gap:8px;width:100%">
-                    <button type="button" class="btn b btn-admin-sm" style="flex:1" onclick="state.merchantProductEditId='${esc(p.id)}';render()">✏️ Editar</button>
-                    <button type="button" class="btn r btn-admin-sm" style="flex:1" onclick="deleteMerchantProduct('${esc(p.id)}')">🗑️ Eliminar</button>
+                    <button type="button" class="btn b btn-admin-sm" style="flex:1" onclick="state.merchantProductEditId=${jsArg(p.id)};render()">✏️ Editar</button>
+                    <button type="button" class="btn r btn-admin-sm" style="flex:1" onclick="deleteMerchantProduct(${jsArg(p.id)})">🗑️ Eliminar</button>
                   </div>
                 `}
               </div>
@@ -2684,8 +2687,8 @@
                   <div class="m">🏷️ ${esc(s.category)} · 👤 ${esc(s.owner || '')} · 📍 ${esc(s.address || '')}</div>
                 </div>
                 <div style="display:flex;gap:6px">
-                  <button class="btn g btn-admin-sm" onclick="approveShop('${esc(s.id)}')">✅ Aprobar</button>
-                  <button class="btn r btn-admin-sm" onclick="removeShop('${esc(s.id)}')">🗑️ Rechazar</button>
+                  <button class="btn g btn-admin-sm" onclick="approveShop(${jsArg(s.id)})">✅ Aprobar</button>
+                  <button class="btn r btn-admin-sm" onclick="removeShop(${jsArg(s.id)})">🗑️ Rechazar</button>
                 </div>
               </div>
             `).join('') : '<p class="m" style="margin:0">No hay solicitudes pendientes de aprobación.</p>'}
@@ -2704,12 +2707,12 @@
                   ${pe.desc ? `<div class="m" style="margin-top:4px">📝 ${esc(pe.desc)}</div>` : ''}
                   ${pe.cover && pe.cover !== s.cover ? `
                     <div style="margin-top:6px">
-                      <button type="button" class="btn s btn-admin-sm" onclick="openImageLightbox('${esc(pe.cover)}','Nueva portada propuesta · ${esc(pe.name || s.name)}','Pendiente de aprobación')">🖼️ Ver nueva foto de portada</button>
+                      <button type="button" class="btn s btn-admin-sm" onclick="openImageLightbox(${jsArg(pe.cover)},${jsArg('Nueva portada propuesta · ' + (pe.name || s.name))},${jsArg('Pendiente de aprobación')})">🖼️ Ver nueva foto de portada</button>
                     </div>
                   ` : ''}
                   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
-                    <button class="btn g btn-admin-sm" onclick="approveShopEdit('${esc(s.id)}')">✅ Aprobar cambios</button>
-                    <button class="btn r btn-admin-sm" onclick="rejectShopEdit('${esc(s.id)}')">✕ Rechazar cambios</button>
+                    <button class="btn g btn-admin-sm" onclick="approveShopEdit(${jsArg(s.id)})">✅ Aprobar cambios</button>
+                    <button class="btn r btn-admin-sm" onclick="rejectShopEdit(${jsArg(s.id)})">✕ Rechazar cambios</button>
                   </div>
                 </div>
               `;
@@ -2729,8 +2732,8 @@
                   <div class="m">🏷️ ${esc(s.category)} · 📍 ${esc(s.address || 'San Nicolás')}</div>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap">
-                  <button class="btn ${s.featured ? '' : 's'} btn-admin-sm" onclick="toggleFeatured('${esc(s.id)}')">${s.featured ? '⭐ Destacado' : '☆ Destacar'}</button>
-                  <button class="btn r btn-admin-sm" onclick="removeShop('${esc(s.id)}')">🗑️ Eliminar</button>
+                  <button class="btn ${s.featured ? '' : 's'} btn-admin-sm" onclick="toggleFeatured(${jsArg(s.id)})">${s.featured ? '⭐ Destacado' : '☆ Destacar'}</button>
+                  <button class="btn r btn-admin-sm" onclick="removeShop(${jsArg(s.id)})">🗑️ Eliminar</button>
                 </div>
               </div>
             `).join('') : '<p class="m" style="margin-bottom:0">No hay comercios aprobados todavía.</p>'}
@@ -2776,15 +2779,15 @@
       return `
         <div class="shop-card">
           <div>
-            ${s.cover ? `<img src="${esc(s.cover)}" alt="${esc(s.name)}" class="shop-cover" style="cursor:zoom-in" onclick="openImageLightbox('${esc(s.cover)}','${esc(s.name)}','${esc(s.category)} · ${esc(s.address || '')}')">` : ''}
+            ${s.cover ? `<img src="${esc(s.cover)}" alt="${esc(s.name)}" class="shop-cover" style="cursor:zoom-in" onclick="openImageLightbox(${jsArg(s.cover)},${jsArg(s.name)},${jsArg(s.category + ' · ' + (s.address || ''))})">` : ''}
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px">
               <div style="display:flex;gap:5px;flex-wrap:wrap">
                 <span class="tag b">${esc(s.category)}</span>
-                <span class="tag ${openNow ? 'dom' : 'gray'}">${openNow ? '🟢 Abierto' : '🔴 Cerrado'}</span>
+                <span class="tag ${openNow === true ? 'dom' : 'gray'}">${openNow === true ? '🟢 Abierto' : openNow === false ? '🔴 Cerrado' : '🕒 Consultar horario'}</span>
                 ${km != null ? `<span class="tag">📍 ${km.toFixed(1)} km</span>` : ''}
                 ${s.demo ? '<span class="tag demo">Ejemplo</span>' : ''}
               </div>
-              <button class="fav-btn" onclick="toggleFavorite('${esc(s.id)}')" title="${isFav ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${isFav ? '❤️' : '🤍'}</button>
+              <button class="fav-btn" onclick="toggleFavorite(${jsArg(s.id)})" title="${isFav ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${isFav ? '❤️' : '🤍'}</button>
             </div>
             <h3 style="margin:4px 0;text-align:center;font-size:17px">${esc(s.name)}</h3>
             <div class="m" style="margin-bottom:4px;text-align:center">📍 ${esc(s.address || 'San Nicolás de los Arroyos')}</div>
@@ -2793,9 +2796,9 @@
             ${s.demo ? '<div class="tag demo" style="display:block;text-align:center;white-space:normal;margin:8px 0">Ejemplo de demostración · Dirección, precios y datos de contacto ilustrativos. No contactar ni trasladarse.</div>' : ''}
           </div>
           <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px">
-            <button class="btn b" style="width:100%" onclick="openShopDetailModal('${esc(s.id)}')">🛍️ Ver ficha y publicaciones (${prodsCount})</button>
-            ${!s.demo ? `<button class="btn s" style="width:100%" onclick="shareShop('${esc(s.id)}')">↗️ Compartir comercio</button>` : ''}
-            ${waLink ? `<a class="btn g" style="width:100%" href="${esc(waLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('waClicks','${esc(s.id)}')">💬 Contactar por WhatsApp</a>` : ''}
+            <button class="btn b" style="width:100%" onclick="openShopDetailModal(${jsArg(s.id)})">🛍️ Ver ficha y publicaciones (${prodsCount})</button>
+            ${!s.demo ? `<button class="btn s" style="width:100%" onclick="shareShop(${jsArg(s.id)})">↗️ Compartir comercio</button>` : ''}
+            ${waLink ? `<a class="btn g" style="width:100%" href="${esc(waLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('waClicks',${jsArg(s.id)})">💬 Contactar por WhatsApp</a>` : ''}
           </div>
         </div>
       `;
@@ -2840,7 +2843,7 @@
           <span class="tag b">${esc(s.category)}</span>
           <button class="btn s btn-admin-sm" onclick="closeModal()">✕ Cerrar</button>
         </div>
-        ${s.cover ? `<img src="${esc(s.cover)}" alt="${esc(s.name)}" class="shop-cover" style="height:175px;cursor:zoom-in" onclick="openImageLightbox('${esc(s.cover)}','${esc(s.name)}','${esc(s.address || '')}')">` : ''}
+        ${s.cover ? `<img src="${esc(s.cover)}" alt="${esc(s.name)}" class="shop-cover" style="height:175px;cursor:zoom-in" onclick="openImageLightbox(${jsArg(s.cover)},${jsArg(s.name)},${jsArg(s.address || '')})">` : ''}
         <h3 style="margin:4px 0;text-align:center;font-size:21px">${esc(s.name)}</h3>
         <div class="m" style="text-align:center">📍 ${esc(s.address || 'San Nicolás de los Arroyos')}</div>
         <div class="m" style="margin-bottom:8px;text-align:center">🕒 ${esc(getScheduleSummary(s))}</div>
@@ -2848,9 +2851,9 @@
         ${s.demo ? '<div class="tag demo" style="display:block;text-align:center;white-space:normal;margin:8px 0">Comercio de demostración · Dirección, precios y datos de contacto ilustrativos. No contactar ni trasladarse.</div>' : ''}
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
-          ${!s.demo ? `<button class="btn s" style="flex:1;min-width:150px" onclick="shareShop('${esc(s.id)}')">↗️ Compartir comercio</button>` : ''}
-          ${waLink ? `<a class="btn g" style="flex:1;min-width:150px" href="${esc(waLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('waClicks','${esc(s.id)}')">💬 WhatsApp</a>` : ''}
-          ${igLink ? `<a class="btn s" style="flex:1;min-width:150px" href="${esc(igLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('igClicks','${esc(s.id)}')">📸 Instagram</a>` : ''}
+          ${!s.demo ? `<button class="btn s" style="flex:1;min-width:150px" onclick="shareShop(${jsArg(s.id)})">↗️ Compartir comercio</button>` : ''}
+          ${waLink ? `<a class="btn g" style="flex:1;min-width:150px" href="${esc(waLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('waClicks',${jsArg(s.id)})">💬 WhatsApp</a>` : ''}
+          ${igLink ? `<a class="btn s" style="flex:1;min-width:150px" href="${esc(igLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('igClicks',${jsArg(s.id)})">📸 Instagram</a>` : ''}
           ${!s.demo && s.serviceMode !== 'a_domicilio' ? `<a class="btn b" style="flex:1;min-width:150px" href="${esc(mapsLink)}" target="_blank" rel="noopener">🗺️ Cómo llegar</a>` : ''}
         </div>
 
@@ -2861,7 +2864,7 @@
           const specs = formatProductSpecs(p);
           return `
             <div style="background:var(--bg);border:1px solid var(--l);border-radius:12px;padding:10px;margin-bottom:8px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
-              ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" style="width:64px;height:64px;object-fit:cover;border-radius:9px;flex-shrink:0;cursor:zoom-in" onclick="openImageLightbox('${esc(pImg)}','${esc(p.name)}','${esc(s.name)} · $${Number(p.price).toLocaleString('es-AR')}')">` : ''}
+              ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" style="width:64px;height:64px;object-fit:cover;border-radius:9px;flex-shrink:0;cursor:zoom-in" onclick="openImageLightbox(${jsArg(pImg)},${jsArg(p.name)},${jsArg(s.name + ' · " + Number(p.price).toLocaleString('es-AR'))})">` : ''}
               <div style="width:100%;text-align:center">
                 <div style="font-weight:800">${esc(p.name)}</div>
                 <div class="m" style="font-size:11px">${esc(p.type || 'Producto')}</div>
@@ -2983,7 +2986,7 @@
         <section class="mn-catalog-panel" aria-label="Rubros e información útil">
           <section class="mn-category-grid" aria-label="Rubros comerciales">
             ${homeRubros.map(r => `
-              <button class="mn-category" onclick="selectHomeRubro('${esc(r.name)}')">
+              <button class="mn-category" onclick="selectHomeRubro(${jsArg(r.name)})">
                 <span>${r.icons}</span><strong>${esc(r.name === 'Verdulería y Frutería' ? 'Verdulería' : r.name === 'Ropa y Calzado' ? 'Ropa y calzado' : r.name)}</strong>
               </button>
             `).join('')}
@@ -3063,7 +3066,7 @@
       let list = state.shops.filter(s => {
         if (s.status !== 'aprobado') return false;
         if (state.exploreRubro && !shopMatchesRubro(s.category, state.exploreRubro)) return false;
-        if (state.exploreOnlyOpen && !isShopOpenNow(s)) return false;
+        if (state.exploreOnlyOpen && isShopOpenNow(s) !== true) return false;
         if (q) {
           const shopProds = state.products.filter(p => p.shopId === s.id).map(p => [p.name, p.desc].join(' ')).join(' ');
           const hay = [s.name, s.category, s.address, s.desc, shopProds].join(' ');
@@ -3174,13 +3177,13 @@
               return `
                 <div class="shop-card">
                   <div>
-                    ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" class="shop-cover" style="cursor:zoom-in" onclick="openImageLightbox('${esc(pImg)}','${esc(p.name)}','${esc(s.name)} · $${Number(p.price).toLocaleString('es-AR')}')">` : ''}
+                    ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" class="shop-cover" style="cursor:zoom-in" onclick="openImageLightbox(${jsArg(pImg)},${jsArg(p.name)},${jsArg(s.name + ' · " + Number(p.price).toLocaleString('es-AR'))})">` : ''}
                     ${idx === 0 ? '<span class="tag dom">🏆 Mejor precio encontrado</span>' : `<span class="tag b">#${idx + 1} en precio</span>`}
                     <h3 style="margin:6px 0 4px;text-align:left;font-size:16px">${esc(p.name)}</h3>
                     <div style="font-size:20px;font-weight:900;color:var(--o)">$${Number(p.price).toLocaleString('es-AR')}</div>
                     <div class="m" style="margin-top:4px">🏪 <b>${esc(s.name)}</b> · 📍 ${esc(s.address || '')}</div>
                   </div>
-                  <button class="btn b" style="width:100%;margin-top:10px" onclick="openShopDetailModal('${esc(s.id)}')">Ver comercio</button>
+                  <button class="btn b" style="width:100%;margin-top:10px" onclick="openShopDetailModal(${jsArg(s.id)})">Ver comercio</button>
                 </div>
               `;
             }).join('')}
@@ -3192,7 +3195,7 @@
     let cityLeafletMap = null;
     function renderMapa() {
       const geoShops = state.shops.filter(
-        s => s.status === 'aprobado' && s.serviceMode !== 'a_domicilio' && typeof s.lat === 'number' && typeof s.lng === 'number' &&
+        s => s.status === 'aprobado' && typeof s.lat === 'number' && typeof s.lng === 'number' &&
              (!state.cityRubro || shopMatchesRubro(s.category, state.cityRubro))
       );
 
@@ -3227,7 +3230,7 @@
             <button class="btn s" onclick="requestUserLocation()">📍 Centrar en mi ubicación</button>
           </div>
           <div id="city-map"></div>
-          <p class="m" style="text-align:center;margin:8px 0 0">Mostrando ${geoShops.length} locales físicos en el mapa. Los servicios a domicilio aparecen en Explorar.</p>
+          <p class="m" style="text-align:center;margin:8px 0 0">Mostrando ${geoShops.length} comercios y servicios con ubicación registrada.</p>
         </div>
       `;
     }
