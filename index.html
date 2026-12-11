@@ -1495,7 +1495,7 @@
         const { data: authData } = await supabaseClient.auth.getUser();
         state.authUser = authData?.user || null;
         const [{ data: shopRows, error: shopsError }, { data: postRows, error: postsError }] = await Promise.all([
-          supabaseClient.from('comercios').select('*').order('creado', { ascending: false }),
+          supabaseClient.from('comercios').select(state.authUser ? '*' : 'id, nombre, responsable, categoria, tipo, direccion, whatsapp, descripcion, horarios, foto_url, lat, lng, estado, destacado, marcado, creado, instagram, facebook, es_demo').order('creado', { ascending: false }),
           supabaseClient.from('publicaciones').select('*').order('creado', { ascending: false })
         ]);
         if (shopsError) throw shopsError;
@@ -2043,10 +2043,10 @@
         alertModal('WhatsApp requerido', 'Ingresá un WhatsApp válido para el nuevo local.');
         return;
       }
-      const coords = window.__branchMerchantCoords || { lat: -33.3358, lng: -60.2252 };
+      const coords = window.__branchMerchantCoords || null;
       const branchShop = {
         id: '', email: base.email, owner: base.owner, name, category, type,
-        whatsapp: cleanWhatsapp, address, lat: coords.lat, lng: coords.lng,
+        whatsapp: cleanWhatsapp, address, lat: coords?.lat ?? null, lng: coords?.lng ?? null,
         desc: desc || base.desc, cover: '', instagram: instagram || base.instagram || '', facebook: facebook || base.facebook || '', status: 'pendiente', featured: false,
         schedule: { allDays24h: false, note: '' }
       };
