@@ -1224,7 +1224,9 @@
       statsShopQuery: '',
       statsShopRubro: '',
       statsCompareRubro: 'Almacén',
-      analyticsDaily: []
+      analyticsDaily: [],
+      analyticsEvents: [],
+      analyticsLoaded: false
     };
 
     // --- UTILIDADES ---
@@ -1536,8 +1538,15 @@
           const { data: profile, error: profileError } = await supabaseClient.from('perfiles').select('rol').eq('id', state.authUser.id).maybeSingle();
           if (profileError) throw profileError;
           state.adminAuth = profile?.rol === 'admin';
+          const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+          const { data: eventRows, error: eventsError } = await supabaseClient.from('eventos_estadisticas').select('id, comercio_id, publicacion_id, tipo, creado').gte('creado', since).order('creado', { ascending: false });
+          if (eventsError) throw eventsError;
+          state.analyticsEvents = eventRows || [];
+          state.analyticsLoaded = true;
         } else {
           state.adminAuth = false;
+          state.analyticsEvents = [];
+          state.analyticsLoaded = false;
         }
         renderDrawer();
         render();
@@ -2189,6 +2198,8 @@
       }
 
       const myProds = state.products.filter(p => p.shopId === shop.id);
+      const merchantEvents = state.analyticsEvents.filter(e => String(e.comercio_id) === String(shop.id));
+      const merchantStats = { shop: merchantEvents.filter(e => e.tipo === 'comercio_vista').length, products: merchantEvents.filter(e => e.tipo === 'publicacion_vista').length, whatsapp: merchantEvents.filter(e => e.tipo === 'whatsapp_click').length, instagram: merchantEvents.filter(e => e.tipo === 'instagram_click').length };
       const accountShops = state.shops.filter(
         s => !s.demo && s.ownerId === shop.ownerId
       );
@@ -2199,6 +2210,20 @@
           <button class="btn r btn-admin-sm" onclick="merchantLogout()">🔒 Cerrar sesión</button>
         </div>
 
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <h3 style="margin:0;text-align:left;font-size:17px">📊 Actividad de mi comercio</h3>
+            <button class="btn s btn-admin-sm" onclick="loadCloudData()">↻ Actualizar</button>
+          </div>
+          <p class="m" style="margin:5px 0 10px">Últimos 90 días · datos reales desde que se activó el registro.</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div style="background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:12px"><div class="m">Visitas al comercio</div><b style="font-size:24px">${merchantStats.shop}</b></div>
+            <div style="background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:12px"><div class="m">Vistas de publicaciones</div><b style="font-size:24px">${merchantStats.products}</b></div>
+            <div style="background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:12px"><div class="m">Clics en WhatsApp</div><b style="font-size:24px">${merchantStats.whatsapp}</b></div>
+            <div style="background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:12px"><div class="m">Clics en Instagram</div><b style="font-size:24px">${merchantStats.instagram}</b></div>
+          </div>
+          <p class="m" style="font-size:11px;margin:8px 0 0">Un clic indica que tocaron el enlace; no confirma que hayan enviado un mensaje o realizado una compra.</p>
+        </div>
         ${accountShops.length > 1 ? `
           <div class="card">
             <div style="font-weight:900;font-size:14px;margin-bottom:8px">🏬 Mis locales asociados a ${esc(shop.email)} (${accountShops.length})</div>
@@ -2514,17 +2539,13 @@
       const demoShops = state.shops.filter(s => s.demo === true);
       const pendingEdits = realShops.filter(s => s.pendingEdit);
 
-      const totals = state.analyticsDaily.reduce((acc, row) => {
-        const m = row.metrics || {};
-        acc.visits += Number(m.visits || 0);
-        acc.shopViews += Number(m.shopViews || 0);
-        acc.prodViews += Number(m.prodViews || 0);
-        acc.waClicks += Number(m.waClicks || 0);
-        acc.igClicks += Number(m.igClicks || 0);
-        acc.searches += Number(m.searches || 0);
-        acc.offerClicks += Number(m.offerClicks || 0);
-        return acc;
-      }, { visits: 0, shopViews: 0, prodViews: 0, waClicks: 0, igClicks: 0, searches: 0, offerClicks: 0 });
+      const realIds = new Set(realShops.filter(s => s.status === 'aprobado').map(s => String(s.id)));
+      const adminEvents = state.analyticsEvents.filter(e => realIds.has(String(e.comercio_id)));
+      const adminStats = { shop: adminEvents.filter(e => e.tipo === 'comercio_vista').length, products: adminEvents.filter(e => e.tipo === 'publicacion_vista').length, whatsapp: adminEvents.filter(e => e.tipo === 'whatsapp_click').length, instagram: adminEvents.filter(e => e.tipo === 'instagram_click').length };
+      const statsByShop = realShops.filter(s => s.status === 'aprobado').map(s => {
+        const events = adminEvents.filter(e => String(e.comercio_id) === String(s.id));
+        return { shop:s, views:events.filter(e => e.tipo === 'comercio_vista').length, productViews:events.filter(e => e.tipo === 'publicacion_vista').length, contacts:events.filter(e => e.tipo === 'whatsapp_click' || e.tipo === 'instagram_click').length };
+      }).sort((a,b) => b.views - a.views);
 
       return `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
@@ -2614,17 +2635,26 @@
           </div>
         ` : `
           <div class="card">
-            <h3 style="margin-top:0;text-align:left;font-size:18px">📊 Estadísticas</h3>
-            <p class="m" style="margin-bottom:0">Las estadísticas están temporalmente deshabilitadas: el esquema activo de Supabase no incluye la tabla de métricas. No se muestran cifras estimadas ni ceros como si fueran datos reales.</p>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <h3 style="margin:0;text-align:left;font-size:18px">📊 Actividad general</h3>
+              <button class="btn s btn-admin-sm" onclick="loadCloudData()">↻ Actualizar</button>
+            </div>
+            <p class="m" style="margin:5px 0 10px">Últimos 90 días · solo comercios reales aprobados. Los datos comienzan desde la activación del registro.</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div style="background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:12px"><div class="m">Visitas a comercios</div><b style="font-size:24px">${adminStats.shop}</b></div>
+              <div style="background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:12px"><div class="m">Vistas de publicaciones</div><b style="font-size:24px">${adminStats.products}</b></div>
+              <div style="background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:12px"><div class="m">Clics en WhatsApp</div><b style="font-size:24px">${adminStats.whatsapp}</b></div>
+              <div style="background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:12px"><div class="m">Clics en Instagram</div><b style="font-size:24px">${adminStats.instagram}</b></div>
+            </div>
           </div>
-
           <div class="card">
-            <h3 style="margin-top:0;text-align:left;font-size:17px">📋 Estadísticas individuales por comercio real (${realShops.length})</h3>
-            ${realShops.length ? realShops.map(rs => `
-              <div style="background:var(--bg);border:1px solid var(--l);border-radius:12px;padding:10px;margin-bottom:8px">
-                <b>${esc(rs.name)}</b> <span class="m">(${esc(rs.category)})</span>
+            <h3 style="margin-top:0;text-align:left;font-size:17px">🏪 Actividad por comercio</h3>
+            ${statsByShop.length ? statsByShop.map(row => `
+              <div style="background:var(--bg);border:1px solid var(--l);border-radius:12px;padding:11px;margin-bottom:8px">
+                <b>${esc(row.shop.name)}</b> <span class="m">· ${esc(row.shop.category)}</span>
+                <div class="m" style="margin-top:4px">👁️ ${row.views} visitas · 📦 ${row.productViews} vistas de publicaciones · 💬 ${row.contacts} clics de contacto</div>
               </div>
-            `).join('') : '<p class="m" style="margin:0">Aún no hay comercios reales registrados.</p>'}
+            `).join('') : '<p class="m" style="margin:0">Todavía no hay actividad registrada de comercios reales.</p>'}
           </div>
         `}
       `;
