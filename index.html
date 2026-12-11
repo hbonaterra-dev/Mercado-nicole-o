@@ -2069,13 +2069,11 @@
           ${myProds.length ? myProds.map(p => {
             const pImg = p.img || p.image || p.photo || '';
             return `
-              <div style="background:var(--bg);border:1px solid var(--l);border-radius:12px;padding:10px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px">
-                <div style="display:flex;align-items:center;gap:10px">
-                  ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" style="width:62px;height:62px;object-fit:cover;border-radius:8px;cursor:zoom-in" onclick="openImageLightbox('${esc(pImg)}','${esc(p.name)}','$${Number(p.price).toLocaleString('es-AR')}')">` : ''}
-                  <div>
-                    <b>${esc(p.name)}</b>
-                    <div style="color:var(--o);font-weight:800">$${Number(p.price).toLocaleString('es-AR')}</div>
-                  </div>
+              <div style="background:var(--bg);border:1px solid var(--l);border-radius:12px;padding:14px 10px;margin-bottom:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center">
+                ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" style="width:76px;height:76px;object-fit:cover;border-radius:10px;cursor:zoom-in" onclick="openImageLightbox('${esc(pImg)}','${esc(p.name)}','$${Number(p.price).toLocaleString('es-AR')}')">` : ''}
+                <div style="width:100%;text-align:center">
+                  <b style="display:block;text-align:center">${esc(p.name)}</b>
+                  <div style="color:var(--o);font-weight:800;text-align:center">$${Number(p.price).toLocaleString('es-AR')}</div>
                 </div>
                 <button class="btn r btn-admin-sm" onclick="deleteMerchantProduct('${esc(p.id)}')">🗑️</button>
               </div>
