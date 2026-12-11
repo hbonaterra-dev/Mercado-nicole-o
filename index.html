@@ -1593,7 +1593,7 @@
         return;
       }
 
-      const cleanWhatsapp = String(whatsapp || base.whatsapp || '').replace(/\D/g, '');
+      const cleanWhatsapp = String(whatsapp || '').replace(/\D/g, '');
       if (!/^\d{10,13}$/.test(cleanWhatsapp)) {
         alertModal('WhatsApp requerido', 'Ingresá un WhatsApp válido para el nuevo local.');
         return;
