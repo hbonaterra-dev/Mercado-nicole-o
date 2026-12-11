@@ -792,6 +792,121 @@
       color: var(--m);
       font-size: 12px;
     }
+
+    /* Identidad visual de referencia: Mercado Nicoleño */
+    body { background:#f4f8ff; color:#10254c; padding-bottom:76px; }
+    header.mn-header {
+      position:relative; top:auto; min-height:112px; padding:14px 20px;
+      background:linear-gradient(112deg,#06275e 0%,#0757b7 66%,#08a9ee 100%);
+      border:0; box-shadow:none; align-items:flex-start;
+    }
+    .mn-brand { gap:14px; text-shadow:none; align-items:center; }
+    .mn-mark {
+      position:relative; display:inline-flex; align-items:center; justify-content:center;
+      width:72px; height:64px; color:#fff; font-family:'Outfit',sans-serif;
+      font-size:39px; font-weight:900; letter-spacing:-5px; font-style:italic;
+      border-right:2px solid rgba(255,255,255,.8); padding-right:14px;
+    }
+    .mn-brand-copy { display:flex; flex-direction:column; gap:4px; }
+    .mn-brand-copy strong { font-family:'Outfit',sans-serif; font-size:clamp(20px,4vw,28px); line-height:.92; letter-spacing:-.6px; }
+    .mn-brand-copy small { font-size:11px; font-style:italic; font-weight:500; color:#dceeff; }
+    .mn-menu { width:48px; height:48px; border:0; border-radius:14px; background:rgba(0,80,170,.58); font-size:25px; }
+    main#app { max-width:1120px; padding:0 22px 28px; }
+    .mn-hero {
+      position:relative; isolation:isolate; overflow:hidden; min-height:370px; margin:0 -22px;
+      display:flex; align-items:center; padding:38px 5.2%;
+      background:
+        linear-gradient(90deg,rgba(3,31,83,.98) 0%,rgba(4,61,135,.94) 43%,rgba(4,79,160,.22) 75%,rgba(0,0,0,.04) 100%),
+        url("https://commons.wikimedia.org/wiki/Special:FilePath/San_Nicolas_-_Plaza_Mitre.jpg") center 43%/cover no-repeat,
+        linear-gradient(120deg,#06275e,#079fe8);
+      border-radius:0 0 26px 26px;
+    }
+    .mn-hero::after { content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(0deg,rgba(0,35,92,.25),transparent 55%); }
+    .mn-hero-copy { max-width:540px; color:#fff; }
+    .mn-hero .hero-title { text-align:left; color:#fff; font-size:clamp(37px,6.8vw,66px); line-height:1.02; letter-spacing:-1.5px; margin:0 0 20px; text-shadow:none; }
+    .mn-hero .hero-title span { color:#37c9ff; }
+    .mn-hero .hero-sub { margin:0; max-width:470px; text-align:left; font-size:clamp(16px,2.3vw,23px); line-height:1.35; color:#f1f8ff; }
+    .mn-search {
+      position:relative; z-index:2; display:flex; align-items:center; gap:12px;
+      min-height:76px; margin:-34px 0 22px; padding:8px 9px 8px 24px;
+      background:#fff; border:1px solid #dceaff; border-radius:999px;
+      box-shadow:0 9px 24px rgba(5,63,135,.16);
+    }
+    .mn-search>span { color:#71819d; font-size:35px; line-height:1; }
+    .mn-search input { min-width:0; flex:1; border:0!important; outline:0; box-shadow:none!important; background:transparent!important; color:#142b52!important; font-size:clamp(15px,2.4vw,23px); padding:12px 4px!important; }
+    .mn-search input::placeholder { color:#7888a3; font-style:italic; }
+    .mn-search button { flex:0 0 auto; border:0; border-radius:999px; padding:15px 24px; color:#fff; background:linear-gradient(110deg,#0870e8,#078df2); font:800 17px inherit; cursor:pointer; }
+    .mn-search button span { font-size:23px; margin-left:8px; }
+    .mn-explore-cta {
+      width:100%; min-height:66px; border:0; border-radius:999px; color:#fff;
+      background:linear-gradient(100deg,#0649ae 0%,#087fe2 58%,#06b6ed 100%);
+      box-shadow:0 8px 16px rgba(4,75,160,.2); font:800 20px 'Plus Jakarta Sans',sans-serif;
+      display:flex; align-items:center; justify-content:center; gap:16px; cursor:pointer;
+    }
+    .mn-explore-cta span { font-size:25px; } .mn-explore-cta b { font-size:27px; }
+    .mn-category-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px; margin:26px 0 40px; }
+    .mn-category {
+      min-width:0; min-height:132px; padding:13px 8px; border:1px solid #d9e8fb; border-radius:22px;
+      background:linear-gradient(145deg,#fff,#f2f8ff); color:#082b64; cursor:pointer;
+      box-shadow:0 5px 12px rgba(7,58,125,.11); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+    }
+    .mn-category span { font-size:35px; line-height:1.1; }
+    .mn-category strong { font-size:clamp(12px,1.55vw,17px); line-height:1.15; text-align:center; }
+    .mn-section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 20px; }
+    .mn-section-heading h2 { text-align:left; margin:0; padding-left:18px; border-left:7px solid #087be8; color:#09285d; font-size:clamp(22px,3vw,34px); text-shadow:none; }
+    .mn-section-heading button { border:0; border-radius:999px; padding:12px 20px; background:#e3f2ff; color:#0068d5; font:800 16px inherit; cursor:pointer; white-space:nowrap; }
+    .mn-section-heading button span { font-size:23px; margin-left:8px; }
+    .mn-shop-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+    .mn-shop-grid .shop-card { padding:8px; border:1px solid #dce8f7; border-radius:18px; background:#fff; box-shadow:0 5px 12px rgba(7,58,125,.12); }
+    .mn-shop-grid .shop-cover { height:150px; border-radius:12px; margin-bottom:10px; }
+    .mn-shop-grid .shop-card h3 { color:#09285d; text-shadow:none; }
+    .mn-empty-shops { padding:24px; text-align:center; border:1px solid #dce8f7; border-radius:18px; background:#fff; color:#536782; }
+    .mn-quick-links { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin:28px 0 12px; }
+    .mn-quick-links button { border:1px solid #d6e6f8; border-radius:999px; padding:10px 15px; color:#0b4b9a; background:#fff; font-weight:700; }
+    .mn-bottom-nav {
+      position:fixed; z-index:180; left:0; right:0; bottom:0; min-height:68px; padding:7px 10px calc(7px + env(safe-area-inset-bottom));
+      display:grid; grid-template-columns:repeat(4,1fr); background:rgba(255,255,255,.97);
+      border-top:1px solid #d4e4f8; box-shadow:0 -4px 16px rgba(5,45,100,.08);
+    }
+    .mn-bottom-nav button { border:0; border-right:1px solid #e1ebf8; background:transparent; color:#0a2d66; font:700 12px 'Plus Jakarta Sans',sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; cursor:pointer; }
+    .mn-bottom-nav button:last-child { border-right:0; }
+    .mn-bottom-nav button span { font-size:25px; line-height:1.1; }
+    .mn-bottom-nav button.active { color:#0878e5; }
+    .mn-bottom-nav button.active::after { content:""; width:75%; height:3px; border-radius:3px; background:#0878e5; position:absolute; bottom:5px; }
+    footer { padding-bottom:24px; }
+    @media(max-width:760px) {
+      header.mn-header { min-height:96px; padding:12px 15px; }
+      .mn-mark { width:58px; height:54px; font-size:32px; }
+      .mn-brand-copy strong { font-size:20px; }
+      .mn-brand-copy small { font-size:9px; }
+      .mn-hero { min-height:330px; padding:30px 22px 46px; background-position:center,62% center,center; }
+      .mn-hero .hero-title { font-size:clamp(35px,8vw,52px); max-width:390px; }
+      .mn-search { min-height:64px; padding-left:17px; gap:7px; }
+      .mn-search button { padding:13px 17px; font-size:14px; }
+      .mn-search button span { margin-left:3px; }
+      .mn-category-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:22px 0 32px; }
+      .mn-category { min-height:108px; border-radius:17px; }
+      .mn-category span { font-size:30px; }
+      .mn-shop-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+      .mn-shop-grid .shop-cover { height:112px; }
+      .mn-section-heading h2 { font-size:21px; padding-left:11px; }
+      .mn-section-heading button { padding:9px 12px; font-size:13px; }
+    }
+    @media(max-width:420px) {
+      main#app { padding-left:13px; padding-right:13px; }
+      .mn-hero { margin-left:-13px; margin-right:-13px; min-height:320px; padding-left:18px; }
+      .mn-hero .hero-title { font-size:37px; }
+      .mn-search { margin-top:-27px; padding-right:6px; }
+      .mn-search button { padding:12px 12px; font-size:13px; }
+      .mn-category-grid { gap:8px; }
+      .mn-category { min-height:100px; padding:9px 5px; }
+      .mn-category strong { font-size:11px; }
+      .mn-shop-grid { grid-template-columns:1fr; }
+      .mn-shop-grid .shop-cover { height:170px; }
+      .mn-section-heading { align-items:flex-start; }
+      .mn-section-heading h2 { font-size:19px; }
+    }
+
   </style>
 </head>
 <body>
@@ -872,21 +987,25 @@
     <div class="mn-intro-slogan">Comprá cerca, comprá local.</div>
   </div>
 
-  <header>
-    <div class="brand" onclick="goTab('inicio')">
-      <span>🛍️</span>
-      <span>Mercado Nicoleño</span>
+  <header class="mn-header">
+    <div class="brand mn-brand" onclick="goTab('inicio')" aria-label="Mercado Nicoleño, inicio">
+      <span class="mn-mark">MN</span><span class="mn-brand-copy"><strong>MERCADO<br>NICOLEÑO</strong><small>La vidriera comercial de tu ciudad</small></span>
     </div>
     <div class="hdr-actions">
-      <button class="hdr-btn round" onclick="goTab('inicio')" title="Volver a la pantalla principal" aria-label="Inicio">⌂</button>
-      <button class="hdr-btn round" onclick="toggleTheme()" title="Cambiar modo claro/oscuro">🌓</button>
-      <button class="hdr-btn" onclick="toggleDrawer()" title="Menú">☰</button>
+      <button class="hdr-btn mn-menu" onclick="toggleDrawer()" title="Menú" aria-label="Abrir menú">☰</button>
     </div>
   </header>
 
   <nav id="nav-drawer" class="nav-drawer"></nav>
 
   <main id="app"></main>
+
+  <nav class="mn-bottom-nav" aria-label="Navegación principal">
+    <button data-tab="inicio" onclick="goTab('inicio')"><span>⌂</span>Inicio</button>
+    <button data-tab="explorar" onclick="goTab('explorar')"><span>▣</span>Comercios</button>
+    <button data-tab="favoritos" onclick="goTab('favoritos')"><span>♡</span>Favoritos</button>
+    <button data-tab="comerciante" onclick="goTab('comerciante')"><span>♙</span>Mi cuenta</button>
+  </nav>
 
   <footer>
     <div style="font-weight:700">Mercado Nicoleño · San Nicolás de los Arroyos</div>
@@ -2516,85 +2635,44 @@
     }
 
     function renderInicio() {
-      const dateStr = new Date().toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
       const approvedShops = state.shops.filter(s => s.status === 'aprobado');
-      const approvedIds = new Set(approvedShops.map(s => s.id));
-      const offers = state.products.filter(p => approvedIds.has(p.shopId) && (p.onOffer || (p.oldPrice && Number(p.oldPrice) > Number(p.price))));
-
+      const featuredShops = [...approvedShops].sort((a,b) => Number(Boolean(b.featured))-Number(Boolean(a.featured))).slice(0, 6);
+      const homeRubros = RUBROS.slice(0, 6);
       return `
-        <div style="text-align:center;margin-bottom:10px">
-          <span class="top-pill">📅 ${esc(dateStr)} · 🌦️ ${esc(state.weatherText)}</span>
-        </div>
-
-        <div class="hero-box">
-          <span class="top-pill" style="align-self:center;background:rgba(255,255,255,.94);border-color:rgba(255,255,255,.55);margin-bottom:13px">SAN NICOLÁS DE LOS ARROYOS</span>
-          <h1 class="hero-title">COMPRÁ CERCA.<br><span class="orange">COMPRÁ LOCAL.</span></h1>
-          <p class="hero-sub">Descubrí comercios y servicios de tu ciudad. Encontrá lo que necesitás y contactá directamente.</p>
-
-          <div class="hero-search-wrap">
-            <span aria-hidden="true">🔎</span>
-            <input id="home-search-input" value="${esc(state.homeSearch)}" placeholder="¿Qué estás buscando?" aria-label="Buscar comercios, productos o servicios" onkeydown="if(event.key==='Enter'){state.exploreSearch=this.value;recordAnalyticsEvent('searches');goTab('explorar')}">
-            <button type="button" class="mic-btn" onclick="startVoiceSearch()" title="Buscar por voz" aria-label="Buscar por voz">🎤</button>
+        <section class="mn-hero">
+          <div class="mn-hero-copy">
+            <h1 class="hero-title">Comprá cerca,<br><span>comprá local.</span></h1>
+            <p class="hero-sub">Encontrá comercios, productos y servicios de San Nicolás.</p>
           </div>
+        </section>
+        <form class="mn-search" onsubmit="event.preventDefault();state.exploreSearch=this.querySelector('input').value;recordAnalyticsEvent('searches');goTab('explorar')">
+          <span aria-hidden="true">⌕</span>
+          <input type="search" placeholder="¿Qué estás buscando?" aria-label="¿Qué estás buscando?">
+          <button type="submit">Buscar <span>→</span></button>
+        </form>
+        <button class="mn-explore-cta" onclick="state.exploreSearch='';state.exploreRubro='';goTab('explorar')"><span>▣</span> Explorar comercios <b>→</b></button>
 
-          <div class="hero-btns-row">
-            <button class="btn" onclick="state.exploreSearch=($('#home-search-input')?.value||'');recordAnalyticsEvent('searches');goTab('explorar')">Explorar comercios</button>
-            <button class="btn s" onclick="goTab('mapa')">Ver mapa de la ciudad</button>
-          </div>
-        </div>
-
-        <div class="home-section-heading"><span class="home-section-kicker">Explorá la ciudad</span><h2 class="home-section-title">Encontrá lo que necesitás</h2><p class="home-section-subtitle">Comercios y servicios nicoleños, organizados por rubro.</p></div>
-        <div class="rubro-grid">
-          ${RUBROS.map(r => `
-            <div class="rubro-tile" onclick="selectHomeRubro('${esc(r.name)}')">
-              <div class="rubro-ico-box">${r.icons}</div>
-              <div class="rubro-name">${esc(r.name)}</div>
-            </div>
+        <section class="mn-category-grid" aria-label="Rubros comerciales">
+          ${homeRubros.map(r => `
+            <button class="mn-category" onclick="selectHomeRubro('${esc(r.name)}')">
+              <span>${r.icons}</span><strong>${esc(r.name === 'Verdulería y Frutería' ? 'Verdulería' : r.name === 'Ropa y Calzado' ? 'Ropa y calzado' : r.name)}</strong>
+            </button>
           `).join('')}
-          <div class="rubro-tile farmacia" onclick="openFarmaciasModal()">
-            <div class="rubro-ico-box" style="background:#16a34a;color:#fff;font-weight:900">✚</div>
-            <div class="rubro-name">FARMACIAS DE TURNO</div>
-          </div>
-          <div class="rubro-tile emergencia" onclick="openEmergenciasModal()">
-            <div class="rubro-ico-box">🚨</div>
-            <div class="rubro-name">TELÉFONOS DE EMERGENCIA</div>
-          </div>
-          <div class="rubro-tile emergencia" onclick="openVeterinariasUrgenciaModal()">
-            <div class="rubro-ico-box">🐾🚑</div>
-            <div class="rubro-name">URGENCIA VETERINARIA</div>
-          </div>
-          <div class="rubro-tile" onclick="openServiciosPublicosModal()">
-            <div class="rubro-ico-box">⚡🔥</div>
-            <div class="rubro-name">EDEN Y LITORAL GAS</div>
-          </div>
-        </div>
+        </section>
 
-        <hr class="dashed-sep">
-
-        <div class="home-section-heading"><span class="home-section-kicker">Oportunidades locales</span><h2 class="home-section-title">Ofertas y destacados (${offers.length})</h2><p class="home-section-subtitle">Mirá las publicaciones de los comercios de la ciudad.</p></div>
-        ${offers.length ? `
-          <div class="grid">
-            ${offers.slice(0, 8).map(p => {
-              const shop = approvedShops.find(s => s.id === p.shopId);
-              const pImg = p.img || p.image || p.photo || '';
-              return `
-                <div class="shop-card">
-                  <div>
-                    ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" class="shop-cover" style="cursor:zoom-in" onclick="openImageLightbox('${esc(pImg)}','${esc(p.name)}','${esc(shop ? shop.name : '')} · $${Number(p.price).toLocaleString('es-AR')}')">` : ''}
-                    <span class="tag">🔥 Oferta</span>
-                    <h3 style="margin:6px 0 4px;text-align:left;font-size:16px">${esc(p.name)}</h3>
-                    <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:4px">
-                      <span style="font-size:19px;font-weight:900;color:var(--o)">$${Number(p.price).toLocaleString('es-AR')}</span>
-                      ${p.oldPrice ? `<span class="m" style="text-decoration:line-through">$${Number(p.oldPrice).toLocaleString('es-AR')}</span>` : ''}
-                    </div>
-                    ${shop ? `<div class="m">🏪 ${esc(shop.name)} · ${esc(shop.category)}</div>` : ''}
-                  </div>
-                  ${shop ? `<button class="btn b" style="width:100%;margin-top:10px" onclick="recordAnalyticsEvent('offerClicks','${esc(shop.id)}');openShopDetailModal('${esc(shop.id)}')">Ver comercio</button>` : ''}
-                </div>
-              `;
-            }).join('')}
-          </div>
-        ` : '<div class="card"><p class="m" style="text-align:center;margin:0">No hay ofertas cargadas en este momento.</p></div>'}
+        <section class="mn-discover">
+          <div class="mn-section-heading"><h2>Comercios para descubrir</h2><button onclick="goTab('explorar')">Ver todos <span>›</span></button></div>
+          ${featuredShops.length ? `
+            <div class="mn-shop-grid">${featuredShops.map(renderShopCard).join('')}</div>
+          ` : `
+            <div class="mn-empty-shops">Estamos preparando la vidriera de los comercios de San Nicolás. Muy pronto vas a encontrar más negocios para descubrir.</div>
+          `}
+        </section>
+        <section class="mn-quick-links">
+          <button onclick="openFarmaciasModal()">✚ Farmacias de turno</button>
+          <button onclick="openVeterinariasUrgenciaModal()">🐾 Urgencia veterinaria</button>
+          <button onclick="openServiciosPublicosModal()">⚡ EDEN y Litoral Gas</button>
+        </section>
       `;
     }
 
