@@ -501,35 +501,39 @@
 
     /* Rubros: emoji e identificación en una misma línea */
     .rubro-tile {
-      flex-direction: row;
-      justify-content: flex-start;
+      flex-direction: column;
+      justify-content: center;
       align-items: center;
-      text-align: left;
-      gap: 10px;
-      min-height: 104px;
-      padding: 12px;
+      text-align: center;
+      gap: 9px;
+      min-height: 118px;
+      padding: 12px 9px;
     }
     .rubro-ico-box {
-      flex: 0 0 52px;
-      width: 52px;
-      height: 52px;
-      padding: 0;
+      flex: 0 0 auto;
+      width: 100%;
+      min-height: 48px;
+      padding: 0 4px;
       border-radius: 15px;
-      font-size: 25px;
-      letter-spacing: 0;
+      font-size: 28px;
+      letter-spacing: 1px;
+      justify-content: center;
+      text-align: center;
+      white-space: nowrap;
     }
     .rubro-name {
-      flex: 1;
+      flex: 0 1 auto;
       min-width: 0;
-      text-align: left;
-      font-size: 10px;
+      width: 100%;
+      text-align: center;
+      font-size: 13px;
       line-height: 1.25;
       overflow-wrap: anywhere;
     }
     @media (max-width: 390px) {
-      .rubro-tile { min-height: 96px; padding: 9px; gap: 8px; }
-      .rubro-ico-box { flex-basis: 44px; width: 44px; height: 44px; font-size: 22px; }
-      .rubro-name { font-size: 9px; }
+      .rubro-tile { min-height: 112px; padding: 10px 7px; gap: 7px; }
+      .rubro-ico-box { min-height: 44px; font-size: 25px; }
+      .rubro-name { font-size: 12px; }
     }
 
     .dashed-sep {
@@ -874,6 +878,7 @@
       <span>Mercado Nicoleño</span>
     </div>
     <div class="hdr-actions">
+      <button class="hdr-btn round" onclick="goTab('inicio')" title="Volver a la pantalla principal" aria-label="Inicio">⌂</button>
       <button class="hdr-btn round" onclick="toggleTheme()" title="Cambiar modo claro/oscuro">🌓</button>
       <button class="hdr-btn" onclick="toggleDrawer()" title="Menú">☰</button>
     </div>
@@ -1198,6 +1203,44 @@
         },
         () => openFarmaciasModal()
       );
+    }
+
+    function openVeterinariasUrgenciaModal() {
+      showModal(`
+        <h3 style="margin-top:0;text-align:center">🐾🚑 Urgencias veterinarias · San Nicolás</h3>
+        <div style="display:flex;justify-content:center;margin-bottom:10px">
+          <button class="btn s" onclick="closeModal()">✕ Cerrar</button>
+        </div>
+        <p class="m" style="text-align:center;margin:0 0 12px">Contactos encontrados en directorios públicos. Llamá antes de salir para confirmar que haya un profesional disponible.</p>
+        <div class="card" style="text-align:center;padding:14px;margin-bottom:10px">
+          <span class="tag dom">Publicada como 24 horas</span>
+          <h4 style="margin:7px 0 4px;font-size:16px">Veterinaria San Nicolás 24 HS.</h4>
+          <div class="m" style="margin-bottom:9px">Garibaldi 280 · San Nicolás</div>
+          <a class="btn r" style="width:100%" href="tel:+543364543718">📞 0336 454-3718 · Llamar</a>
+          <p class="m" style="margin:8px 0 0">El nombre y teléfono figuran en Waze como servicio 24 hs; no encontré confirmación independiente de guardia permanente.</p>
+        </div>
+        <div class="card" style="text-align:center;padding:14px;margin-bottom:10px">
+          <span class="tag b">Reportes de atención de noche</span>
+          <h4 style="margin:7px 0 4px;font-size:16px">Veterinaria Lucas Rojas</h4>
+          <div class="m" style="margin-bottom:9px">M. Benítez · San Nicolás</div>
+          <p class="m" style="margin:0">Reseñas públicas mencionan atención de emergencias pasadas las 23 h. No pude verificar un teléfono directo.</p>
+          <a class="btn s" style="width:100%;margin-top:9px" href="https://www.google.com/maps/search/?api=1&query=Veterinaria+Lucas+Rojas+San+Nicol%C3%A1s+de+los+Arroyos" target="_blank" rel="noopener">📍 Buscar en el mapa</a>
+        </div>
+        <div class="card" style="text-align:center;padding:14px;margin-bottom:10px">
+          <span class="tag b">Horario extendido algunos días</span>
+          <h4 style="margin:7px 0 4px;font-size:16px">Veterinaria Rafiki</h4>
+          <div class="m" style="margin-bottom:9px">Francia 458 · San Nicolás</div>
+          <a class="btn r" style="width:100%" href="tel:+543364684878">📞 0336 468-4878 · Llamar</a>
+          <p class="m" style="margin:8px 0 0">Publica atención hasta las 23:30 los miércoles y viernes; no es una guardia 24 hs.</p>
+        </div>
+        <div class="card" style="text-align:center;padding:14px;margin-bottom:10px">
+          <h4 style="margin:2px 0 4px;font-size:16px">Veterinaria San Nicolás · Dr. Manuel Alarcón</h4>
+          <div class="m" style="margin-bottom:9px">Atención a domicilio · San Nicolás</div>
+          <a class="btn r" style="width:100%" href="tel:+5493364677806">📞 0336 467-7806 · Llamar</a>
+          <p class="m" style="margin:8px 0 0">Atención domiciliaria publicada de 9 a 20 h; consultar disponibilidad para urgencias.</p>
+        </div>
+        <p class="m" style="text-align:center;margin:12px 2px 0">Importante: los directorios consultados no permiten confirmar una guardia veterinaria 24/7 activa. En una urgencia, llamá a más de un contacto y confirmá que te puedan recibir.</p>
+      `);
     }
 
     function openEmergenciasModal() {
@@ -2296,10 +2339,10 @@
               </div>
               <button class="fav-btn" onclick="toggleFavorite('${esc(s.id)}')" title="${isFav ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${isFav ? '❤️' : '🤍'}</button>
             </div>
-            <h3 style="margin:4px 0;text-align:left;font-size:17px">${esc(s.name)}</h3>
-            <div class="m" style="margin-bottom:4px">📍 ${esc(s.address || 'San Nicolás de los Arroyos')}</div>
-            <div class="m" style="margin-bottom:6px">🕒 ${esc(getScheduleSummary(s))}</div>
-            ${s.desc ? `<p class="m" style="margin:0 0 10px;color:var(--t)">${esc(s.desc)}</p>` : ''}
+            <h3 style="margin:4px 0;text-align:center;font-size:17px">${esc(s.name)}</h3>
+            <div class="m" style="margin-bottom:4px;text-align:center">📍 ${esc(s.address || 'San Nicolás de los Arroyos')}</div>
+            <div class="m" style="margin-bottom:6px;text-align:center">🕒 ${esc(getScheduleSummary(s))}</div>
+            ${s.desc ? `<p class="m" style="margin:0 0 10px;color:var(--t);text-align:center">${esc(s.desc)}</p>` : ''}
           </div>
           <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px">
             <button class="btn b" style="width:100%" onclick="openShopDetailModal('${esc(s.id)}')">🛍️ Ver ficha y publicaciones (${prodsCount})</button>
@@ -2326,10 +2369,10 @@
           <button class="btn s btn-admin-sm" onclick="closeModal()">✕ Cerrar</button>
         </div>
         ${s.cover ? `<img src="${esc(s.cover)}" alt="${esc(s.name)}" class="shop-cover" style="height:175px;cursor:zoom-in" onclick="openImageLightbox('${esc(s.cover)}','${esc(s.name)}','${esc(s.address || '')}')">` : ''}
-        <h3 style="margin:4px 0;text-align:left;font-size:21px">${esc(s.name)}</h3>
-        <div class="m">📍 ${esc(s.address || 'San Nicolás de los Arroyos')}</div>
-        <div class="m" style="margin-bottom:8px">🕒 ${esc(getScheduleSummary(s))}</div>
-        ${s.desc ? `<p style="margin:0 0 12px">${esc(s.desc)}</p>` : ''}
+        <h3 style="margin:4px 0;text-align:center;font-size:21px">${esc(s.name)}</h3>
+        <div class="m" style="text-align:center">📍 ${esc(s.address || 'San Nicolás de los Arroyos')}</div>
+        <div class="m" style="margin-bottom:8px;text-align:center">🕒 ${esc(getScheduleSummary(s))}</div>
+        ${s.desc ? `<p style="margin:0 0 12px;text-align:center">${esc(s.desc)}</p>` : ''}
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
           ${waLink ? `<a class="btn g" style="flex:1;min-width:150px" href="${esc(waLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('waClicks','${esc(s.id)}')">💬 WhatsApp</a>` : ''}
@@ -2341,13 +2384,13 @@
           const pImg = p.img || p.image || p.photo || '';
           const specs = formatProductSpecs(p);
           return `
-            <div style="background:var(--bg);border:1px solid var(--l);border-radius:12px;padding:10px;margin-bottom:8px;display:flex;align-items:center;gap:10px">
+            <div style="background:var(--bg);border:1px solid var(--l);border-radius:12px;padding:10px;margin-bottom:8px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
               ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" style="width:64px;height:64px;object-fit:cover;border-radius:9px;flex-shrink:0;cursor:zoom-in" onclick="openImageLightbox('${esc(pImg)}','${esc(p.name)}','${esc(s.name)} · $${Number(p.price).toLocaleString('es-AR')}')">` : ''}
-              <div style="flex:1">
+              <div style="width:100%;text-align:center">
                 <div style="font-weight:800">${esc(p.name)}</div>
                 <div class="m" style="font-size:11px">${esc(p.type || 'Producto')}</div>
                 ${specs ? `<div class="m">${esc(specs)}</div>` : ''}
-                <div style="display:flex;align-items:center;gap:6px;margin-top:3px">
+                <div style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:3px">
                   <span style="color:var(--o);font-weight:900;font-size:15px">${p.type === 'Servicio' ? 'Desde ' : ''}${Number(p.price).toLocaleString('es-AR')}</span>
                   ${p.oldPrice && Number(p.oldPrice) > Number(p.price) ? `<span class="m" style="text-decoration:line-through">$${Number(p.oldPrice).toLocaleString('es-AR')}</span>` : ''}
                 </div>
@@ -2471,6 +2514,10 @@
           <div class="rubro-tile emergencia" onclick="openEmergenciasModal()">
             <div class="rubro-ico-box">🚨</div>
             <div class="rubro-name">TELÉFONOS DE EMERGENCIA</div>
+          </div>
+          <div class="rubro-tile emergencia" onclick="openVeterinariasUrgenciaModal()">
+            <div class="rubro-ico-box">🐾🚑</div>
+            <div class="rubro-name">URGENCIA VETERINARIA</div>
           </div>
         </div>
 
