@@ -2738,6 +2738,13 @@
         </form>
         <button class="mn-explore-cta" onclick="state.exploreSearch='';state.exploreRubro='';goTab('explorar')"><span>▣</span> Explorar comercios <b>→</b></button>
 
+        <section class="mn-quick-links" aria-label="Información útil y emergencias">
+          <button onclick="openFarmaciasModal()">✚ Farmacias de turno</button>
+          <button onclick="openEmergenciasModal()">🚨 Teléfonos de emergencia</button>
+          <button onclick="openVeterinariasUrgenciaModal()">🐾 Urgencia veterinaria</button>
+          <button onclick="openServiciosPublicosModal()">⚡ EDEN y Litoral Gas</button>
+        </section>
+
         <section class="mn-category-grid" aria-label="Rubros comerciales">
           ${homeRubros.map(r => `
             <button class="mn-category" onclick="selectHomeRubro('${esc(r.name)}')">
@@ -2754,11 +2761,7 @@
             <div class="mn-empty-shops">Estamos preparando la vidriera de los comercios de San Nicolás. Muy pronto vas a encontrar más negocios para descubrir.</div>
           `}
         </section>
-        <section class="mn-quick-links">
-          <button onclick="openFarmaciasModal()">✚ Farmacias de turno</button>
-          <button onclick="openVeterinariasUrgenciaModal()">🐾 Urgencia veterinaria</button>
-          <button onclick="openServiciosPublicosModal()">⚡ EDEN y Litoral Gas</button>
-        </section>
+        
       `;
     }
 
