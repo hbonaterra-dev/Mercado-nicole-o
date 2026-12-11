@@ -2637,7 +2637,7 @@
     function renderInicio() {
       const approvedShops = state.shops.filter(s => s.status === 'aprobado');
       const featuredShops = [...approvedShops].sort((a,b) => Number(Boolean(b.featured))-Number(Boolean(a.featured))).slice(0, 6);
-      const homeRubros = RUBROS.slice(0, 6);
+      const homeRubros = ['Almacén','Carnicería','Verdulería y Frutería','Panadería','Ropa y Calzado','Ferretería'].map(name => RUBROS.find(r => r.name === name)).filter(Boolean);
       return `
         <section class="mn-hero">
           <div class="mn-hero-copy">
@@ -2873,6 +2873,9 @@
       else if (state.tab === 'comerciante') app.innerHTML = renderComerciante();
       else if (state.tab === 'admin') app.innerHTML = renderAdmin();
       else app.innerHTML = renderInicio();
+      document.querySelectorAll('.mn-bottom-nav button').forEach(button => {
+        button.classList.toggle('active', button.dataset.tab === state.tab || (state.tab === 'explorar' && button.dataset.tab === 'explorar'));
+      });
     }
 
     // --- INICIO DE LA APLICACIÓN ---
