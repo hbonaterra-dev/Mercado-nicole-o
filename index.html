@@ -2472,7 +2472,7 @@
             const editing = String(state.merchantProductEditId) === String(p.id);
             return `
               <div style="background:var(--bg);border:1px solid var(--l);border-radius:12px;padding:14px 10px;margin-bottom:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center">
-                ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" style="width:76px;height:76px;object-fit:cover;border-radius:10px;cursor:zoom-in" onclick="openImageLightbox(${jsArg(pImg)},${jsArg(p.name)},'$${Number(p.price).toLocaleString('es-AR')}')">` : ''}
+                ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" style="width:76px;height:76px;object-fit:cover;border-radius:10px;cursor:zoom-in" onclick="openImageLightbox(${jsArg(pImg)},${jsArg(p.name)},${jsArg('$' + Number(p.price).toLocaleString('es-AR'))})">` : ''}
                 <div style="width:100%;text-align:center">
                   <b style="display:block;text-align:center">${esc(p.name)}</b>
                   <div style="color:var(--o);font-weight:800;text-align:center">$${Number(p.price).toLocaleString('es-AR')}</div>
@@ -2864,7 +2864,7 @@
           const specs = formatProductSpecs(p);
           return `
             <div style="background:var(--bg);border:1px solid var(--l);border-radius:12px;padding:10px;margin-bottom:8px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
-              ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" style="width:64px;height:64px;object-fit:cover;border-radius:9px;flex-shrink:0;cursor:zoom-in" onclick="openImageLightbox(${jsArg(pImg)},${jsArg(p.name)},${jsArg(s.name + ' · " + Number(p.price).toLocaleString('es-AR'))})">` : ''}
+              ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" style="width:64px;height:64px;object-fit:cover;border-radius:9px;flex-shrink:0;cursor:zoom-in" onclick="openImageLightbox(${jsArg(pImg)},${jsArg(p.name)},${jsArg(s.name + ' · $' + Number(p.price).toLocaleString('es-AR'))})">` : ''}
               <div style="width:100%;text-align:center">
                 <div style="font-weight:800">${esc(p.name)}</div>
                 <div class="m" style="font-size:11px">${esc(p.type || 'Producto')}</div>
@@ -3177,7 +3177,7 @@
               return `
                 <div class="shop-card">
                   <div>
-                    ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" class="shop-cover" style="cursor:zoom-in" onclick="openImageLightbox(${jsArg(pImg)},${jsArg(p.name)},${jsArg(s.name + ' · " + Number(p.price).toLocaleString('es-AR'))})">` : ''}
+                    ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" class="shop-cover" style="cursor:zoom-in" onclick="openImageLightbox(${jsArg(pImg)},${jsArg(p.name)},${jsArg(s.name + ' · $' + Number(p.price).toLocaleString('es-AR'))})">` : ''}
                     ${idx === 0 ? '<span class="tag dom">🏆 Mejor precio encontrado</span>' : `<span class="tag b">#${idx + 1} en precio</span>`}
                     <h3 style="margin:6px 0 4px;text-align:left;font-size:16px">${esc(p.name)}</h3>
                     <div style="font-size:20px;font-weight:900;color:var(--o)">$${Number(p.price).toLocaleString('es-AR')}</div>
