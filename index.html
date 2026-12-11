@@ -1234,7 +1234,7 @@
         marcado: false,
         foto_url: prod.img || null,
         en_promocion: Boolean(prod.onOffer),
-        tipo: 'Producto'
+        tipo: prod.type || (state.shops.find(s => s.id === String(prod.shopId))?.type === 'servicio' ? 'Servicio' : 'Producto')
       };
       let query = supabaseClient.from('publicaciones');
       if (prod.id && /^\d+$/.test(String(prod.id))) {
@@ -1651,8 +1651,9 @@
       let imgUrl = '';
       try { imgUrl = await uploadMerchantImage(imgFile, 'publicacion'); }
       catch (err) { alertModal('Error con la fotografía', err.message); return; }
+      const listingType = state.shops.find(s => s.id === String(shopId))?.type === 'servicio' ? 'Servicio' : 'Producto';
       const prod = {
-        id: '', shopId, name, price,
+        id: '', shopId, name, price, type: listingType,
         oldPrice: oldPriceRaw > price ? oldPriceRaw : null,
         onOffer: oldPriceRaw > price, desc, img: imgUrl
       };
@@ -1661,7 +1662,7 @@
         await syncProductCloud(prod);
         state.products.push(prod);
         render();
-        alertModal('Producto publicado', 'El producto ya aparece en tu catálogo.');
+        alertModal(listingType === 'Servicio' ? 'Servicio publicado' : 'Producto publicado', 'La publicación ya aparece en tu catálogo.');
       } catch (err) {
         alertModal('Error al publicar', err.message || 'No se pudo guardar el producto.');
       }
@@ -1818,7 +1819,7 @@
             <input id="edit-cover" type="file" accept="image/*" style="margin-bottom:12px">
 
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn g" style="flex:1" onclick="handleSaveMerchantProfileEdit('${esc(shop.id)}')">📨 Enviar cambios para aprobación</button>
+              <button type="button" class="btn g" style="flex:1" onclick="handleSaveMerchantProfileEdit('${esc(shop.id)}')">💾 Guardar cambios</button>
               <button type="button" class="btn s" onclick="state.merchantEditOpen=false;render()">Cancelar</button>
             </div>
           </div>
@@ -1873,20 +1874,20 @@
         </div>
 
         <div class="card">
-          <h3 style="margin-top:0;text-align:left;font-size:17px">➕ Publicar nuevo producto</h3>
-          <input id="p-name" placeholder="Nombre del producto *" style="margin-bottom:8px">
+          <h3 style="margin-top:0;text-align:left;font-size:17px">➕ ${shop.type === 'servicio' ? 'Publicar nuevo servicio' : 'Publicar nuevo producto'}</h3>
+          <input id="p-name" placeholder="${shop.type === 'servicio' ? 'Nombre del servicio *' : 'Nombre del producto *'}" style="margin-bottom:8px">
           <div class="row" style="margin-top:0">
-            <input id="p-price" type="number" placeholder="Precio actual ($) *">
-            <input id="p-old-price" type="number" placeholder="Precio anterior si está en oferta ($)">
+            <input id="p-price" type="number" placeholder="${shop.type === 'servicio' ? 'Tarifa o precio desde ($) *' : 'Precio actual ($) *'}">
+            ${shop.type === 'servicio' ? '' : '<input id="p-old-price" type="number" placeholder="Precio anterior si está en oferta ($)">'}
           </div>
           <input id="p-desc" placeholder="Descripción breve, marca o presentación" style="margin-bottom:8px">
           <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Fotografía del producto</label>
           <input id="p-img" type="file" accept="image/*" style="margin-bottom:10px">
-          <button class="btn g" style="width:100%" onclick="handleAddMerchantProduct('${esc(shop.id)}')">📦 Guardar producto</button>
+          <button class="btn g" style="width:100%" onclick="handleAddMerchantProduct('${esc(shop.id)}')">${shop.type === 'servicio' ? '🧰 Guardar servicio' : '📦 Guardar producto'}</button>
         </div>
 
         <div class="card">
-          <h3 style="margin-top:0;text-align:left;font-size:17px">📋 Mis productos publicados (${myProds.length})</h3>
+          <h3 style="margin-top:0;text-align:left;font-size:17px">📋 Mis ${shop.type === 'servicio' ? 'servicios' : 'productos'} publicados (${myProds.length})</h3>
           ${myProds.length ? myProds.map(p => {
             const pImg = p.img || p.image || p.photo || '';
             return `
