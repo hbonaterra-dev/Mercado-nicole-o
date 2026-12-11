@@ -1461,7 +1461,7 @@
         const newShop = {
           id: '', email, name, owner, category, type: 'producto', whatsapp: cleanWhatsapp,
           address: address || 'San Nicolás de los Arroyos', lat: coords.lat, lng: coords.lng,
-          desc, cover: coverUrl, status: 'pendiente', featured: false,
+          desc, cover: coverUrl, instagram: ig, facebook: fb, status: 'pendiente', featured: false,
           schedule: { allDays24h: false, note: '' }
         };
         await syncShopCloud(newShop);
@@ -1583,8 +1583,8 @@
       const desc = ($('#branch-desc')?.value || '').trim();
       const coverFile = $('#branch-cover')?.files?.[0] || null;
 
-      if (!name || !address) {
-        alertModal('Faltan datos del local', 'Completá el nombre y la dirección del nuevo local.');
+      if (!name || !address || (desc && desc.length < 20)) {
+        alertModal('Faltan datos del local', 'Completá el nombre y la dirección. Si agregás una descripción, debe tener al menos 20 caracteres.');
         return;
       }
 
@@ -1597,7 +1597,7 @@
       const branchShop = {
         id: '', email: base.email, owner: base.owner, name, category, type: base.type || 'producto',
         whatsapp: cleanWhatsapp, address, lat: coords.lat, lng: coords.lng,
-        desc: desc || base.desc, cover: coverUrl, status: 'pendiente', featured: false,
+        desc: desc || base.desc, cover: '', instagram: instagram || base.instagram || '', facebook: facebook || base.facebook || '', status: 'pendiente', featured: false,
         schedule: { allDays24h: false, note: '' }
       };
 
@@ -1820,7 +1820,7 @@
             <select id="branch-cat" style="margin-bottom:9px">
               ${RUBROS.map(r => `<option value="${esc(r.name)}" ${shop.category === r.name ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}
             </select>
-            <input id="branch-wa" placeholder="WhatsApp del local *" value="${esc(shop.whatsapp || '')}" style="margin-bottom:9px">
+            <input id="branch-wa" placeholder="WhatsApp del local * (puede repetirse solo si la base lo permite)" style="margin-bottom:9px">
             <input id="branch-addr" placeholder="Dirección del nuevo local *" style="margin-bottom:9px">
             <button type="button" class="btn s" style="width:100%;margin-bottom:9px" onclick="fillBranchMerchantGeo()">📍 Capturar ubicación GPS del nuevo local</button>
             <input id="branch-ig" placeholder="Instagram (opcional)" value="${esc(shop.instagram || '')}" style="margin-bottom:9px">
