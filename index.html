@@ -1628,7 +1628,7 @@
     async function recordAnalyticsEvent(eventType, shopId, publicationId = null) {
       if (!supabaseClient || !shopId) return;
       const shop = state.shops.find(item => String(item.id) === String(shopId));
-      if (!shop || shop.demo || !/^\\d+$/.test(String(shopId))) return;
+      if (!shop || shop.demo || !/^\d+$/.test(String(shopId))) return;
       const eventMap = {
         shopViews: 'comercio_vista',
         productViews: 'publicacion_vista',
@@ -1638,7 +1638,7 @@
       const tipo = eventMap[eventType];
       if (!tipo) return;
       const payload = { comercio_id: Number(shopId), tipo };
-      if (publicationId && /^\\d+$/.test(String(publicationId))) payload.publicacion_id = Number(publicationId);
+      if (publicationId && /^\d+$/.test(String(publicationId))) payload.publicacion_id = Number(publicationId);
       try {
         const { error } = await supabaseClient.from('eventos_estadisticas').insert(payload);
         if (error) console.warn('No se pudo registrar la estadística:', error.message);
