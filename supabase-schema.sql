@@ -44,13 +44,13 @@ create table publicaciones (
 );
 
 create schema if not exists private;
-create or replace function private.private.es_admin() returns boolean language sql security definer set search_path = public as
+create or replace function private.es_admin() returns boolean language sql security definer set search_path = public as
 $ select exists (select 1 from public.perfiles where id = auth.uid() and rol = 'admin') $;
 
 -- Un comerciante no puede cambiar estado, destacado ni dueño de su comercio
 create or replace function proteger_campos() returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if not private.private.es_admin() then
+  if not private.es_admin() then
     new.estado := old.estado; new.destacado := old.destacado; new.owner_id := old.owner_id;
   end if; return new;
 end $$;
