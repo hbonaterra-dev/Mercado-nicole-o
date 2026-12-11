@@ -1239,7 +1239,33 @@
           <a class="btn r" style="width:100%" href="tel:+5493364677806">📞 0336 467-7806 · Llamar</a>
           <p class="m" style="margin:8px 0 0">Atención domiciliaria publicada de 9 a 20 h; consultar disponibilidad para urgencias.</p>
         </div>
-        <p class="m" style="text-align:center;margin:12px 2px 0">Importante: los directorios consultados no permiten confirmar una guardia veterinaria 24/7 activa. En una urgencia, llamá a más de un contacto y confirmá que te puedan recibir.</p>
+        <p class="m" style="text-align:center;margin:12px 2px 0">Importante: los directorios consultados no permiten confirmar una guardia veterinaria 24/7 activa. En una urgencia, llamá a más de un contacto y confirmá que te puedan recibir. No encontré números de WhatsApp veterinarios publicados de forma verificable; por eso dejo los teléfonos como llamadas directas.</p>
+      `);
+    }
+
+    function openServiciosPublicosModal() {
+      showModal(`
+        <h3 style="margin-top:0;text-align:center">🏙️ Servicios públicos · San Nicolás</h3>
+        <div style="display:flex;justify-content:center;margin-bottom:10px">
+          <button class="btn s" onclick="closeModal()">✕ Cerrar</button>
+        </div>
+        <p class="m" style="text-align:center;margin:0 0 12px">Canales oficiales de atención. Los botones verdes abren WhatsApp directamente.</p>
+        <div class="card" style="text-align:center;padding:14px;margin-bottom:10px">
+          <h4 style="margin:4px 0;font-size:17px">⚡ EDEN · Energía eléctrica</h4>
+          <p class="m" style="margin:0 0 10px">Consultas comerciales y trámites por WhatsApp.</p>
+          <a class="btn g" style="width:100%;margin-bottom:8px" href="https://wa.me/5493364526944" target="_blank" rel="noopener">🟢 WhatsApp · 3364 52-6944</a>
+          <a class="btn r" style="width:100%;margin-bottom:8px" href="tel:08009993336">📞 Servicio técnico · 0800 999 3336</a>
+          <a class="btn s" style="width:100%" href="https://www.edensa.com.ar/novedades/faq-items/cuales-son-los-medios-de-contacto/" target="_blank" rel="noopener">🌐 Canales oficiales de EDEN</a>
+        </div>
+        <div class="card" style="text-align:center;padding:14px;margin-bottom:10px">
+          <h4 style="margin:4px 0;font-size:17px">🔥 Litoral Gas</h4>
+          <p class="m" style="margin:0 0 10px">Asistente virtual por WhatsApp para consultas y gestiones.</p>
+          <a class="btn g" style="width:100%;margin-bottom:8px" href="https://wa.me/5493417791429" target="_blank" rel="noopener">🟢 WhatsApp · 341 779-1429</a>
+          <a class="btn r" style="width:100%;margin-bottom:8px" href="tel:08007775427">🚨 Emergencias 24 hs · 0800 777 5427</a>
+          <a class="btn s" style="width:100%;margin-bottom:8px" href="tel:08104445427">📞 Atención comercial · 0810 444 5427</a>
+          <a class="btn s" style="width:100%" href="https://www.litoral-gas.com.ar/site/contacto/canales-de-atencion/" target="_blank" rel="noopener">🌐 Canales oficiales de Litoral Gas</a>
+        </div>
+        <p class="m" style="text-align:center;margin:10px 2px 0">Si sentís olor a gas o sospechás una pérdida, no uses WhatsApp: llamá al número de emergencias.</p>
       `);
     }
 
@@ -2518,6 +2544,10 @@
           <div class="rubro-tile emergencia" onclick="openVeterinariasUrgenciaModal()">
             <div class="rubro-ico-box">🐾🚑</div>
             <div class="rubro-name">URGENCIA VETERINARIA</div>
+          </div>
+          <div class="rubro-tile" onclick="openServiciosPublicosModal()">
+            <div class="rubro-ico-box">⚡🔥</div>
+            <div class="rubro-name">EDEN Y LITORAL GAS</div>
           </div>
         </div>
 
