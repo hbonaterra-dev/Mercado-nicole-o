@@ -2699,16 +2699,31 @@
     }
 
     // --- PANTALLAS PRINCIPALES ---
-    function selectHomeRubro(rubroName) {
+    function scrollToExploreResults() {
+      setTimeout(() => {
+        const target = document.getElementById('explore-count') || document.getElementById('explore-results');
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 90);
+    }
+
+    function applyExploreRubro(rubroName) {
       state.exploreRubro = rubroName;
       state.exploreSearch = '';
-      goTab('explorar');
+      state.tab = 'explorar';
+      const drawer = $('#nav-drawer');
+      if (drawer) drawer.classList.remove('open');
+      render();
+      scrollToExploreResults();
+    }
+
+    function selectHomeRubro(rubroName) {
+      applyExploreRubro(rubroName);
     }
 
     function renderInicio() {
       const approvedShops = state.shops.filter(s => s.status === 'aprobado');
       const featuredShops = [...approvedShops].sort((a,b) => Number(Boolean(b.featured))-Number(Boolean(a.featured))).slice(0, 6);
-      const homeRubros = ['Almacén','Carnicería','Verdulería y Frutería','Panadería','Ropa y Calzado','Ferretería'].map(name => RUBROS.find(r => r.name === name)).filter(Boolean);
+      const homeRubros = RUBROS;
       return `
         <section class="mn-hero">
           <div class="mn-hero-copy">
@@ -2794,7 +2809,7 @@
         <div class="card">
           <div class="row" style="margin-top:0">
             <input value="${esc(state.exploreSearch)}" placeholder="Buscar comercio, producto o barrio..." oninput="state.exploreSearch=this.value;updateExploreResults()">
-            <select onchange="state.exploreRubro=this.value;render()">
+            <select onchange="applyExploreRubro(this.value)">
               <option value="">Todos los rubros</option>
               ${RUBROS.map(r => `<option value="${esc(r.name)}" ${state.exploreRubro === r.name ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}
             </select>
