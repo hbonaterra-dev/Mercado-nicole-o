@@ -1,5 +1,7 @@
--- MERCADO NICOLEÑO · Esquema v2 para Supabase (plan gratuito)
--- Pegar completo en Supabase > SQL Editor > Run. (Reemplaza la versión anterior, que tenía errores.)
+-- MERCADO NICOLEÑO · Esquema de referencia
+-- IMPORTANTE: este archivo documenta el esquema; NO volver a ejecutarlo sobre una base existente.
+-- El proyecto activo ya tiene tablas y datos. Para cambios futuros, usar migraciones ALTER TABLE aditivas.
+-- Cada local/sucursal se representa como una fila de comercios con el mismo owner_id (no existe tabla sucursales).
 
 create table categorias (id serial primary key, nombre text unique not null);
 
@@ -18,6 +20,7 @@ create table comercios (
   email text not null,
   descripcion text not null check (char_length(descripcion) >= 20),
   horarios text, foto_url text, lat double precision, lng double precision,
+  instagram text, facebook text,
   estado text not null default 'pendiente' check (estado in ('pendiente','aprobado','suspendido','rechazado')),
   destacado boolean not null default false,
   marcado boolean not null default false,
@@ -33,7 +36,10 @@ create table publicaciones (
   descripcion text, precio numeric not null check (precio > 0),
   categoria text, disponible boolean default true, promo boolean default false,
   marcado boolean not null default false,
-  creado timestamptz default now()
+  creado timestamptz default now(),
+  foto_url text,
+  en_promocion boolean default false,
+  tipo text default 'Producto'
 );
 
 create or replace function es_admin() returns boolean language sql security definer set search_path = public as
