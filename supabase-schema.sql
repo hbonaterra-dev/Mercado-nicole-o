@@ -47,7 +47,7 @@ create schema if not exists private;
 revoke all on schema private from public, anon;
 grant usage on schema private to authenticated;
 create or replace function private.es_admin() returns boolean language sql security definer set search_path = public as
-$ select exists (select 1 from public.perfiles where id = auth.uid() and rol = 'admin') $;
+$$ select exists (select 1 from public.perfiles where id = auth.uid() and rol = 'admin') $$;
 revoke all on function private.es_admin() from public, anon, authenticated;
 grant execute on function private.es_admin() to authenticated;
 
