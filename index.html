@@ -2345,45 +2345,53 @@
 
         ${state.merchantEditOpen ? `
           <div class="card" style="border:2px solid var(--b-light)">
-            <h3 style="margin-top:0;text-align:left;font-size:17px">✏️ Editar datos de ${esc(shop.name)}</h3>
-            <p class="m" style="margin-top:0">Los cambios se guardan directamente en tu ficha comercial.</p>
-
-            <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Nombre del comercio *</label>
-            <input id="edit-shop-name" value="${esc(shop.pendingEdit?.name || shop.name)}" style="margin-bottom:9px">
-
-            <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Nombre y apellido del comerciante *</label>
-            <input id="edit-owner" value="${esc(shop.pendingEdit?.owner || shop.owner || '')}" style="margin-bottom:9px">
-
-            <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Rubro</label>
-            <select id="edit-cat" style="margin-bottom:9px">
+            <h3 style="margin-top:0;text-align:left;font-size:17px">✏️ Editar mi comercio</h3>
+            <p class="m" style="margin-top:0">Mantené actualizados estos datos para que tus clientes puedan encontrarte y contactarte.</p>
+            <div style="font-weight:900;margin:10px 0 8px">Datos principales</div>
+            <label class="m" for="edit-shop-name" style="display:block;font-weight:800;margin-bottom:4px">Nombre del comercio *</label>
+            <input id="edit-shop-name" autocomplete="organization" value="${esc(shop.pendingEdit?.name || shop.name)}" style="margin-bottom:10px">
+            <label class="m" for="edit-owner" style="display:block;font-weight:800;margin-bottom:4px">Responsable *</label>
+            <input id="edit-owner" autocomplete="name" value="${esc(shop.pendingEdit?.owner || shop.owner || '')}" style="margin-bottom:10px">
+            <label class="m" for="edit-cat" style="display:block;font-weight:800;margin-bottom:4px">Rubro</label>
+            <select id="edit-cat" style="margin-bottom:10px">
               ${RUBROS.map(r => {
                 const curCat = shop.pendingEdit?.category || shop.category;
                 return `<option value="${esc(r.name)}" ${curCat === r.name ? 'selected' : ''}>${esc(r.name)}</option>`;
               }).join('')}
             </select>
-            <select id="edit-type" style="margin-bottom:9px">
-              <option value="producto" ${shop.type === 'producto' ? 'selected' : ''}>Publico productos</option>
+            <label class="m" for="edit-type" style="display:block;font-weight:800;margin-bottom:4px">Actividad</label>
+            <select id="edit-type" style="margin-bottom:10px">
+              <option value="producto" ${shop.type === 'producto' ? 'selected' : ''}>Vendo productos</option>
               <option value="servicio" ${shop.type === 'servicio' ? 'selected' : ''}>Ofrezco servicios</option>
             </select>
-
-            <input id="edit-wa" placeholder="WhatsApp (ej: 3364123456)" value="${esc(shop.pendingEdit?.whatsapp ?? shop.whatsapp ?? '')}" style="margin-bottom:9px">
-            <input id="edit-addr" placeholder="Dirección del local" value="${esc(shop.pendingEdit?.address ?? shop.address ?? '')}" style="margin-bottom:9px">
-            <button type="button" class="btn s" style="width:100%;margin-bottom:9px" onclick="fillEditMerchantGeo()">📍 Actualizar ubicación GPS</button>
-
-            <input id="edit-ig" placeholder="Instagram (opcional)" value="${esc(shop.pendingEdit?.instagram ?? shop.instagram ?? '')}" style="margin-bottom:9px">
-            <input id="edit-fb" placeholder="Facebook (opcional)" value="${esc(shop.pendingEdit?.facebook ?? shop.facebook ?? '')}" style="margin-bottom:9px">
-            <textarea id="edit-desc" rows="3" placeholder="Descripción del comercio" style="margin-bottom:9px">${esc(shop.pendingEdit?.desc ?? shop.desc ?? '')}</textarea>
-
-            <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Nueva foto de portada (opcional)</label>
-            <input id="edit-cover" type="file" accept="image/*" style="margin-bottom:12px">
-
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn g" style="flex:1" onclick="handleSaveMerchantProfileEdit('${esc(shop.id)}')">💾 Guardar cambios</button>
-              <button type="button" class="btn s" onclick="state.merchantEditOpen=false;render()">Cancelar</button>
+            <hr class="dashed-sep">
+            <div style="font-weight:900;margin:10px 0 8px">Contacto y ubicación</div>
+            <label class="m" for="edit-wa" style="display:block;font-weight:800;margin-bottom:4px">WhatsApp de contacto *</label>
+            <input id="edit-wa" type="tel" inputmode="tel" autocomplete="tel" value="${esc(shop.pendingEdit?.whatsapp ?? shop.whatsapp ?? '')}" placeholder="Ej.: 3364123456" style="margin-bottom:10px">
+            <label class="m" for="edit-addr" style="display:block;font-weight:800;margin-bottom:4px">Dirección *</label>
+            <input id="edit-addr" autocomplete="street-address" value="${esc(shop.pendingEdit?.address ?? shop.address ?? '')}" placeholder="Calle y altura, localidad" style="margin-bottom:8px">
+            <button type="button" class="btn s" style="width:100%;margin-bottom:10px" onclick="fillEditMerchantGeo()">📍 Actualizar ubicación GPS</button>
+            <label class="m" for="edit-desc" style="display:block;font-weight:800;margin-bottom:4px">Descripción del comercio *</label>
+            <textarea id="edit-desc" rows="3" maxlength="600" placeholder="Contá qué vendés o qué servicios ofrecés (mínimo 20 caracteres)" style="margin-bottom:10px">${esc(shop.pendingEdit?.desc ?? shop.desc ?? '')}</textarea>
+            <details style="padding:11px;border:1px solid var(--l);border-radius:12px;background:var(--bg)">
+              <summary style="font-weight:800;cursor:pointer;color:var(--b)">Redes sociales y foto del comercio</summary>
+              <div style="padding-top:12px">
+                <label class="m" for="edit-ig" style="display:block;font-weight:800;margin-bottom:4px">Instagram</label>
+                <input id="edit-ig" value="${esc(shop.pendingEdit?.instagram ?? shop.instagram ?? '')}" placeholder="@usuario o enlace" style="margin-bottom:10px">
+                <label class="m" for="edit-fb" style="display:block;font-weight:800;margin-bottom:4px">Facebook</label>
+                <input id="edit-fb" value="${esc(shop.pendingEdit?.facebook ?? shop.facebook ?? '')}" placeholder="Usuario o enlace" style="margin-bottom:10px">
+                ${shop.cover ? `<div class="m" style="margin-bottom:6px">Portada actual:</div><img src="${esc(shop.cover)}" alt="Portada actual" style="width:100%;max-height:130px;object-fit:cover;border-radius:10px;margin-bottom:9px">` : ''}
+                <label class="m" for="edit-cover" style="display:block;font-weight:800;margin-bottom:4px">Cambiar foto de portada</label>
+                <input id="edit-cover" type="file" accept="image/*" style="margin-bottom:4px">
+                <p class="m" style="margin:3px 0 0">Si no seleccionás una foto nueva, se conserva la actual.</p>
+              </div>
+            </details>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
+              <button type="button" class="btn g" style="width:100%;min-height:46px" onclick="handleSaveMerchantProfileEdit('${esc(shop.id)}')">💾 Guardar cambios del comercio</button>
+              <button type="button" class="btn s" style="width:100%" onclick="state.merchantEditOpen=false;render()">Cancelar</button>
             </div>
           </div>
         ` : ''}
-
         ${state.merchantNewBranchOpen ? `
           <div class="card" style="border:2px solid var(--ok)">
             <h3 style="margin-top:0;text-align:left;font-size:17px">🏬 Abrir otro local con tu cuenta</h3>
