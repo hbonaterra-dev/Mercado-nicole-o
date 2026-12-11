@@ -3001,16 +3001,66 @@
       `;
     }
 
+    // Búsqueda flexible: normaliza acentos y relaciona expresiones habituales con rubros y servicios.
+    function normalizeSearchText(value) {
+      return String(value || '').toLocaleLowerCase('es')
+        .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+
+    const SEARCH_SYNONYM_GROUPS = [
+      ['arreglo', 'reparacion', 'reparar', 'reparaciones', 'arreglar', 'service', 'servicio tecnico'],
+      ['lavarropas', 'lavadora', ' lavarropas automatico', 'electrodomestico', 'electrodomesticos'],
+      ['heladera', 'nevera', 'refrigerador', 'refrigeracion'],
+      ['aire acondicionado', 'aire', 'climatizacion'],
+      ['plomero', 'plomeria', 'sanitario', 'sanitarista', 'destapaciones', 'gasista'],
+      ['electricista', 'electricidad', 'instalaciones electricas'],
+      ['cerrajero', 'cerrajeria', 'cerraduras', 'llaves'],
+      ['mecanico', 'mecanica', 'taller', 'automotor', 'autos', 'vehiculos'],
+      ['computadora', 'computacion', 'pc', 'notebook', 'laptop', 'informatica'],
+      ['celular', 'telefono', 'telefonia', 'movil', 'smartphone'],
+      ['ropa', 'indumentaria', 'vestimenta', ' prendas'],
+      ['zapatillas', 'calzado', 'zapatos'],
+      ['comida', 'alimentos', 'almacen', 'comestibles'],
+      ['verdura', 'verduras', 'fruta', 'frutas', 'verduleria', 'fruteria'],
+      ['carne', 'carniceria', 'polleria', 'pollo'],
+      ['pan', 'panaderia', 'facturas', 'confiteria'],
+      ['peluquero', 'peluqueria', 'barberia', 'barbero'],
+      ['limpieza', 'limpiador', 'limpieza del hogar'],
+      ['jardinero', 'jardineria', 'parquero', 'poda'],
+      ['pintor', 'pintura', 'pintureria'],
+      ['albanil', 'construccion', 'reformas', 'remodelacion'],
+      ['flete', 'mudanza', 'transporte', 'acarreo'],
+      ['veterinario', 'veterinaria', 'mascotas', 'animales'],
+      ['farmacia', 'medicamentos', 'remedios'],
+      ['regalo', 'regaleria', 'souvenir']
+    ];
+
+    function getSearchAlternatives(token) {
+      const group = SEARCH_SYNONYM_GROUPS.find(items => items.some(term => normalizeSearchText(term) === token));
+      return group ? group.map(normalizeSearchText).filter(Boolean) : [token];
+    }
+
+    function matchesFlexibleSearch(query, searchableText) {
+      const normalizedQuery = normalizeSearchText(query);
+      if (!normalizedQuery) return true;
+      const haystack = normalizeSearchText(searchableText);
+      const ignored = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'un', 'una', 'para', 'por', 'con', 'en', 'y']);
+      const tokens = normalizedQuery.split(/\\s+/).filter(token => token.length > 1 && !ignored.has(token));
+      if (!tokens.length) return haystack.includes(normalizedQuery);
+      return tokens.every(token => getSearchAlternatives(token).some(alt => haystack.includes(alt)));
+    }
+
     function getExploreShops() {
-      const q = state.exploreSearch.trim().toLowerCase();
+      const q = state.exploreSearch.trim();
       let list = state.shops.filter(s => {
         if (s.status !== 'aprobado') return false;
         if (state.exploreRubro && !shopMatchesRubro(s.category, state.exploreRubro)) return false;
         if (state.exploreOnlyOpen && !isShopOpenNow(s)) return false;
         if (q) {
-          const shopProds = state.products.filter(p => p.shopId === s.id).map(p => p.name).join(' ');
-          const hay = [s.name, s.category, s.address, s.desc, shopProds].join(' ').toLowerCase();
-          if (!hay.includes(q)) return false;
+          const shopProds = state.products.filter(p => p.shopId === s.id).map(p => [p.name, p.desc].join(' ')).join(' ');
+          const hay = [s.name, s.category, s.address, s.desc, shopProds].join(' ');
+          if (!matchesFlexibleSearch(q, hay)) return false;
         }
         return true;
       });
@@ -3047,7 +3097,7 @@
         <h2>🔍 Explorar Comercios y Servicios</h2>
         <div class="card">
           <div class="row" style="margin-top:0">
-            <input value="${esc(state.exploreSearch)}" placeholder="Buscar comercio, producto o barrio..." oninput="state.exploreSearch=this.value;updateExploreResults()">
+            <input value="${esc(state.exploreSearch)}" placeholder="¿Qué necesitás? Ej.: arreglo de lavarropas" oninput="state.exploreSearch=this.value;updateExploreResults()">
             <select onchange="applyExploreRubro(this.value)">
               <option value="">Todos los rubros</option>
               ${RUBROS.map(r => `<option value="${esc(r.name)}" ${state.exploreRubro === r.name ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}
