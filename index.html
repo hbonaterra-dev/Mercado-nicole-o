@@ -902,8 +902,14 @@
       display:flex; align-items:center; justify-content:center; gap:16px; cursor:pointer;
     }
     .mn-explore-cta span { font-size:25px; } .mn-explore-cta b { font-size:27px; }
+    .mn-catalog-stage {
+      margin:26px 0 40px; padding:12px; border-radius:36px;
+      background:linear-gradient(145deg,#031a43 0%,#052e68 42%,#010f2d 100%);
+      border:1px solid rgba(112,177,255,.38);
+      box-shadow:0 12px 28px rgba(0,16,48,.32),inset 0 1px 0 rgba(180,220,255,.16);
+    }
     .mn-catalog-panel {
-      margin:26px 0 40px; padding:20px; border:1px solid rgba(166,211,255,.55); border-radius:28px;
+      margin:0; padding:20px; border:1px solid rgba(166,211,255,.55); border-radius:28px;
       background:linear-gradient(145deg,#0b4fa8 0%,#087bd5 48%,#063575 100%);
       box-shadow:0 9px 0 #052653,0 15px 25px rgba(2,28,70,.24);
     }
@@ -3279,6 +3285,7 @@
         </form>
         <button class="mn-explore-cta" onclick="state.exploreSearch='';state.exploreRubro='';goTab('explorar')"><span>▣</span> Explorar comercios <b>→</b></button>
 
+        <div class="mn-catalog-stage">
         <section class="mn-catalog-panel" aria-label="Rubros e información útil">
           <section class="mn-category-grid" aria-label="Rubros comerciales">
             ${homeRubros.map(r => `
@@ -3294,6 +3301,7 @@
             <button onclick="openServiciosPublicosModal()"><span>⚡</span><strong>EDEN y Litoral Gas</strong></button>
           </section>
         </section>
+      </div>
 
         <section class="mn-discover">
           <div class="mn-section-heading"><h2>Comercios para descubrir</h2><button onclick="goTab('explorar')">Ver todos <span>›</span></button></div>
