@@ -1566,14 +1566,15 @@
     function openFarmaciasModal() {
       showModal(`
         <h3 style="margin-top:0;font-size:20px;text-align:center">✚ Farmacias de turno · San Nicolás</h3>
-        <p class="m" style="text-align:center;margin:0 0 14px">La guardia cambia todos los días a las 08:30. Para evitar mostrar farmacias que ya no están de turno, consultá el listado actualizado del día.</p>
+        <p class="m" style="text-align:center;margin:0 0 14px">Listado exclusivo de San Nicolás de los Arroyos. Los turnos cambian todos los días a las 08:30.</p>
         <div class="card" style="text-align:center;padding:16px;margin-bottom:10px">
           <div style="font-size:34px;margin-bottom:8px">🌙</div>
           <h4 style="margin:4px 0 10px">Farmacias de guardia hoy</h4>
-          <a class="btn g" style="width:100%" href="https://buscandofarmacias.com.ar/farmacias-de-turno/san-nicolas/" target="_blank" rel="noopener">📍 Ver farmacias de turno, teléfonos y direcciones</a>
-          <a class="btn b" style="width:100%;margin-top:8px" href="https://www.turnofarmacia.com.ar/" target="_blank" rel="noopener">🔎 Consultar otra fuente de turnos</a>
+          <p class="m" style="margin:0 0 10px">Consultá la lista del día, con direcciones, teléfonos y horarios. El sitio recalcula diariamente los turnos a partir del cronograma del Colegio de Farmacéuticos.</p>
+          <a class="btn g" style="width:100%" href="https://turnohoy.com/farmacias/buenos-aires/san-nicolas/" target="_blank" rel="noopener">📍 Ver lista actualizada de hoy</a>
+          <a class="btn b" style="width:100%;margin-top:8px" href="https://buscandofarmacias.com.ar/farmacias-de-turno/san-nicolas/" target="_blank" rel="noopener">🔎 Consultar listado alternativo</a>
         </div>
-        <p class="m" style="text-align:center;margin:10px 2px 0">Llamá antes de salir para confirmar que la farmacia esté atendiendo y tenga el medicamento que necesitás.</p>
+        <p class="m" style="text-align:center;margin:10px 2px 0">Los turnos pueden cambiar a último momento. Llamá antes de salir para confirmar la atención.</p>
         <div style="text-align:center;margin-top:12px"><button class="btn s" onclick="closeModal()">✕ Cerrar</button></div>
       `);
     }
