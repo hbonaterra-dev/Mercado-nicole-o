@@ -3432,6 +3432,21 @@
           attribution: '&copy; OpenStreetMap'
         }).addTo(cityLeafletMap);
 
+        // Ubicación actual del visitante: halo y punto azul visibles sobre el mapa.
+        if (state.userCoords) {
+          const userPoint = [state.userCoords.lat, state.userCoords.lng];
+          L.circleMarker(userPoint, {
+            radius: 17, color: '#ffffff', weight: 2,
+            fillColor: '#2563eb', fillOpacity: 0.22
+          }).addTo(cityLeafletMap);
+          L.circleMarker(userPoint, {
+            radius: 8, color: '#ffffff', weight: 3,
+            fillColor: '#1677ff', fillOpacity: 1
+          }).addTo(cityLeafletMap).bindTooltip('Estás acá', {
+            permanent: true, direction: 'top', offset: [0, -8], className: 'mn-user-location-label'
+          });
+        }
+
         geoShops.forEach(s => {
           L.marker([s.lat, s.lng])
             .addTo(cityLeafletMap)
@@ -3497,6 +3512,14 @@
         }
       }
       else app.innerHTML = renderInicio();
+
+      // Acceso persistente a la portada desde todas las pantallas secundarias.
+      if (state.tab !== 'inicio') {
+        app.insertAdjacentHTML('afterbegin',
+          '<button type="button" class="mn-home-shortcut" onclick="goTab(\'inicio\')">⌂ Inicio</button>'
+        );
+      }
+
       if (state.tab === 'comerciante' && !state.shops.some(s => s.id === state.merchantId)) restoreMerchantRegistrationDraft();
       document.querySelectorAll('.mn-bottom-nav button').forEach(button => {
         button.classList.toggle('active', button.dataset.tab === state.tab || (state.tab === 'explorar' && button.dataset.tab === 'explorar'));
