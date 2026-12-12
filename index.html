@@ -913,6 +913,12 @@
       background:linear-gradient(145deg,#0b4fa8 0%,#087bd5 48%,#063575 100%);
       box-shadow:0 9px 0 #052653,0 15px 25px rgba(2,28,70,.24);
     }
+    .mn-catalog-heading { margin:2px 0 18px; text-align:center; }
+    .mn-catalog-heading h2 { margin:0; color:#fff; font-size:clamp(19px,3vw,24px); line-height:1.2; text-shadow:none; }
+    .mn-catalog-heading p { margin:6px 0 0; color:#e2efff; font-size:12px; line-height:1.45; }
+    .mn-quick-heading { display:flex; align-items:center; justify-content:center; gap:9px; margin:25px 0 0; color:#fff; }
+    .mn-quick-heading::before,.mn-quick-heading::after { content:""; width:28px; height:2px; border-radius:2px; background:#ff9b45; }
+    .mn-quick-heading h3 { margin:0; color:#fff; font-size:15px; text-shadow:none; }
     .mn-category-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:0; }
     .mn-category {
       width:100%; aspect-ratio:1 / 1; min-width:0; min-height:0; padding:10px 7px; border:1px solid rgba(225,242,255,.85); border-radius:18px;
@@ -3287,6 +3293,10 @@
 
         <div class="mn-catalog-stage">
         <section class="mn-catalog-panel" aria-label="Rubros e información útil">
+          <div class="mn-catalog-heading">
+            <h2>Explorá por rubro</h2>
+            <p>Elegí una categoría y descubrí comercios de tu ciudad.</p>
+          </div>
           <section class="mn-category-grid" aria-label="Rubros comerciales">
             ${homeRubros.map(r => `
               <button class="mn-category" onclick="selectHomeRubro(${jsArg(r.name)})">
@@ -3294,6 +3304,7 @@
               </button>
             `).join('')}
           </section>
+          <div class="mn-quick-heading"><h3>Información útil</h3></div>
           <section class="mn-quick-links" aria-label="Información útil y emergencias">
             <button class="mn-pharmacy-link" onclick="openFarmaciasModal()"><span class="mn-pharmacy-cross">✚</span><strong>Farmacias de turno</strong></button>
             <button onclick="openEmergenciasModal()"><span>🚨</span><strong>Teléfonos de emergencia</strong></button>
