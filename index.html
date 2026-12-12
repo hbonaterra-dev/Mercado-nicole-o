@@ -2981,20 +2981,72 @@
         const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
         if (error) throw error;
         state.authUser = data.user;
-        await loadCloudData();
-        const found = state.shops.find(s => s.ownerId === data.user.id);
-        if (!found) {
+
+        // Recuperar primero la relación privada cuenta-comercios. No depender
+        // de loadCloudData(), que informa errores en pantalla pero los absorbe.
+        const { data: ownedRows, error: ownedError } = await supabaseClient.rpc('mis_comercios_privados');
+        if (ownedError) throw ownedError;
+        const ownedById = new Map((ownedRows || []).map(row => [String(row.comercio_id), row]));
+        const ownedIds = [...ownedById.keys()];
+        if (!ownedIds.length) {
           state.merchantId = '';
           localStorage.removeItem(MERCHANT_SESSION_KEY);
           goTab('comerciante');
           render();
-          alertModal('Cuenta verificada', 'Ahora completá los datos del comercio y tocá «Crear cuenta de comerciante».');
+          alertModal('Cuenta sin comercios', 'La cuenta ingresó correctamente, pero no encontramos comercios asociados. No registres otro todavía; contactanos para revisar la asociación.');
           return;
         }
-        state.merchantId = found.id;
-        localStorage.setItem(MERCHANT_SESSION_KEY, found.id);
+
+        // Obtener los datos públicos de esos locales directamente y completar
+        // la información privada usando la RPC autorizada.
+        const { data: ownedShopRows, error: ownedShopsError } = await supabaseClient
+          .from('comercios')
+          .select('id, nombre, responsable, categoria, tipo, direccion, whatsapp, descripcion, horarios, foto_url, lat, lng, estado, destacado, marcado, creado, instagram, facebook, es_demo')
+          .in('id', ownedIds);
+        if (ownedShopsError) throw ownedShopsError;
+        const mappedOwnedShops = (ownedShopRows || []).map(row => {
+          const privateRow = ownedById.get(String(row.id));
+          return {
+            id: String(row.id),
+            ownerId: privateRow?.owner_id || data.user.id,
+            email: privateRow?.email || data.user.email || '',
+            name: row.nombre || '',
+            owner: row.responsable || '',
+            category: row.categoria || 'Servicios',
+            type: row.tipo || 'producto',
+            status: row.estado || 'pendiente',
+            featured: Boolean(row.destacado),
+            address: row.direccion || '',
+            whatsapp: row.whatsapp || '',
+            desc: row.descripcion || '',
+            cover: row.foto_url || '',
+            instagram: row.instagram || '',
+            facebook: row.facebook || '',
+            lat: row.lat,
+            lng: row.lng,
+            schedule: { note: row.horarios || '' },
+            serviceMode: null,
+            demo: Boolean(row.es_demo)
+          };
+        });
+        if (!mappedOwnedShops.length) {
+          throw new Error('La cuenta tiene comercios asociados, pero no pudimos recuperar sus fichas. No registres otro comercio.');
+        }
+
+        // Mantener el catálogo general y garantizar que los locales propios
+        // estén presentes aunque una carga anterior haya quedado incompleta.
+        const mergedShops = new Map((state.shops || []).map(shop => [String(shop.id), shop]));
+        mappedOwnedShops.forEach(shop => mergedShops.set(String(shop.id), shop));
+        state.shops = [...mergedShops.values()];
+        const selectedShop = mappedOwnedShops.find(shop => shop.status === 'aprobado') || mappedOwnedShops[0];
+        state.merchantId = selectedShop.id;
+        localStorage.setItem(MERCHANT_SESSION_KEY, selectedShop.id);
         goTab('comerciante');
         render();
+
+        // Refrescar el resto de los datos del panel después de establecer el
+        // comercio activo, sin volver a decidir si la cuenta tiene comercios.
+        loadCloudData();
       } catch (err) {
         alertModal('No se pudo ingresar', err.message || 'Revisá el correo y la contraseña.');
       }
