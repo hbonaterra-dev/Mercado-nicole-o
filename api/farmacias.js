@@ -44,9 +44,9 @@ function cleanText(html) {
 
 function normalize(value) {
   let result = String(value || '').toLocaleLowerCase('es-AR')
-    .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, ' ').trim();
-  return result.replace(/\\b(?:pza|plaza)\\s+sarmiento\\b/g, 'sarmiento');
+  return result.replace(/\b(?:pza|plaza)\s+sarmiento\b/g, 'sarmiento');
 }
 
 function extractGroup(lines) {
