@@ -911,8 +911,14 @@
       background:linear-gradient(115deg,#06275e 0%,#0757b7 58%,#079fe8 100%);
       box-shadow:0 10px 22px rgba(5,48,112,.18); color:#fff; text-align:center;
     }
+    .mn-merchant-kicker { display:inline-block; margin-bottom:9px; color:#ffd6b5; font-size:10px; font-weight:900; letter-spacing:1.7px; }
     .mn-merchant-invite h2 { margin:0 0 9px; color:#fff; font-size:clamp(21px,3.4vw,30px); line-height:1.15; text-shadow:none; }
-    .mn-merchant-invite p { max-width:620px; margin:0 auto 18px; color:#eaf5ff; font-size:15px; line-height:1.5; }
+    .mn-merchant-invite p { max-width:650px; margin:0 auto 18px; color:#eaf5ff; font-size:15px; line-height:1.5; }
+    .mn-merchant-benefits { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; max-width:700px; margin:0 auto 20px; }
+    .mn-merchant-benefits div { display:flex; flex-direction:column; align-items:center; gap:4px; padding:13px 9px; border:1px solid rgba(255,255,255,.22); border-radius:15px; background:rgba(255,255,255,.10); }
+    .mn-merchant-benefits span { font-size:24px; }
+    .mn-merchant-benefits strong { color:#fff; font-size:12px; }
+    .mn-merchant-benefits small { color:#dcecff; font-size:10px; line-height:1.35; }
     .mn-merchant-invite button {
       min-height:48px; padding:12px 22px; border:0; border-radius:999px;
       background:#ff8a2a; color:#fff; font:800 15px 'Plus Jakarta Sans',sans-serif;
@@ -954,6 +960,11 @@
       .mn-quick-links button { min-height:94px; border-radius:16px; }
       .mn-shop-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
       .mn-shop-grid .shop-cover { height:112px; }
+      .mn-merchant-benefits { gap:7px; }
+      .mn-merchant-benefits div { padding:11px 5px; }
+      .mn-merchant-benefits strong { font-size:11px; }
+      .mn-merchant-benefits small { font-size:9px; }
+      .mn-merchant-invite .mn-invite-share { margin:10px 0 0; }
       .mn-section-heading h2 { font-size:21px; padding-left:11px; }
       .mn-section-heading button { padding:9px 12px; font-size:13px; }
     }
@@ -3168,8 +3179,14 @@
         </section>
 
         <section class="mn-merchant-invite" aria-label="Sumá tu comercio a Mercado Nicoleño">
+          <span class="mn-merchant-kicker">PARA COMERCIANTES DE SAN NICOLÁS</span>
           <h2>Tu negocio merece estar en la vidriera de tu ciudad.</h2>
-          <p>Sumate gratis a Mercado Nicoleño y mostrá tus productos o servicios a los vecinos de San Nicolás.</p>
+          <p>Sumate gratis a Mercado Nicoleño. Mostrá lo que vendés o los servicios que ofrecés y facilitá que los vecinos te encuentren y te contacten directamente.</p>
+          <div class="mn-merchant-benefits" aria-label="Beneficios para tu comercio">
+            <div><span aria-hidden="true">🆓</span><strong>Registro gratuito</strong><small>Sin costo para sumarte.</small></div>
+            <div><span aria-hidden="true">🏪</span><strong>Tu vidriera local</strong><small>Mostrá productos y servicios.</small></div>
+            <div><span aria-hidden="true">💬</span><strong>Contacto directo</strong><small>Los clientes hablan con vos.</small></div>
+          </div>
           <button type="button" onclick="goTab('comerciante')">Registrar mi comercio gratis <span aria-hidden="true">→</span></button>
           <button type="button" class="mn-invite-share" onclick="shareMercadoNicoleño()">Invitar a un comercio</button>
         </section>
