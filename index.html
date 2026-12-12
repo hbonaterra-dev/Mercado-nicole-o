@@ -901,6 +901,10 @@
       box-shadow:0 4px 0 #bd4d0b; cursor:pointer;
     }
     .mn-merchant-invite button:active { transform:translateY(2px); box-shadow:0 2px 0 #bd4d0b; }
+    .mn-merchant-invite .mn-invite-share {
+      margin-left:8px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.72);
+      box-shadow:none; color:#fff;
+    }
     .mn-quick-links { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin:28px 0 12px; }
     .mn-quick-links button { border:1px solid #d6e6f8; border-radius:999px; padding:10px 15px; color:#0b4b9a; background:#fff; font-weight:700; }
     .mn-bottom-nav {
@@ -2865,6 +2869,22 @@
       window.open(whatsappUrl, '_blank', 'noopener');
     }
 
+    async function shareMercadoNicoleño() {
+      const shareUrl = new URL(window.location.href);
+      shareUrl.search = '';
+      shareUrl.hash = '';
+      const message = '¿Tenés un comercio o conocés a alguien que tenga uno en San Nicolás? Sumalo gratis a Mercado Nicoleño. Tu negocio merece estar en la vidriera de tu ciudad: ' + shareUrl.toString();
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'Sumá tu comercio a Mercado Nicoleño', text: message, url: shareUrl.toString() });
+          return;
+        } catch (err) {
+          if (err?.name === 'AbortError') return;
+        }
+      }
+      window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener');
+    }
+
     function openShopDetailModal(shopId) {
       const s = state.shops.find(x => x.id === shopId);
       if (!s) return;
@@ -3133,6 +3153,7 @@
           <h2>Tu negocio merece estar en la vidriera de tu ciudad.</h2>
           <p>Sumate gratis a Mercado Nicoleño y mostrá tus productos o servicios a los vecinos de San Nicolás.</p>
           <button type="button" onclick="goTab('comerciante')">Registrar mi comercio gratis <span aria-hidden="true">→</span></button>
+          <button type="button" class="mn-invite-share" onclick="shareMercadoNicoleño()">Invitar a un comercio</button>
         </section>
         
       `;
