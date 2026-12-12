@@ -913,6 +913,12 @@
       background:linear-gradient(145deg,#0b4fa8 0%,#087bd5 48%,#063575 100%);
       box-shadow:0 9px 0 #052653,0 15px 25px rgba(2,28,70,.24);
     }
+    .mn-catalog-heading { margin:2px 0 18px; text-align:center; }
+    .mn-catalog-heading h2 { margin:0; color:#fff; font-size:clamp(19px,3vw,24px); line-height:1.2; text-shadow:none; }
+    .mn-catalog-heading p { margin:6px 0 0; color:#e2efff; font-size:12px; line-height:1.45; }
+    .mn-quick-heading { display:flex; align-items:center; justify-content:center; gap:9px; margin:25px 0 0; color:#fff; }
+    .mn-quick-heading::before,.mn-quick-heading::after { content:""; width:28px; height:2px; border-radius:2px; background:#ff9b45; }
+    .mn-quick-heading h3 { margin:0; color:#fff; font-size:15px; text-shadow:none; }
     .mn-category-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:0; }
     .mn-category {
       width:100%; aspect-ratio:1 / 1; min-width:0; min-height:0; padding:10px 7px; border:1px solid rgba(225,242,255,.85); border-radius:18px;
@@ -1559,17 +1565,60 @@
     // --- FARMACIAS Y EMERGENCIAS ---
     function openFarmaciasModal() {
       showModal(`
-        <h3 style="margin-top:0;font-size:20px;text-align:center">✚ Farmacias de turno · San Nicolás</h3>
-        <p class="m" style="text-align:center;margin:0 0 14px">La guardia cambia todos los días a las 08:30. Para evitar mostrar farmacias que ya no están de turno, consultá el listado actualizado del día.</p>
-        <div class="card" style="text-align:center;padding:16px;margin-bottom:10px">
-          <div style="font-size:34px;margin-bottom:8px">🌙</div>
-          <h4 style="margin:4px 0 10px">Farmacias de guardia hoy</h4>
-          <a class="btn g" style="width:100%" href="https://buscandofarmacias.com.ar/farmacias-de-turno/san-nicolas/" target="_blank" rel="noopener">📍 Ver farmacias de turno, teléfonos y direcciones</a>
-          <a class="btn b" style="width:100%;margin-top:8px" href="https://www.turnofarmacia.com.ar/" target="_blank" rel="noopener">🔎 Consultar otra fuente de turnos</a>
+        <div id="mn-pharmacy-loading" style="text-align:center;padding:12px 4px">
+          <h3 style="margin-top:0;font-size:20px">✚ Farmacias de turno · San Nicolás</h3>
+          <div style="font-size:30px;margin:12px 0">⏳</div>
+          <p class="m">Consultando y verificando el listado actualizado de hoy…</p>
+          <button class="btn s" onclick="closeModal()">Cerrar</button>
         </div>
-        <p class="m" style="text-align:center;margin:10px 2px 0">Llamá antes de salir para confirmar que la farmacia esté atendiendo y tenga el medicamento que necesitás.</p>
-        <div style="text-align:center;margin-top:12px"><button class="btn s" onclick="closeModal()">✕ Cerrar</button></div>
       `);
+      fetch('/api/farmacias', { cache: 'no-store' })
+        .then(response => response.json())
+        .then(data => {
+          const bg = document.getElementById('modal-bg');
+          const box = document.getElementById('modal-box');
+          if (!bg || !box || !bg.classList.contains('open') || !box.querySelector('#mn-pharmacy-loading')) return;
+          let content = `
+            <h3 style="margin-top:0;font-size:20px;text-align:center">✚ Farmacias de turno · San Nicolás</h3>
+            <p class="m" style="text-align:center;margin:0 0 12px">Listado exclusivo de San Nicolás de los Arroyos. El turno cambia todos los días a las 08:30.</p>`;
+          if (data && data.verified && Array.isArray(data.pharmacies) && data.pharmacies.length) {
+            content += `
+              <div class="card" style="padding:12px;margin-bottom:10px;text-align:center">
+                <div style="font-size:12px;font-weight:800;color:var(--ok)">LISTADO VERIFICADO</div>
+                <div style="font-size:23px;font-weight:900;margin:3px 0">Grupo ${esc(data.group)}</div>
+                <div class="m" style="font-size:12px">${esc(data.date)} · Actualizado: ${esc(data.updatedAt)}</div>
+              </div>
+              <div style="display:grid;gap:9px">
+                ${data.pharmacies.map(pharmacy => `
+                  <div class="card" style="padding:12px">
+                    <div style="font-weight:900;font-size:15px">${esc(pharmacy.name)}</div>
+                    <div class="m" style="margin:3px 0 9px">📍 ${esc(pharmacy.address)}</div>
+                    <a class="btn b" style="display:block;text-align:center;text-decoration:none;width:100%" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(pharmacy.name + ' ' + pharmacy.address + ' San Nicolás de los Arroyos')}" target="_blank" rel="noopener">Cómo llegar ↗</a>
+                  </div>
+                `).join('')}
+              </div>
+              <p class="m" style="font-size:11px;text-align:center;margin:12px 2px">Fuentes contrastadas: Diario El Norte y Opinando San Nicolás. Confirmá por teléfono antes de salir: los turnos pueden tener cambios de último momento.</p>`;
+          } else {
+            content += `
+              <div class="card" style="padding:16px;text-align:center">
+                <div style="font-size:30px;margin-bottom:8px">⚠️</div>
+                <strong>No podemos confirmar el listado de hoy.</strong>
+                <p class="m" style="margin:8px 0 0">${esc(data && data.message ? data.message : 'No mostramos datos anteriores para evitar confusiones.')}</p>
+              </div>`;
+          }
+          content += `<div style="text-align:center;margin-top:12px"><button class="btn s" onclick="closeModal()">✕ Cerrar</button></div>`;
+          box.innerHTML = content;
+        })
+        .catch(() => {
+          const box = document.getElementById('modal-box');
+          if (!box || !box.querySelector('#mn-pharmacy-loading')) return;
+          box.innerHTML = `
+            <h3 style="margin-top:0;text-align:center">✚ Farmacias de turno · San Nicolás</h3>
+            <div class="card" style="padding:16px;text-align:center">
+              <p class="m">No pudimos consultar las fuentes en este momento. Para no mostrar información desactualizada, el listado queda oculto.</p>
+            </div>
+            <div style="text-align:center"><button class="btn s" onclick="closeModal()">✕ Cerrar</button></div>`;
+        });
     }
 
     function requestUserLocationForFarmacias() {
@@ -3287,6 +3336,10 @@
 
         <div class="mn-catalog-stage">
         <section class="mn-catalog-panel" aria-label="Rubros e información útil">
+          <div class="mn-catalog-heading">
+            <h2>Explorá por rubro</h2>
+            <p>Elegí una categoría y descubrí comercios de tu ciudad.</p>
+          </div>
           <section class="mn-category-grid" aria-label="Rubros comerciales">
             ${homeRubros.map(r => `
               <button class="mn-category" onclick="selectHomeRubro(${jsArg(r.name)})">
@@ -3294,6 +3347,7 @@
               </button>
             `).join('')}
           </section>
+          <div class="mn-quick-heading"><h3>Información útil</h3></div>
           <section class="mn-quick-links" aria-label="Información útil y emergencias">
             <button class="mn-pharmacy-link" onclick="openFarmaciasModal()"><span class="mn-pharmacy-cross">✚</span><strong>Farmacias de turno</strong></button>
             <button onclick="openEmergenciasModal()"><span>🚨</span><strong>Teléfonos de emergencia</strong></button>
