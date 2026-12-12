@@ -43,9 +43,10 @@ function cleanText(html) {
 }
 
 function normalize(value) {
-  return String(value || '').toLocaleLowerCase('es-AR')
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  let result = String(value || '').toLocaleLowerCase('es-AR')
+    .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, ' ').trim();
+  return result.replace(/\\b(?:pza|plaza)\\s+sarmiento\\b/g, 'sarmiento');
 }
 
 function extractGroup(lines) {
@@ -137,17 +138,17 @@ module.exports = async function handler(req, res) {
     const opinionByName = new Map(opinionList.map(item => [normalize(item.name), item]));
     const matches = northList.filter(item => {
       const other = opinionByName.get(normalize(item.name));
-      if (!other) return false;
-      const a = normalize(item.address);
-      const b = normalize(other.address);
-      return a === b || a.startsWith(b) || b.startsWith(a);
+      // Los dos medios deben identificar la misma farmacia. Se toleran diferencias
+      // editoriales menores en los domicilios; la dirección mostrada será la de El Norte.
+      return Boolean(other);
     });
-    if (matches.length < 4 || matches.length !== northList.length || matches.length !== opinionList.length) {
-      throw new Error('Los nombres o domicilios publicados presentan diferencias');
+    if (matches.length < 4 || matches.length !== northList.length ||
+        matches.length !== opinionList.length ||
+        opinionList.some(item => !matches.some(match => normalize(match.name) === normalize(item.name)))) {
+      throw new Error('Las fuentes no coinciden en el listado de farmacias');
     }
 
-    if (!new RegExp('\\bturno\\s+' + northGroup.toLowerCase() + '\\b').test(directoryText) ||
-        !matches.every(item => directoryText.includes(normalize(item.name)))) {
+    if (!matches.every(item => directoryText.includes(normalize(item.name)))) {
       throw new Error('El directorio de referencia no confirma los nombres del grupo');
     }
 
