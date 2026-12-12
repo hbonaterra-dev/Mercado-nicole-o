@@ -1500,7 +1500,7 @@
         if (loadSequence !== cloudLoadSequence) return;
         state.authUser = authData?.user || null;
         const [{ data: shopRows, error: shopsError }, { data: postRows, error: postsError }] = await Promise.all([
-          supabaseClient.from('comercios').select('id, nombre, responsable, categoria, tipo, direccion, whatsapp, descripcion, horarios, foto_url, lat, lng, estado, destacado, marcado, creado, instagram, facebook, es_demo').order('creado', { ascending: false }),
+          supabaseClient.rpc('comercios_visibles'),
           supabaseClient.from('publicaciones').select('*').order('creado', { ascending: false })
         ]);
         if (loadSequence !== cloudLoadSequence) return;
@@ -2999,11 +2999,9 @@
 
         // Obtener los datos públicos de esos locales directamente y completar
         // la información privada usando la RPC autorizada.
-        const { data: ownedShopRows, error: ownedShopsError } = await supabaseClient
-          .from('comercios')
-          .select('id, nombre, responsable, categoria, tipo, direccion, whatsapp, descripcion, horarios, foto_url, lat, lng, estado, destacado, marcado, creado, instagram, facebook, es_demo')
-          .in('id', ownedIds);
-        if (ownedShopsError) throw ownedShopsError;
+        const { data: visibleShopRows, error: visibleShopsError } = await supabaseClient.rpc('comercios_visibles');
+        if (visibleShopsError) throw visibleShopsError;
+        const ownedShopRows = (visibleShopRows || []).filter(row => ownedById.has(String(row.id)));
         const mappedOwnedShops = (ownedShopRows || []).map(row => {
           const privateRow = ownedById.get(String(row.id));
           return {
