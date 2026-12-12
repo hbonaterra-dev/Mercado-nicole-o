@@ -1,6 +1,7 @@
 const SOURCES = {
   elNorte: 'https://diarioelnorte.com.ar',
-  opinando: 'https://www.opinandosannicolas.ar'
+  opinando: 'https://www.opinandosannicolas.ar',
+  directory: 'https://farmaciasdeturnosn.com/'
 };
 
 function localDateParts() {
@@ -105,7 +106,6 @@ module.exports = async function handler(req, res) {
   }
 
   const date = localDateParts();
-  const day = String(date.day).padStart(2, '0');
   const monthNumber = String(new Date().toLocaleString('en-US', {
     timeZone: 'America/Argentina/Buenos_Aires', month: '2-digit'
   })).padStart(2, '0');
@@ -116,11 +116,12 @@ module.exports = async function handler(req, res) {
     '/farmacias-de-turno-en-san-nicolas-' + slugDate + '/';
 
   try {
-    const [northHtml, opinionHtml] = await Promise.all([
-      getPage(elNorteUrl), getPage(opinandoUrl)
+    const [northHtml, opinionHtml, directoryHtml] = await Promise.all([
+      getPage(elNorteUrl), getPage(opinandoUrl), getPage(SOURCES.directory)
     ]);
     const northLines = cleanText(northHtml);
     const opinionLines = cleanText(opinionHtml);
+    const directoryText = normalize(cleanText(directoryHtml).join(' '));
     const northGroup = extractGroup(northLines);
     const opinionGroup = extractGroup(opinionLines);
     if (!northGroup || northGroup !== opinionGroup) {
@@ -145,6 +146,11 @@ module.exports = async function handler(req, res) {
       throw new Error('Los nombres o domicilios publicados presentan diferencias');
     }
 
+    if (!new RegExp('\\\\bturno\\\\s+' + northGroup.toLowerCase() + '\\\\b').test(directoryText) ||
+        !matches.every(item => directoryText.includes(normalize(item.name)))) {
+      throw new Error('El directorio de referencia no confirma los nombres del grupo');
+    }
+
     const pharmacies = matches.map(item => ({
       name: item.name.replace(/\s+/g, ' ').trim(),
       address: item.address.replace(/\s+/g, ' ').trim()
@@ -157,7 +163,7 @@ module.exports = async function handler(req, res) {
     return res.end(JSON.stringify({
       verified: true, city: 'San Nicolás de los Arroyos',
       date: date.label, group: northGroup, updatedAt, pharmacies,
-      sources: ['Diario El Norte', 'Opinando San Nicolás']
+      sources: ['Diario El Norte', 'Opinando San Nicolás', 'Directorio Farmacias de Turno San Nicolás']
     }));
   } catch (error) {
     res.statusCode = 503;
