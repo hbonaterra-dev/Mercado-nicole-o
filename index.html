@@ -887,6 +887,20 @@
     .mn-shop-grid .shop-cover { height:150px; border-radius:12px; margin-bottom:10px; }
     .mn-shop-grid .shop-card h3 { color:#09285d; text-shadow:none; }
     .mn-empty-shops { padding:24px; text-align:center; border:1px solid #dce8f7; border-radius:18px; background:#fff; color:#536782; }
+    .mn-merchant-invite {
+      position:relative; overflow:hidden; margin:34px 0 12px; padding:28px 24px;
+      border:1px solid rgba(255,255,255,.35); border-radius:24px;
+      background:linear-gradient(115deg,#06275e 0%,#0757b7 58%,#079fe8 100%);
+      box-shadow:0 10px 22px rgba(5,48,112,.18); color:#fff; text-align:center;
+    }
+    .mn-merchant-invite h2 { margin:0 0 9px; color:#fff; font-size:clamp(21px,3.4vw,30px); line-height:1.15; text-shadow:none; }
+    .mn-merchant-invite p { max-width:620px; margin:0 auto 18px; color:#eaf5ff; font-size:15px; line-height:1.5; }
+    .mn-merchant-invite button {
+      min-height:48px; padding:12px 22px; border:0; border-radius:999px;
+      background:#ff8a2a; color:#fff; font:800 15px 'Plus Jakarta Sans',sans-serif;
+      box-shadow:0 4px 0 #bd4d0b; cursor:pointer;
+    }
+    .mn-merchant-invite button:active { transform:translateY(2px); box-shadow:0 2px 0 #bd4d0b; }
     .mn-quick-links { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin:28px 0 12px; }
     .mn-quick-links button { border:1px solid #d6e6f8; border-radius:999px; padding:10px 15px; color:#0b4b9a; background:#fff; font-weight:700; }
     .mn-bottom-nav {
@@ -3113,6 +3127,12 @@
           ` : `
             <div class="mn-empty-shops">Estamos preparando la vidriera de los comercios de San Nicolás. Muy pronto vas a encontrar más negocios para descubrir.</div>
           `}
+        </section>
+
+        <section class="mn-merchant-invite" aria-label="Sumá tu comercio a Mercado Nicoleño">
+          <h2>Tu negocio merece estar en la vidriera de tu ciudad.</h2>
+          <p>Sumate gratis a Mercado Nicoleño y mostrá tus productos o servicios a los vecinos de San Nicolás.</p>
+          <button type="button" onclick="goTab('comerciante')">Registrar mi comercio gratis <span aria-hidden="true">→</span></button>
         </section>
         
       `;
