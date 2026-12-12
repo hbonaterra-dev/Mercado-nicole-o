@@ -693,6 +693,18 @@
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
       cursor: pointer;
       z-index: 90;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity .2s ease, transform .2s ease, visibility .2s ease;
+    }
+
+    .to-top.is-visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
     }
 
     /* Overlay de intro animada con emblema circular */
@@ -3526,8 +3538,17 @@
       });
     }
 
+    // La flecha para volver arriba aparece solo después de comenzar a desplazarse.
+    function updateToTopVisibility() {
+      const button = document.querySelector('.to-top');
+      if (!button) return;
+      button.classList.toggle('is-visible', window.scrollY > 100);
+    }
+    window.addEventListener('scroll', updateToTopVisibility, { passive: true });
+
     // --- INICIO DE LA APLICACIÓN ---
     (function init() {
+      updateToTopVisibility();
       try {
         const savedTheme = localStorage.getItem('mn_theme');
         if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
