@@ -142,6 +142,32 @@
 
     .nav-drawer.open { display: flex; }
 
+    #nav-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 190;
+      display: none;
+      background: rgba(3, 14, 32, 0.24);
+      -webkit-tap-highlight-color: transparent;
+    }
+    #nav-backdrop.open { display: block; }
+
+    .mn-home-shortcut {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin: 14px 0 2px;
+      padding: 9px 15px;
+      border: 1px solid #b8d2f2;
+      border-bottom: 3px solid #7ea8df;
+      border-radius: 12px;
+      background: #fff;
+      color: #0b2a55;
+      font: 800 13px 'Plus Jakarta Sans', sans-serif;
+      box-shadow: 0 3px 8px rgba(11,42,85,.12);
+      cursor: pointer;
+    }
+
     .nav-item {
       width: 100%;
       border: 0;
@@ -843,8 +869,8 @@
     }
     .mn-hero::after { content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(0deg,rgba(0,35,92,.25),transparent 55%); }
     .mn-hero-copy { max-width:540px; color:#fff; }
-    .mn-hero .hero-title { text-align:left; color:#fff; font-size:clamp(37px,6.8vw,66px); line-height:1.02; letter-spacing:-1.5px; margin:0 0 20px; text-shadow:none; }
-    .mn-hero .hero-title span { color:#37c9ff; }
+    .mn-hero .hero-title { text-align:left; color:#fff; font-size:clamp(40px,7.1vw,70px); line-height:1.02; letter-spacing:-1.5px; margin:0 0 20px; text-shadow:3px 3px 0 #031126,5px 5px 0 rgba(0,12,32,.62); }
+    .mn-hero .hero-title span { color:#37c9ff; text-shadow:3px 3px 0 #031126,5px 5px 0 rgba(0,12,32,.62); }
     .mn-hero .hero-sub { margin:0; max-width:470px; text-align:left; font-size:clamp(16px,2.3vw,23px); line-height:1.35; color:#f1f8ff; }
     .mn-search {
       position:relative; z-index:2; display:flex; align-items:center; gap:12px;
@@ -872,7 +898,7 @@
     .mn-category-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:0; }
     .mn-category {
       width:100%; aspect-ratio:1 / 1; min-width:0; min-height:0; padding:10px 7px; border:1px solid rgba(225,242,255,.85); border-radius:18px;
-      background:linear-gradient(155deg,#43a5f5 0%,#1674d0 48%,#06418e 100%); color:#fff; cursor:pointer;
+      background:linear-gradient(155deg,#247fcf 0%,#105baa 48%,#042e70 100%); color:#fff; cursor:pointer;
       box-shadow:0 6px 0 #03295e,0 9px 14px rgba(0,15,48,.3),inset 0 2px 0 rgba(255,255,255,.42);
       display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
       text-shadow:0 2px 2px rgba(0,20,55,.38); transition:transform .12s ease,box-shadow .12s ease;
@@ -883,7 +909,7 @@
     .mn-quick-links { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:22px 0 0; }
     .mn-quick-links button {
       min-width:0; min-height:104px; padding:12px 8px; border:1px solid rgba(225,242,255,.85); border-radius:18px;
-      color:#fff; background:linear-gradient(155deg,#43a5f5 0%,#1674d0 48%,#06418e 100%);
+      color:#fff; background:linear-gradient(155deg,#247fcf 0%,#105baa 48%,#042e70 100%);
       box-shadow:0 6px 0 #03295e,0 9px 14px rgba(0,15,48,.3),inset 0 2px 0 rgba(255,255,255,.42);
       display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px;
       font:800 14px 'Plus Jakarta Sans',sans-serif; text-shadow:0 2px 2px rgba(0,20,55,.38);
@@ -948,7 +974,7 @@
       .mn-brand-copy strong { font-size:20px; }
       .mn-brand-copy small { font-size:9px; }
       .mn-hero { min-height:330px; padding:30px 22px 46px; background-position:center,62% center,center; }
-      .mn-hero .hero-title { font-size:clamp(35px,8vw,52px); max-width:390px; }
+      .mn-hero .hero-title { font-size:clamp(38px,8.6vw,56px); max-width:390px; }
       .mn-search { min-height:64px; padding-left:17px; gap:7px; }
       .mn-search button { padding:13px 17px; font-size:14px; }
       .mn-search button span { margin-left:3px; }
@@ -971,7 +997,7 @@
     @media(max-width:420px) {
       main#app { padding-left:13px; padding-right:13px; }
       .mn-hero { margin-left:-13px; margin-right:-13px; min-height:320px; padding-left:18px; }
-      .mn-hero .hero-title { font-size:37px; }
+      .mn-hero .hero-title { font-size:39px; }
       .mn-search { margin-top:-27px; padding-right:6px; }
       .mn-search button { padding:12px 12px; font-size:13px; }
       .mn-category-grid { gap:8px; }
@@ -1141,6 +1167,7 @@
     </div>
   </header>
 
+  <div id="nav-backdrop" onclick="closeDrawer()" aria-hidden="true"></div>
   <nav id="nav-drawer" class="nav-drawer"></nav>
 
   <main id="app"></main>
@@ -1388,9 +1415,20 @@
       try { localStorage.setItem('mn_theme', next); } catch {}
     }
 
+    function closeDrawer() {
+      const d = $('#nav-drawer');
+      const backdrop = $('#nav-backdrop');
+      if (d) d.classList.remove('open');
+      if (backdrop) backdrop.classList.remove('open');
+    }
+
     function toggleDrawer() {
       const d = $('#nav-drawer');
-      if (d) d.classList.toggle('open');
+      const backdrop = $('#nav-backdrop');
+      if (!d) return;
+      const willOpen = !d.classList.contains('open');
+      d.classList.toggle('open', willOpen);
+      if (backdrop) backdrop.classList.toggle('open', willOpen);
     }
 
     let mnIntroAutoTimer = null;
@@ -1408,8 +1446,7 @@
       const adminEntryEnabled = state.adminAuth || new URLSearchParams(window.location.search).get('admin') === '1';
       if (tabId === 'admin' && !adminEntryEnabled) return;
       state.tab = tabId;
-      const d = $('#nav-drawer');
-      if (d) d.classList.remove('open');
+      closeDrawer();
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -3460,6 +3497,9 @@
         }
       }
       else app.innerHTML = renderInicio();
+      if (state.tab !== 'inicio') {
+        app.insertAdjacentHTML('afterbegin', '<button type="button" class="mn-home-shortcut" onclick="goTab(\'inicio\')">⌂ Inicio</button>');
+      }
       if (state.tab === 'comerciante' && !state.shops.some(s => s.id === state.merchantId)) restoreMerchantRegistrationDraft();
       document.querySelectorAll('.mn-bottom-nav button').forEach(button => {
         button.classList.toggle('active', button.dataset.tab === state.tab || (state.tab === 'explorar' && button.dataset.tab === 'explorar'));
