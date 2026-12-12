@@ -893,8 +893,8 @@
     .mn-search>span { color:#71819d; font-size:35px; line-height:1; }
     .mn-search input { min-width:0; flex:1; border:0!important; outline:0; box-shadow:none!important; background:transparent!important; color:#142b52!important; font-size:clamp(15px,2.4vw,23px); padding:12px 4px!important; }
     .mn-search input::placeholder { color:#7888a3; font-style:italic; }
-    .mn-search button { flex:0 0 auto; border:0; border-radius:999px; padding:15px 24px; color:#fff; background:linear-gradient(110deg,#0870e8,#078df2); font:800 17px inherit; cursor:pointer; }
-    .mn-search button span { font-size:23px; margin-left:8px; }
+    .mn-search button { flex:0 0 54px; width:54px; height:54px; display:grid; place-items:center; border:0; border-radius:50%; padding:0; color:#fff; background:linear-gradient(110deg,#0870e8,#078df2); cursor:pointer; box-shadow:0 3px 9px rgba(5,76,170,.24); }
+    .mn-search button svg { width:25px; height:25px; display:block; }
     .mn-explore-cta {
       width:100%; min-height:66px; border:0; border-radius:999px; color:#fff;
       background:linear-gradient(100deg,#0649ae 0%,#087fe2 58%,#06b6ed 100%);
@@ -3281,7 +3281,7 @@
         <form class="mn-search" onsubmit="event.preventDefault();state.exploreSearch=this.querySelector('input').value;recordAnalyticsEvent('searches');goTab('explorar')">
           <span id="mn-search-emoji" aria-hidden="true">🤔</span>
           <input type="search" placeholder="¿Qué estás buscando?" aria-label="¿Qué estás buscando?" oninput="const icon=document.getElementById('mn-search-emoji');if(icon)icon.textContent=this.value.trim()?'🫡':'🤔'">
-          <button type="submit">Buscar <span>→</span></button>
+          <button type="submit" aria-label="Buscar" title="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button>
         </form>
         <button class="mn-explore-cta" onclick="state.exploreSearch='';state.exploreRubro='';goTab('explorar')"><span>▣</span> Explorar comercios <b>→</b></button>
 
