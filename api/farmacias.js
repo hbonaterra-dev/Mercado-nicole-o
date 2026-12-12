@@ -39,7 +39,7 @@ function cleanText(html) {
     .replace(/&quot;|&#0*34;/gi, '"')
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
     .replace(/\r/g, '\n')
-    .split('\n').map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    .split('\n').map(s => s.replace(/^[•*·-]\s*/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
 }
 
 function normalize(value) {
@@ -146,7 +146,7 @@ module.exports = async function handler(req, res) {
       throw new Error('Los nombres o domicilios publicados presentan diferencias');
     }
 
-    if (!new RegExp('\\\\bturno\\\\s+' + northGroup.toLowerCase() + '\\\\b').test(directoryText) ||
+    if (!new RegExp('\\bturno\\s+' + northGroup.toLowerCase() + '\\b').test(directoryText) ||
         !matches.every(item => directoryText.includes(normalize(item.name)))) {
       throw new Error('El directorio de referencia no confirma los nombres del grupo');
     }
