@@ -1489,15 +1489,21 @@
     }
 
     // --- SUPABASE: ESQUEMA ACTUAL ---
+    // Evita que una carga anónima iniciada al abrir la página sobrescriba
+    // los datos privados recuperados después de iniciar sesión.
+    let cloudLoadSequence = 0;
     async function loadCloudData() {
       if (!supabaseClient) return;
+      const loadSequence = ++cloudLoadSequence;
       try {
         const { data: authData } = await supabaseClient.auth.getUser();
+        if (loadSequence !== cloudLoadSequence) return;
         state.authUser = authData?.user || null;
         const [{ data: shopRows, error: shopsError }, { data: postRows, error: postsError }] = await Promise.all([
           supabaseClient.from('comercios').select('id, nombre, responsable, categoria, tipo, direccion, whatsapp, descripcion, horarios, foto_url, lat, lng, estado, destacado, marcado, creado, instagram, facebook, es_demo').order('creado', { ascending: false }),
           supabaseClient.from('publicaciones').select('*').order('creado', { ascending: false })
         ]);
+        if (loadSequence !== cloudLoadSequence) return;
         if (shopsError) throw shopsError;
         if (postsError) throw postsError;
         let privateShopRows = [];
@@ -1506,6 +1512,7 @@
           if (privateError) throw privateError;
           privateShopRows = privateRows || [];
         }
+        if (loadSequence !== cloudLoadSequence) return;
         const privateShopsById = new Map(privateShopRows.map(row => [String(row.comercio_id), row]));
         state.shops = (shopRows || []).map(row => {
           const privateShop = privateShopsById.get(String(row.id));
@@ -1561,6 +1568,7 @@
           state.analyticsEvents = [];
           state.analyticsLoaded = false;
         }
+        if (loadSequence !== cloudLoadSequence) return;
         renderDrawer();
         render();
         const sharedShopId = new URLSearchParams(window.location.search).get('comercio');
