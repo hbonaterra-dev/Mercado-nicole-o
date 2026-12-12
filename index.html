@@ -37,7 +37,7 @@
       --o: #ff7a1a;
       --o-hover: #e5670d;
       --bg: #ffffff;
-      --bg-grad: linear-gradient(180deg, #f3f8ff 0%, #c8e0ff 48%, #8fb9f5 100%);
+      --bg-grad: linear-gradient(180deg, #dceaff 0%, #b5d0f5 48%, #8eafe6 100%);
       --c: #eef5ff;
       --c-grad: linear-gradient(145deg, #ffffff 0%, #e4f0ff 55%, #bed9ff 100%);
       --tile-grad: linear-gradient(180deg, #1b4a8f 0%, #0b2a55 62%, #071b38 100%);
@@ -51,7 +51,7 @@
 
     :root[data-theme="dark"] {
       --bg: #0a1220;
-      --bg-grad: linear-gradient(180deg, #17315c 0%, #091324 50%, #02050a 100%);
+      --bg-grad: linear-gradient(180deg, #173b70 0%, #0b1d39 52%, #050d1c 100%);
       --c: #111f36;
       --c-grad: linear-gradient(145deg, #1e3a66 0%, #0f1d35 55%, #060d1a 100%);
       --tile-grad: linear-gradient(180deg, #1d498c 0%, #0b234a 60%, #06142b 100%);
@@ -1175,6 +1175,7 @@
     </svg><span class="mn-brand-copy"><strong>MERCADO<br>NICOLEÑO</strong><small>La vidriera comercial de tu ciudad</small></span>
     </div>
     <div class="hdr-actions">
+      <button class="hdr-btn mn-theme-toggle" id="mn-theme-toggle" onclick="toggleTheme()" title="Activar modo nocturno" aria-label="Activar modo nocturno">🌙</button>
       <button class="hdr-btn mn-menu" onclick="toggleDrawer()" title="Menú" aria-label="Abrir menú">☰</button>
     </div>
   </header>
@@ -1420,11 +1421,21 @@
       if (el) el.type = el.type === 'password' ? 'text' : 'password';
     }
 
+    function syncThemeButton() {
+      const button = document.getElementById('mn-theme-toggle');
+      if (!button) return;
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      button.textContent = isDark ? '☀️' : '🌙';
+      button.title = isDark ? 'Desactivar modo nocturno' : 'Activar modo nocturno';
+      button.setAttribute('aria-label', button.title);
+    }
+
     function toggleTheme() {
       const root = document.documentElement;
       const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       root.setAttribute('data-theme', next);
       try { localStorage.setItem('mn_theme', next); } catch {}
+      syncThemeButton();
     }
 
     function closeDrawer() {
@@ -3553,6 +3564,7 @@
         const savedTheme = localStorage.getItem('mn_theme');
         if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
       } catch {}
+      syncThemeButton();
       renderDrawer();
       render();
       supabaseClient?.auth.onAuthStateChange((_event, session) => {
