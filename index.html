@@ -1495,15 +1495,24 @@
         const { data: authData } = await supabaseClient.auth.getUser();
         state.authUser = authData?.user || null;
         const [{ data: shopRows, error: shopsError }, { data: postRows, error: postsError }] = await Promise.all([
-          supabaseClient.from('comercios').select(state.authUser ? '*' : 'id, nombre, responsable, categoria, tipo, direccion, whatsapp, descripcion, horarios, foto_url, lat, lng, estado, destacado, marcado, creado, instagram, facebook, es_demo').order('creado', { ascending: false }),
+          supabaseClient.from('comercios').select('id, nombre, responsable, categoria, tipo, direccion, whatsapp, descripcion, horarios, foto_url, lat, lng, estado, destacado, marcado, creado, instagram, facebook, es_demo').order('creado', { ascending: false }),
           supabaseClient.from('publicaciones').select('*').order('creado', { ascending: false })
         ]);
         if (shopsError) throw shopsError;
         if (postsError) throw postsError;
-        state.shops = (shopRows || []).map(row => ({
+        let privateShopRows = [];
+        if (state.authUser) {
+          const { data: privateRows, error: privateError } = await supabaseClient.rpc('mis_comercios_privados');
+          if (privateError) throw privateError;
+          privateShopRows = privateRows || [];
+        }
+        const privateShopsById = new Map(privateShopRows.map(row => [String(row.comercio_id), row]));
+        state.shops = (shopRows || []).map(row => {
+          const privateShop = privateShopsById.get(String(row.id));
+          return {
           id: String(row.id),
-          ownerId: row.owner_id,
-          email: row.email || state.authUser?.email || '',
+          ownerId: privateShop?.owner_id || null,
+          email: privateShop?.email || '',
           name: row.nombre || '',
           owner: row.responsable || '',
           category: row.categoria || 'Servicios',
@@ -1521,7 +1530,8 @@
           schedule: { note: row.horarios || '' },
           serviceMode: null,
           demo: Boolean(row.es_demo)
-        }));
+          };
+        });
         state.products = (postRows || []).map(row => ({
           id: String(row.id),
           shopId: String(row.comercio_id),
@@ -1602,7 +1612,7 @@
       };
       let query = supabaseClient.from('comercios');
       if (shop.id && /^\d+$/.test(String(shop.id))) {
-        const { data, error } = await query.update(payload).eq('id', Number(shop.id)).select().single();
+        const { data, error } = await query.update(payload).eq('id', Number(shop.id)).select('id').single();
         if (error) throw error;
         shop.id = String(data.id);
         return data;
@@ -1610,10 +1620,10 @@
       payload.owner_id = state.authUser.id;
       payload.estado = 'pendiente';
       payload.destacado = false;
-      const { data, error } = await query.insert(payload).select().single();
+      const { data, error } = await query.insert(payload).select('id').single();
       if (error) throw error;
       shop.id = String(data.id);
-      shop.ownerId = data.owner_id;
+      shop.ownerId = state.authUser.id;
       return data;
     }
 
