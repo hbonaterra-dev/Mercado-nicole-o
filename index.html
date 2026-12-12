@@ -681,8 +681,8 @@
     .to-top {
       position: fixed;
       right: 16px;
-      bottom: 18px;
-      width: 44px;
+      bottom: calc(68px + env(safe-area-inset-bottom) + 16px);
+      width: 48px;
       height: 44px;
       border-radius: 50%;
       border: 2px solid #fff;
@@ -1173,10 +1173,10 @@
   <main id="app"></main>
 
   <nav class="mn-bottom-nav" aria-label="Navegación principal">
-    <button data-tab="inicio" onclick="goTab('inicio')"><span>⌂</span>Inicio</button>
-    <button data-tab="explorar" onclick="goTab('explorar')"><span>▣</span>Comercios</button>
-    <button data-tab="favoritos" onclick="goTab('favoritos')"><span>♡</span>Favoritos</button>
     <button data-tab="comerciante" onclick="goTab('comerciante')"><span>♙</span>Mi cuenta</button>
+    <button data-tab="favoritos" onclick="goTab('favoritos')"><span>♡</span>Favoritos</button>
+    <button data-tab="explorar" onclick="goTab('explorar')"><span>▣</span>Comercios</button>
+    <button data-tab="mapa" onclick="goTab('mapa')"><span>📍</span>Mapa</button>
   </nav>
 
   <footer>
@@ -3184,8 +3184,8 @@
           </div>
         </section>
         <form class="mn-search" onsubmit="event.preventDefault();state.exploreSearch=this.querySelector('input').value;recordAnalyticsEvent('searches');goTab('explorar')">
-          <span aria-hidden="true">⌕</span>
-          <input type="search" placeholder="¿Qué estás buscando?" aria-label="¿Qué estás buscando?">
+          <span id="mn-search-emoji" aria-hidden="true">🤔</span>
+          <input type="search" placeholder="¿Qué estás buscando?" aria-label="¿Qué estás buscando?" oninput="const icon=document.getElementById('mn-search-emoji');if(icon)icon.textContent=this.value.trim()?'🫡':'🤔'">
           <button type="submit">Buscar <span>→</span></button>
         </form>
         <button class="mn-explore-cta" onclick="state.exploreSearch='';state.exploreRubro='';goTab('explorar')"><span>▣</span> Explorar comercios <b>→</b></button>
@@ -3497,9 +3497,6 @@
         }
       }
       else app.innerHTML = renderInicio();
-      if (state.tab !== 'inicio') {
-        app.insertAdjacentHTML('afterbegin', '<button type="button" class="mn-home-shortcut" onclick="goTab(\'inicio\')">⌂ Inicio</button>');
-      }
       if (state.tab === 'comerciante' && !state.shops.some(s => s.id === state.merchantId)) restoreMerchantRegistrationDraft();
       document.querySelectorAll('.mn-bottom-nav button').forEach(button => {
         button.classList.toggle('active', button.dataset.tab === state.tab || (state.tab === 'explorar' && button.dataset.tab === 'explorar'));
