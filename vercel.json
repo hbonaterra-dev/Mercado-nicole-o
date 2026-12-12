@@ -1,8 +1,0 @@
-{
-  "rewrites": [
-    {
-      "source": "/og-image.jpg",
-      "destination": "https://upload.wikimedia.org/wikipedia/commons/b/b3/San_Nicolas_-_Plaza_Mitre.jpg"
-    }
-  ]
-}
