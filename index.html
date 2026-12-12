@@ -1021,6 +1021,72 @@
       .mn-section-heading h2 { font-size:19px; }
     }
 
+  
+    /* Tema nocturno integral: conserva los azules y naranjas de la marca. */
+    :root[data-theme="dark"] { color-scheme: dark; }
+    :root[data-theme="dark"] body,
+    :root[data-theme="dark"] main#app { color:var(--t); }
+    :root[data-theme="dark"] h1,
+    :root[data-theme="dark"] h2,
+    :root[data-theme="dark"] h3,
+    :root[data-theme="dark"] .home-section-title,
+    :root[data-theme="dark"] .mn-section-heading h2 { color:#f2f6ff; }
+    :root[data-theme="dark"] .card,
+    :root[data-theme="dark"] .shop-card,
+    :root[data-theme="dark"] .modal-box,
+    :root[data-theme="dark"] .mn-shop-grid .shop-card,
+    :root[data-theme="dark"] .mn-empty-shops,
+    :root[data-theme="dark"] .mn-home-shortcut,
+    :root[data-theme="dark"] .top-pill {
+      background:var(--c-grad)!important; color:var(--t)!important; border-color:var(--l)!important;
+    }
+    :root[data-theme="dark"] .mn-home-shortcut { color:#eaf2ff!important; }
+    :root[data-theme="dark"] input,
+    :root[data-theme="dark"] select,
+    :root[data-theme="dark"] textarea,
+    :root[data-theme="dark"] .hero-search-wrap {
+      background:#101d31!important; color:#f2f6ff!important; border-color:#385579!important;
+    }
+    :root[data-theme="dark"] input::placeholder,
+    :root[data-theme="dark"] textarea::placeholder,
+    :root[data-theme="dark"] .mn-search input::placeholder { color:#a8bad3!important; }
+    :root[data-theme="dark"] .hero-search-wrap input,
+    :root[data-theme="dark"] .mn-search input { color:#f2f6ff!important; }
+    :root[data-theme="dark"] .mic-btn,
+    :root[data-theme="dark"] .mn-section-heading button,
+    :root[data-theme="dark"] .btn.s,
+    :root[data-theme="dark"] .fav-btn {
+      background:#1b3150!important; color:#eaf2ff!important; border-color:#45658e!important;
+    }
+    :root[data-theme="dark"] .mn-quick-links button {
+      background:linear-gradient(155deg,#173d70 0%,#102c52 52%,#0b1b34 100%)!important;
+      color:#f2f6ff!important; border-color:#385579!important;
+    }
+    :root[data-theme="dark"] .mn-bottom-nav {
+      background:rgba(7,16,30,.98)!important; border-top-color:#29415f!important;
+      box-shadow:0 -4px 18px rgba(0,0,0,.38);
+    }
+    :root[data-theme="dark"] .mn-bottom-nav button { color:#c4d5ec!important; border-right-color:#263c59!important; }
+    :root[data-theme="dark"] .mn-bottom-nav button.active { color:#62b4ff!important; }
+    :root[data-theme="dark"] .mn-bottom-nav button.active::after { background:#62b4ff!important; }
+    :root[data-theme="dark"] footer { color:#a9bad1; }
+    :root[data-theme="dark"] .dashed-sep { border-top-color:#385579; }
+    :root[data-theme="dark"] .mn-section-subtitle,
+    :root[data-theme="dark"] .m { color:#aebed3!important; }
+    :root[data-theme="dark"] .mn-shop-grid .shop-card h3 { color:#f2f6ff!important; }
+    :root[data-theme="dark"] .mn-search { background:#101d31!important; border-color:#385579!important; }
+    :root[data-theme="dark"] .nav-drawer { background:linear-gradient(180deg,#102c52 0%,#071629 100%); }
+    :root[data-theme="dark"] .modal-bg { background:rgba(0,0,0,.78); }
+    :root[data-theme="dark"] .mn-empty-shops { color:#c5d3e6!important; }
+    :root[data-theme="dark"] .mn-catalog-panel { filter:brightness(.82) saturate(.9); }
+    :root[data-theme="dark"] .hero-box { box-shadow:0 16px 34px rgba(0,0,0,.5); }
+    :root[data-theme="dark"] .shop-cover { background:#172943; }
+    :root[data-theme="dark"] table { color:#eaf2ff; }
+    :root[data-theme="dark"] th,
+    :root[data-theme="dark"] td { border-color:#385579!important; }
+    :root[data-theme="dark"] a:not(.btn) { color:#78bdff; }
+    :root[data-theme="dark"] .mn-merchant-invite { box-shadow:0 10px 26px rgba(0,0,0,.42); }
+
   </style>
 </head>
 <body>
