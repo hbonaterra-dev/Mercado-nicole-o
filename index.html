@@ -2299,6 +2299,7 @@
       const instagram = ($('#edit-ig')?.value || '').trim();
       const facebook = ($('#edit-fb')?.value || '').trim();
       const desc = ($('#edit-desc')?.value || '').trim();
+      const envios = $('#edit-envios')?.value || 'consultar';
       const coverFile = $('#edit-cover')?.files?.[0] || null;
 
       if (!name || !owner) {
@@ -2321,7 +2322,7 @@
         const updated = {
           ...sh, name, owner, category, type, whatsapp: cleanWhatsapp,
           address, lat: coords.lat, lng: coords.lng,
-          instagram, facebook, desc, cover: coverUrl
+          envios, instagram, facebook, desc, cover: coverUrl
         };
         await syncShopCloud(updated);
         Object.assign(sh, updated);
@@ -2346,6 +2347,7 @@
       const instagram = ($('#branch-ig')?.value || '').trim();
       const facebook = ($('#branch-fb')?.value || '').trim();
       const desc = ($('#branch-desc')?.value || '').trim();
+      const envios = $('#branch-envios')?.value || base.envios || 'consultar';
       const coverFile = $('#branch-cover')?.files?.[0] || null;
 
       if (!name || !address || (desc && desc.length < 20)) {
@@ -2363,6 +2365,7 @@
         id: '', email: base.email, owner: base.owner, name, category, type,
         whatsapp: cleanWhatsapp, address, lat: coords?.lat ?? null, lng: coords?.lng ?? null,
         desc: desc || base.desc, cover: '', instagram: instagram || base.instagram || '', facebook: facebook || base.facebook || '', status: 'pendiente', featured: false,
+        envios,
         schedule: { allDays24h: false, note: '' }
       };
 
@@ -2704,6 +2707,12 @@
             <label class="m" for="edit-addr" style="display:block;font-weight:800;margin-bottom:4px">Dirección *</label>
             <input id="edit-addr" autocomplete="street-address" value="${esc(shop.pendingEdit?.address ?? shop.address ?? '')}" placeholder="Calle y altura, localidad" style="margin-bottom:8px">
             <button type="button" class="btn s" style="width:100%;margin-bottom:10px" onclick="fillEditMerchantGeo()">📍 Actualizar ubicación GPS</button>
+            <label class="m" for="edit-envios" style="display:block;font-weight:800;margin-bottom:4px">¿Realizás envíos o entregas a domicilio?</label>
+            <select id="edit-envios" style="margin-bottom:10px">
+              <option value="si" \${(shop.pendingEdit?.envios || shop.envios || 'consultar') === 'si' ? 'selected' : ''}>Sí, realizo envíos / entregas</option>
+              <option value="no" \${(shop.pendingEdit?.envios || shop.envios || 'consultar') === 'no' ? 'selected' : ''}>No, solo retiro / atención en el local</option>
+              <option value="consultar" \${(shop.pendingEdit?.envios || shop.envios || 'consultar') === 'consultar' ? 'selected' : ''}>Consultar según el caso</option>
+            </select>
             <label class="m" for="edit-desc" style="display:block;font-weight:800;margin-bottom:4px">Descripción del comercio *</label>
             <textarea id="edit-desc" rows="3" maxlength="600" placeholder="Contá qué vendés o qué servicios ofrecés (mínimo 20 caracteres)" style="margin-bottom:10px">${esc(shop.pendingEdit?.desc ?? shop.desc ?? '')}</textarea>
             <details style="padding:11px;border:1px solid var(--l);border-radius:12px;background:var(--bg)">
@@ -2740,6 +2749,12 @@
             </select>
             <input id="branch-wa" placeholder="WhatsApp del nuevo local * (debe ser único)" style="margin-bottom:9px">
             <input id="branch-addr" placeholder="Dirección del nuevo local *" style="margin-bottom:9px">
+             <label class="m" for="branch-envios" style="display:block;font-weight:800;margin:3px 0 4px">¿Realizás envíos o entregas?</label>
+             <select id="branch-envios" style="margin-bottom:9px">
+               <option value="si" \${(shop.envios || 'consultar') === 'si' ? 'selected' : ''}>Sí, realizo envíos / entregas</option>
+               <option value="no" \${(shop.envios || 'consultar') === 'no' ? 'selected' : ''}>No, solo retiro / atención en el local</option>
+               <option value="consultar" \${(shop.envios || 'consultar') === 'consultar' ? 'selected' : ''}>Consultar según el caso</option>
+             </select>
             <button type="button" class="btn s" style="width:100%;margin-bottom:9px" onclick="fillBranchMerchantGeo()">📍 Capturar ubicación GPS del nuevo local</button>
             <input id="branch-ig" placeholder="Instagram (opcional)" value="${esc(shop.instagram || '')}" style="margin-bottom:9px">
             <input id="branch-fb" placeholder="Facebook (opcional)" value="${esc(shop.facebook || '')}" style="margin-bottom:9px">
