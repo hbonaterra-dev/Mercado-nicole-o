@@ -1007,8 +1007,8 @@
       margin-left:8px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.72);
       box-shadow:none; color:#fff;
     }
-    .mn-quick-links { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin:28px 0 12px; }
-    .mn-quick-links button { border:1px solid #d6e6f8; border-radius:999px; padding:10px 15px; color:#0b4b9a; background:#fff; font-weight:700; }
+    .mn-quick-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:22px 0 12px; }
+    .mn-quick-links button { min-width:0; width:100%; min-height:100px; border:1px solid rgba(225,242,255,.85); border-radius:18px; padding:12px 8px; color:#fff; background:linear-gradient(155deg,#247fcf 0%,#105baa 48%,#042e70 100%); font-weight:800; }
     .mn-bottom-nav {
       position:fixed; z-index:180; left:0; right:0; bottom:0; min-height:68px; padding:7px 10px calc(7px + env(safe-area-inset-bottom));
       display:grid; grid-template-columns:repeat(4,1fr); background:rgba(255,255,255,.97);
