@@ -2828,17 +2828,19 @@
 
         <div class="card">
           <h3 style="margin-top:0;text-align:left;font-size:17px">📋 Mis ${shop.type === 'servicio' ? 'servicios' : 'productos'} publicados (${myProds.length})</h3>
-          ${myProds.length ? myProds.map(p => {
+          ${myProds.length ? '<div class="product-grid">' + myProds.map(p => {
             const pImg = p.img || p.image || p.photo || '';
             const editing = String(state.merchantProductEditId) === String(p.id);
+            const isService = shop.type === 'servicio' || p.type === 'Servicio';
+            const isFood = /gastronom|restaurante|rotiser|panader|confiter|cafeter|helader|comida/i.test(shop.category || '');
             return `
-              <div style="background:var(--bg);border:1px solid var(--l);border-radius:12px;padding:14px 10px;margin-bottom:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center">
-                ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" style="width:76px;height:76px;object-fit:cover;border-radius:10px;cursor:zoom-in" onclick="openImageLightbox(${jsArg(pImg)},${jsArg(p.name)},${jsArg('$' + Number(p.price).toLocaleString('es-AR'))})">` : ''}
-                <div style="width:100%;text-align:center">
-                  <b style="display:block;text-align:center">${esc(p.name)}</b>
-                  <div style="color:var(--o);font-weight:800;text-align:center">$${Number(p.price).toLocaleString('es-AR')}</div>
-                  ${p.desc ? `<div class="m" style="margin-top:3px">${esc(p.desc)}</div>` : ''}
-                </div>
+              <div class="product-card ${isService ? 'product-card-service' : isFood ? 'product-card-food' : ''}">
+                <div class="product-card-name">${esc(p.name)}</div>
+                ${pImg ? `<img class="product-card-image" src="${esc(pImg)}" alt="${esc(p.name)}" onclick="openImageLightbox(${jsArg(pImg)},${jsArg(p.name)},${jsArg('$' + Number(p.price).toLocaleString('es-AR'))})">` : '<div class="product-card-no-image">📦</div>'}
+                <div class="product-card-price">${isService ? 'Desde ' : '$'}${Number(p.price).toLocaleString('es-AR')}</div>
+                ${isProductOfferActive(p) ? `<div class="product-card-details">Antes: <span style="text-decoration:line-through">$ ${Number(p.oldPrice).toLocaleString('es-AR')}</span>${p.offerUntil ? ' · hasta ' + esc(formatOfferDate(p.offerUntil)) : ''}</div>` : ''}
+                ${p.desc ? `<div class="product-card-details">${esc(p.desc)}</div>` : ''}
+                <div class="product-card-meta">${isService ? '<span class="tag b">Servicio</span>' : `<span class="tag ${p.delivery === 'con_envio' ? 'dom' : ''}">${p.delivery === 'con_envio' ? '🚚 Con envío' : p.delivery === 'retiro_local' ? '📍 Retiro' : '💬 Consultar entrega'}</span>`}</div>
                 ${editing ? `
                   <div style="width:100%;text-align:left;border-top:1px solid var(--l);padding-top:10px">
                     <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Nombre *</label>
@@ -2870,7 +2872,7 @@
                 `}
               </div>
             `;
-          }).join('') : '<p class="m" style="margin:0">Todavía no cargaste productos.</p>'}
+          }).join('') + '</div>' : '<p class="m" style="margin:0">Todavía no cargaste productos.</p>'}
         </div>
       `;
     }
