@@ -1495,12 +1495,85 @@
       return 'https://wa.me/'+phone+'?text='+encodeURIComponent(greeting+(product?.name||''));
     }
 
-    function renderPublicationCard(product,shop,options={}) {
-      const template=getPublicationTemplate(shop), preview=Boolean(options.preview);
-      const image=options.image||product.img||product.image||product.photo||'';
-      const isService=template.kind==='service'||product.type==='Servicio';
-      const price=Number(product.price||0), waUrl=buildWhatsappProductUrl(shop,product);
-      const priceText=price>0?(isService?'Desde 
+    function renderPublicationCard(product, shop, options = {}) {
+      const template = getPublicationTemplate(shop);
+      const preview = Boolean(options.preview);
+      const image = options.image || product.img || product.image || product.photo || '';
+      const isService = template.kind === 'service' || product.type === 'Servicio';
+      const price = Number(product.price || 0);
+      const waUrl = buildWhatsappProductUrl(shop, product);
+      const priceText = price > 0
+        ? (isService ? 'Desde ' : '') + '$' + price.toLocaleString('es-AR')
+        : (isService ? 'Consultar presupuesto' : 'Precio a consultar');
+      const priceLabel = isService
+        ? (price > 0 ? 'Tarifa orientativa' : 'Contactá para solicitar presupuesto')
+        : template.priceLabel;
+      let button = '';
+      if (preview) {
+        button = '<span class="mn-publication-wa preview" aria-label="Vista previa del botón de WhatsApp">💬<span>WhatsApp</span></span>';
+      } else if (waUrl) {
+        button = '<a class="mn-publication-wa" href="' + esc(waUrl) + '" target="_blank" rel="noopener" onclick="recordAnalyticsEvent(\'waClicks\',' + jsArg(shop.id) + ',' + jsArg(product.id) + ')">💬<span>Consultar por WhatsApp</span></a>';
+      }
+      const photo = image
+        ? '<img class="mn-publication-photo" src="' + esc(image) + '" alt="' + esc(product.name || 'Publicación') + '" onclick="openImageLightbox(' + jsArg(image) + ',' + jsArg(product.name || '') + ',' + jsArg(shop.name || '') + ')">'
+        : '<div class="mn-publication-photo-placeholder" aria-label="Sin fotografía">' + template.icon + '</div>';
+      const offer = product.oldPrice && Number(product.oldPrice) > price
+        ? '<span class="mn-publication-offer">OFERTA · Antes $' + Number(product.oldPrice).toLocaleString('es-AR') + '</span>'
+        : '';
+      const description = product.desc ? '<div class="mn-publication-desc">' + esc(product.desc) + '</div>' : '';
+      const serviceAddress = isService && shop.address
+        ? '<div class="mn-publication-desc">📍 ' + esc(shop.address) + '</div>'
+        : '';
+      return '<article class="mn-publication-card ' + (isService ? 'mn-publication-service' : 'mn-publication-' + template.kind) + '">' +
+        '<h3 class="mn-publication-title">' + esc(product.name || (isService ? 'Servicio' : 'Producto')) + '</h3>' +
+        photo +
+        '<div class="mn-publication-bottom"><div class="mn-publication-info">' + offer +
+        '<div class="mn-publication-price">' + esc(priceText) + '</div>' +
+        '<div class="mn-publication-price-label">' + esc(priceLabel) + '</div>' +
+        description + serviceAddress + '</div>' + button + '</div></article>';
+    }
+
+    function refreshMerchantProductPreview(prodId, shopId, replaceImage = false) {
+      const product = state.products.find(item => String(item.id) === String(prodId));
+      const shop = state.shops.find(item => String(item.id) === String(shopId));
+      const target = document.getElementById('merchant-product-preview-' + prodId);
+      if (!product || !shop || !target) return;
+      const draft = {
+        ...product,
+        name: document.getElementById('edit-p-name')?.value || product.name,
+        price: Number(document.getElementById('edit-p-price')?.value || 0),
+        desc: document.getElementById('edit-p-desc')?.value || ''
+      };
+      let image = product.img || '';
+      const file = document.getElementById('edit-p-img')?.files?.[0];
+      if (replaceImage && file && window.URL?.createObjectURL) {
+        if (window.__mnProductPreviewUrl) URL.revokeObjectURL(window.__mnProductPreviewUrl);
+        window.__mnProductPreviewUrl = URL.createObjectURL(file);
+      }
+      if (window.__mnProductPreviewUrl) image = window.__mnProductPreviewUrl;
+      target.innerHTML = renderPublicationCard(draft, shop, { preview:true, image });
+    }
+
+    function refreshNewMerchantProductPreview(shopId, replaceImage = false) {
+      const shop = state.shops.find(item => String(item.id) === String(shopId));
+      const target = document.getElementById('new-merchant-product-preview');
+      if (!shop || !target) return;
+      const draft = {
+        name: document.getElementById('p-name')?.value || 'Nombre de la publicación',
+        price: Number(document.getElementById('p-price')?.value || 0),
+        desc: document.getElementById('p-desc')?.value || '',
+        type: shop.type === 'servicio' ? 'Servicio' : 'Producto',
+        id: 'preview'
+      };
+      let image = '';
+      const file = document.getElementById('p-img')?.files?.[0];
+      if (replaceImage && file && window.URL?.createObjectURL) {
+        if (window.__mnNewProductPreviewUrl) URL.revokeObjectURL(window.__mnNewProductPreviewUrl);
+        window.__mnNewProductPreviewUrl = URL.createObjectURL(file);
+      }
+      if (window.__mnNewProductPreviewUrl) image = window.__mnNewProductPreviewUrl;
+      target.innerHTML = renderPublicationCard(draft, shop, { preview:true, image });
+    }
 
     // --- MODALES ---
     function showModal(html) {
