@@ -72,8 +72,11 @@
       font-size: 15px;
       line-height: 1.45;
       min-height: 100vh;
+      width: 100%;
+      min-width: 0;
       display: flex;
       flex-direction: column;
+      align-items: stretch;
     }
 
     header {
@@ -894,6 +897,14 @@
     .mn-brand-copy strong { font-family:'Outfit',sans-serif; font-size:clamp(20px,4vw,28px); line-height:.92; letter-spacing:-.6px; }
     .mn-brand-copy small { font-size:11px; font-style:italic; font-weight:500; color:#dceeff; }
     .mn-menu { width:48px; height:48px; border:0; border-radius:14px; background:rgba(0,80,170,.58); font-size:25px; }
+    header.mn-header,
+    main#app,
+    .mn-bottom-nav,
+    body > footer {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
     main#app { max-width:1120px; padding:0 22px 28px; }
     .mn-hero {
       position:relative; isolation:isolate; overflow:hidden; min-height:370px; margin:0 -22px;
@@ -1119,6 +1130,16 @@
     :root[data-theme="dark"] .mn-merchant-invite { box-shadow:0 10px 26px rgba(0,0,0,.42); }
 
   
+
+    /* Evita que el diseño quede limitado a media pantalla en móviles. */
+    @media (max-width: 760px) {
+      body { width: 100%; min-width: 0; align-items: stretch; }
+      header.mn-header, main#app, .mn-bottom-nav, body > footer {
+        width: 100%;
+        max-width: none;
+      }
+    }
+
     /* Mejor legibilidad y controles cómodos en pantallas de celular. */
     @media (max-width: 600px) {
       html { font-size: 100%; }
