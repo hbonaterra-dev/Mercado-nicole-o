@@ -1667,8 +1667,10 @@
     }
 
     // --- FARMACIAS Y EMERGENCIAS ---
-    function renderFarmaciasTurno(data) {
-      const list = (data.pharmacies || []).map(f => {
+    function renderFarmaciasTurno(data, userCoords = null) {
+      const pharmacies = [...(data.pharmacies || [])];
+      if (userCoords) pharmacies.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
+      const list = pharmacies.map(f => {
         const query = encodeURIComponent(f.name + " " + f.address + ", San Nicolás de los Arroyos, Buenos Aires");
         const phone = f.phone ? String(f.phone) : '';
         const phoneLabel = phone.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2-$3');
@@ -1677,6 +1679,7 @@
           <article class="card" style="padding:12px;margin:0 0 9px">
             <div style="font-weight:900;font-size:18px;line-height:1.25;color:var(--b)">${esc(f.name)}</div>
             <div style="font-weight:800;margin:5px 0 7px">📍 ${esc(f.address)}</div>
+            ${userCoords && Number.isFinite(f.distanceKm) ? `<div style="font-size:13px;font-weight:800;color:var(--g);margin:-2px 0 8px">A ${f.distanceKm < 1 ? Math.round(f.distanceKm * 1000) + " m" : f.distanceKm.toFixed(1).replace(".", ",") + " km"} · distancia aproximada</div>` : ""}
             ${phone ? `<div style="margin:0 0 9px;font-size:14px"><a href="tel:${esc(phoneHref)}" style="font-weight:700;text-decoration:none;color:var(--g)">📞 ${esc(phoneLabel)}</a></div>` : ''}
             <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
               <a class="btn s" style="padding:6px 10px;font-size:12px;min-height:30px;flex:0 0 auto" href="https://www.google.com/maps/search/?api=1&query=${query}" target="_blank" rel="noopener">📍 Ubicación</a>
@@ -1687,6 +1690,8 @@
       const updated = data.updatedAt ? new Date(data.updatedAt).toLocaleString('es-AR', { dateStyle:'short', timeStyle:'short' }) : '';
       showModal(`
         <h3 style="margin-top:0;font-size:20px;text-align:center">✚ Farmacias de turno · San Nicolás</h3>
+        <button type="button" class="btn b" style="width:100%;min-height:42px;margin:0 0 10px" onclick="requestUserLocationForFarmacias()">📍 Mi ubicación · ordenar por cercanía</button>
+        ${userCoords ? '<p class="m" style="text-align:center;font-size:12px;margin:0 0 9px">Farmacias ordenadas desde tu ubicación. Distancias aproximadas en línea recta.</p>' : ''}
         <div class="card" style="text-align:center;padding:12px;margin-bottom:10px">
           <span class="tag dom">Turno ${esc(data.turn || '')} · Vigente</span>
           <div style="font-size:13px;font-weight:800;margin-top:8px">📅 ${esc(data.date || '')}</div>
@@ -1698,7 +1703,7 @@
       `);
     }
 
-    async function openFarmaciasModal() {
+    async function openFarmaciasModal(userCoords = null) {
       showModal(`
         <h3 style="margin-top:0;font-size:20px;text-align:center">✚ Farmacias de turno · San Nicolás</h3>
         <div class="card" style="text-align:center;padding:22px">
@@ -1714,7 +1719,25 @@
         if (error || !data?.ok || !Array.isArray(data.pharmacies) || data.pharmacies.length < 5) {
           throw new Error(data?.error || error?.message || 'No se pudo verificar el listado actual.');
         }
-        renderFarmaciasTurno(data);
+        if (userCoords) {
+          await Promise.all(data.pharmacies.map(async f => {
+            try {
+              const q = encodeURIComponent(f.name + " " + f.address + ", San Nicolás de los Arroyos, Buenos Aires, Argentina");
+              const response = await fetch("https://photon.komoot.io/api/?q=" + q + "&limit=1&lat=-33.3358&lon=-60.2252");
+              if (!response.ok) return;
+              const geo = await response.json();
+              const coords = geo?.features?.[0]?.geometry?.coordinates;
+              if (Array.isArray(coords) && Number.isFinite(coords[0]) && Number.isFinite(coords[1])) {
+                f.distanceKm = haversineKm(userCoords.lat, userCoords.lng, coords[1], coords[0]);
+              }
+            } catch (geoError) {
+              console.warn("No se pudo ubicar una farmacia:", f.name, geoError);
+            }
+          }));
+          const located = data.pharmacies.filter(f => Number.isFinite(f.distanceKm)).length;
+          if (!located) throw new Error("No pudimos calcular las distancias de las farmacias.");
+        }
+        renderFarmaciasTurno(data, userCoords);
       } catch (error) {
         showModal(`
           <h3 style="margin-top:0;font-size:20px;text-align:center">✚ Farmacias de turno · San Nicolás</h3>
@@ -1734,12 +1757,25 @@
         alertModal('Ubicación no disponible', 'Tu navegador no soporta geolocalización.');
         return;
       }
+      showModal(`
+        <h3 style="margin-top:0;font-size:20px;text-align:center">✚ Farmacias de turno · San Nicolás</h3>
+        <div class="card" style="text-align:center;padding:22px">
+          <div style="font-size:30px">📍</div>
+          <strong>Buscando tu ubicación y ordenando las farmacias…</strong>
+          <p class="m" style="margin:6px 0 0">La ubicación se usa en este celular para calcular las distancias.</p>
+        </div>
+      `);
       navigator.geolocation.getCurrentPosition(
         pos => {
-          state.userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          openFarmaciasModal();
+          const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          state.userCoords = coords;
+          openFarmaciasModal(coords);
         },
-        () => openFarmaciasModal()
+        () => {
+          openFarmaciasModal();
+          alertModal('No pudimos acceder a tu ubicación', 'Revisá el permiso de ubicación del navegador o del celular. La lista seguirá disponible sin ordenar por cercanía.');
+        },
+        { enableHighAccuracy: false, timeout: 12000, maximumAge: 120000 }
       );
     }
 
