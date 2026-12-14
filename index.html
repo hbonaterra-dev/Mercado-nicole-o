@@ -2722,9 +2722,9 @@
             <button type="button" class="btn s" style="width:100%;margin-bottom:10px" onclick="fillEditMerchantGeo()">📍 Actualizar ubicación GPS</button>
             <label class="m" for="edit-envios" style="display:block;font-weight:800;margin-bottom:4px">¿Realizás envíos o entregas a domicilio?</label>
             <select id="edit-envios" style="margin-bottom:10px">
-              <option value="si" \${(shop.pendingEdit?.envios || shop.envios || 'consultar') === 'si' ? 'selected' : ''}>Sí, realizo envíos / entregas</option>
-              <option value="no" \${(shop.pendingEdit?.envios || shop.envios || 'consultar') === 'no' ? 'selected' : ''}>No, solo retiro / atención en el local</option>
-              <option value="consultar" \${(shop.pendingEdit?.envios || shop.envios || 'consultar') === 'consultar' ? 'selected' : ''}>Consultar según el caso</option>
+              <option value="si" ${(shop.pendingEdit?.envios || shop.envios || 'consultar') === 'si' ? 'selected' : ''}>Sí, realizo envíos / entregas</option>
+              <option value="no" ${(shop.pendingEdit?.envios || shop.envios || 'consultar') === 'no' ? 'selected' : ''}>No, solo retiro / atención en el local</option>
+              <option value="consultar" ${(shop.pendingEdit?.envios || shop.envios || 'consultar') === 'consultar' ? 'selected' : ''}>Consultar según el caso</option>
             </select>
             <label class="m" for="edit-desc" style="display:block;font-weight:800;margin-bottom:4px">Descripción del comercio *</label>
             <textarea id="edit-desc" rows="3" maxlength="600" placeholder="Contá qué vendés o qué servicios ofrecés (mínimo 20 caracteres)" style="margin-bottom:10px">${esc(shop.pendingEdit?.desc ?? shop.desc ?? '')}</textarea>
@@ -2764,9 +2764,9 @@
             <input id="branch-addr" placeholder="Dirección del nuevo local *" style="margin-bottom:9px">
              <label class="m" for="branch-envios" style="display:block;font-weight:800;margin:3px 0 4px">¿Realizás envíos o entregas?</label>
              <select id="branch-envios" style="margin-bottom:9px">
-               <option value="si" \${(shop.envios || 'consultar') === 'si' ? 'selected' : ''}>Sí, realizo envíos / entregas</option>
-               <option value="no" \${(shop.envios || 'consultar') === 'no' ? 'selected' : ''}>No, solo retiro / atención en el local</option>
-               <option value="consultar" \${(shop.envios || 'consultar') === 'consultar' ? 'selected' : ''}>Consultar según el caso</option>
+               <option value="si" ${(shop.envios || 'consultar') === 'si' ? 'selected' : ''}>Sí, realizo envíos / entregas</option>
+               <option value="no" ${(shop.envios || 'consultar') === 'no' ? 'selected' : ''}>No, solo retiro / atención en el local</option>
+               <option value="consultar" ${(shop.envios || 'consultar') === 'consultar' ? 'selected' : ''}>Consultar según el caso</option>
              </select>
             <button type="button" class="btn s" style="width:100%;margin-bottom:9px" onclick="fillBranchMerchantGeo()">📍 Capturar ubicación GPS del nuevo local</button>
             <input id="branch-ig" placeholder="Instagram (opcional)" value="${esc(shop.instagram || '')}" style="margin-bottom:9px">
@@ -2810,7 +2810,7 @@
             <input id="p-price" type="number" placeholder="${shop.type === 'servicio' ? 'Tarifa o precio desde ($) *' : 'Precio actual ($) *'}">
             ${shop.type === 'servicio' ? '' : '<input id="p-old-price" type="number" placeholder="Precio anterior si está en oferta ($)">'}
           </div>
-          \${shop.type === 'servicio' ? '' : \`
+          ${shop.type === 'servicio' ? '' : \`
             <label class="m" for="p-offer-until" style="display:block;font-weight:800;margin:2px 0 4px">Vencimiento de la oferta (opcional)</label>
             <input id="p-offer-until" type="date" style="margin-bottom:9px">
             <label class="m" for="p-delivery" style="display:block;font-weight:800;margin:2px 0 4px">Entrega de este producto</label>
@@ -2846,14 +2846,14 @@
                     <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Precio *</label>
                     <input id="edit-p-price" type="number" min="0" step="0.01" value="${esc(p.price)}" style="margin-bottom:8px">
                     <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Precio anterior (si está en oferta)</label>
-                    <input id="edit-p-old-price" type="number" min="0" step="0.01" value="\${esc(p.oldPrice || '')}" style="margin-bottom:8px">
+                    <input id="edit-p-old-price" type="number" min="0" step="0.01" value="${esc(p.oldPrice || '')}" style="margin-bottom:8px">
                     <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Vencimiento de la oferta (opcional)</label>
-                    <input id="edit-p-offer-until" type="date" value="\${esc(p.offerUntil || '')}" style="margin-bottom:8px">
+                    <input id="edit-p-offer-until" type="date" value="${esc(p.offerUntil || '')}" style="margin-bottom:8px">
                     <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Entrega</label>
                     <select id="edit-p-delivery" style="margin-bottom:8px">
-                      <option value="con_envio" \${(p.delivery || 'consultar') === 'con_envio' ? 'selected' : ''}>Con envío / entrega</option>
-                      <option value="retiro_local" \${p.delivery === 'retiro_local' ? 'selected' : ''}>Retiro en el local</option>
-                      <option value="consultar" \${(!p.delivery || p.delivery === 'consultar') ? 'selected' : ''}>Consultar por WhatsApp</option>
+                      <option value="con_envio" ${(p.delivery || 'consultar') === 'con_envio' ? 'selected' : ''}>Con envío / entrega</option>
+                      <option value="retiro_local" ${p.delivery === 'retiro_local' ? 'selected' : ''}>Retiro en el local</option>
+                      <option value="consultar" ${(!p.delivery || p.delivery === 'consultar') ? 'selected' : ''}>Consultar por WhatsApp</option>
                     </select>
                     <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Descripción</label>
                     <input id="edit-p-desc" value="${esc(p.desc || '')}" placeholder="Descripción breve, marca o presentación" style="margin-bottom:8px">
