@@ -1107,6 +1107,46 @@
     :root[data-theme="dark"] a:not(.btn) { color:#78bdff; }
     :root[data-theme="dark"] .mn-merchant-invite { box-shadow:0 10px 26px rgba(0,0,0,.42); }
 
+
+    /* Corrección de ancho real en móviles: evita que el documento se contraiga
+       a una columna mientras los elementos fixed usan todo el viewport. */
+    html, body {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+    }
+    body {
+      align-items: stretch !important;
+      overflow-x: hidden;
+    }
+    header.mn-header, main#app, body > footer {
+      box-sizing: border-box !important;
+      align-self: stretch !important;
+    }
+    header.mn-header {
+      width: 100% !important;
+      max-width: none !important;
+    }
+    main#app {
+      width: 100% !important;
+      max-width: 1120px !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+    }
+    @media (max-width: 900px) {
+      html, body {
+        width: 100vw !important;
+        max-width: 100vw !important;
+      }
+      header.mn-header, main#app, body > footer {
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      header.mn-header {
+        padding-left: 15px !important;
+        padding-right: 15px !important;
+      }
+    }
   </style>
 </head>
 <body>
