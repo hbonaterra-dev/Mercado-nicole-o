@@ -2809,7 +2809,7 @@
             const editing=String(state.merchantProductEditId)===String(p.id);
             return `
               <div style="margin-bottom:14px">
-                ${renderPublicationCard(p,shop,{preview:true})}
+                ${editing ? '' : renderPublicationCard(p,shop,{preview:true})}
                 ${editing?`
                   <div style="background:var(--bg);border:1px solid var(--l);border-radius:12px;padding:12px;margin-top:8px;text-align:left">
                     <div style="font-weight:900;margin-bottom:8px">Editar publicación · vista previa actualizada</div>
