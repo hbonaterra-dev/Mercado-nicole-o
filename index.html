@@ -3247,22 +3247,29 @@
         </div>
 
         <h4 style="margin:0 0 8px">📦 Productos y servicios (${prods.length})</h4>
-        ${prods.length ? `
-          <div class="product-grid">
-            ${prods.map(p => {
-              recordAnalyticsEvent('productViews', s.id, p.id);
-              const pImg = p.img || p.image || p.photo || '';
-              const specs = formatProductSpecs(p);
-              const isService = p.type === 'Servicio' || s.type === 'servicio';
-              const isFood = /gastronom|restaurante|rotiser|panader|confiter|cafeter|helader|comida/i.test(s.category || '');
-              const offerActive = isProductOfferActive(p);
-              const waText = 'Hola ' + s.name + '! Vi "' + p.name + '" en Mercado Nicoleño. Quería consultar disponibilidad y ' + (p.delivery === 'con_envio' ? 'cómo funciona el envío' : p.delivery === 'retiro_local' ? 'cómo realizar el retiro en el local' : 'si tienen envío o retiro disponible') + '.';
-              const productWaLink = !s.demo && waDigits ? 'https://wa.me/' + (waDigits.startsWith('54') ? waDigits : '549' + waDigits) + '?text=' + encodeURIComponent(waText) : '';
-              return `
-                <article class="product-card ${isService ? 'product-card-service' : isFood ? 'product-card-food' : ''}">
-                  <div class="product-card-name">${esc(p.name)}</div>
-                  ${pImg ? `<img class="product-card-image" src="${esc(pImg)}" alt="${esc(p.name)}" onclick="openImageLightbox(${jsArg(pImg)},${jsArg(p.name)},${jsArg(s.name)})">` : '<div class="product-card-no-image">📦</div>'}
-                  <div class="product-card-price">${isService ? 'Desde ' : '
+        ${prods.length ? '<div class="product-grid">' + prods.map(p => {
+          recordAnalyticsEvent('productViews', s.id, p.id);
+          const pImg = p.img || p.image || p.photo || '';
+          const specs = formatProductSpecs(p);
+          const isService = p.type === 'Servicio' || s.type === 'servicio';
+          const isFood = /gastronom|restaurante|rotiser|panader|confiter|cafeter|helader|comida/i.test(s.category || '');
+          const offerActive = isProductOfferActive(p);
+          const waText = "Hola " + s.name + "! Vi \"" + p.name + "\" en Mercado Nicoleño. Quería consultar disponibilidad y " + (p.delivery === "con_envio" ? "cómo funciona el envío" : p.delivery === "retiro_local" ? "cómo realizar el retiro en el local" : "si tienen envío o retiro disponible") + ".";
+          const productWaLink = !s.demo && waDigits ? "https://wa.me/" + (waDigits.startsWith("54") ? waDigits : "549" + waDigits) + "?text=" + encodeURIComponent(waText) : "";
+          return '<article class="product-card ' + (isService ? "product-card-service" : isFood ? "product-card-food" : "") + '">' +
+            '<div class="product-card-name">' + esc(p.name) + '</div>' +
+            (pImg ? '<img class="product-card-image" src="' + esc(pImg) + '" alt="' + esc(p.name) + '" onclick="openImageLightbox(' + jsArg(pImg) + ',' + jsArg(p.name) + ',' + jsArg(s.name) + ')">' : '<div class="product-card-no-image">📦</div>') +
+            '<div class="product-card-price">' + (isService ? "Desde " : "$") + Number(p.price).toLocaleString("es-AR") + '</div>' +
+            (offerActive ? '<div class="product-card-details">Antes: <span style="text-decoration:line-through">$ ' + Number(p.oldPrice).toLocaleString("es-AR") + '</span></div>' : "") +
+            (p.offerUntil && offerActive ? '<div class="product-card-details">Oferta hasta ' + esc(formatOfferDate(p.offerUntil)) + '</div>' : "") +
+            (specs ? '<div class="product-card-details">' + esc(specs) + '</div>' : "") +
+            '<div class="product-card-meta">' +
+              (isService ? '<span class="tag b">Servicio</span>' : isFood ? '<span class="tag">Gastronomía</span>' : "") +
+              (!isService ? '<span class="tag ' + (p.delivery === "con_envio" ? "dom" : "") + '">' + (p.delivery === "con_envio" ? "🚚 Con envío" : p.delivery === "retiro_local" ? "📍 Retiro" : "💬 Consultar entrega") + '</span>' : "") +
+            '</div>' +
+            (productWaLink ? '<a class="btn g product-card-wa" href="' + esc(productWaLink) + '" target="_blank" rel="noopener" onclick="recordAnalyticsEvent(\'waClicks\',' + jsArg(s.id) + ')">💬 Consultar</a>' : "") +
+          '</article>';
+        }).join('') + '</div>' : '<p class="m" style="margin:0">Este comercio aún no publicó productos ni servicios en su catálogo.</p>'}
       `);
     }
 
