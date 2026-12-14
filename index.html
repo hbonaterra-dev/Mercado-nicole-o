@@ -3254,7 +3254,9 @@
           const isService = p.type === 'Servicio' || s.type === 'servicio';
           const isFood = /gastronom|restaurante|rotiser|panader|confiter|cafeter|helader|comida/i.test(s.category || '');
           const offerActive = isProductOfferActive(p);
-          const waText = "Hola " + s.name + "! Vi \"" + p.name + "\" en Mercado Nicoleño. Quería consultar disponibilidad y " + (p.delivery === "con_envio" ? "cómo funciona el envío" : p.delivery === "retiro_local" ? "cómo realizar el retiro en el local" : "si tienen envío o retiro disponible") + ".";
+          const waText = isService
+            ? "Hola " + s.name + "! Vi el servicio \"" + p.name + "\" en Mercado Nicoleño. Quería consultar disponibilidad y detalles del servicio."
+            : "Hola " + s.name + "! Vi \"" + p.name + "\" en Mercado Nicoleño. Quería consultar disponibilidad y " + (p.delivery === "con_envio" ? "cómo funciona el envío" : p.delivery === "retiro_local" ? "cómo realizar el retiro en el local" : "si tienen envío o retiro disponible") + ".";
           const productWaLink = !s.demo && waDigits ? "https://wa.me/" + (waDigits.startsWith("54") ? waDigits : "549" + waDigits) + "?text=" + encodeURIComponent(waText) : "";
           return '<article class="product-card ' + (isService ? "product-card-service" : isFood ? "product-card-food" : "") + '">' +
             '<div class="product-card-name">' + esc(p.name) + '</div>' +
