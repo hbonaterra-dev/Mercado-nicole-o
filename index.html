@@ -2810,7 +2810,7 @@
             <input id="p-price" type="number" placeholder="${shop.type === 'servicio' ? 'Tarifa o precio desde ($) *' : 'Precio actual ($) *'}">
             ${shop.type === 'servicio' ? '' : '<input id="p-old-price" type="number" placeholder="Precio anterior si está en oferta ($)">'}
           </div>
-          ${shop.type === 'servicio' ? '' : \`
+          ${shop.type === 'servicio' ? '' : `
             <label class="m" for="p-offer-until" style="display:block;font-weight:800;margin:2px 0 4px">Vencimiento de la oferta (opcional)</label>
             <input id="p-offer-until" type="date" style="margin-bottom:9px">
             <label class="m" for="p-delivery" style="display:block;font-weight:800;margin:2px 0 4px">Entrega de este producto</label>
@@ -2819,7 +2819,7 @@
               <option value="retiro_local">Retiro en el local</option>
               <option value="consultar" selected>Consultar por WhatsApp</option>
             </select>
-          \`}
+          `}
           <input id="p-desc" placeholder="Descripción breve, marca o presentación" style="margin-bottom:8px">
           <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Fotografía del producto</label>
           <input id="p-img" type="file" accept="image/*" style="margin-bottom:10px">
