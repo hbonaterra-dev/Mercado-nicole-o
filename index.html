@@ -1667,7 +1667,7 @@
     }
 
     // --- FARMACIAS Y EMERGENCIAS ---
-    function renderFarmaciasTurno(data, userCoords = null) {
+    function renderFarmaciasTurno(data, userCoords = null, locationError = false) {
       const pharmacies = [...(data.pharmacies || [])];
       if (userCoords) pharmacies.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
       const list = pharmacies.map(f => {
@@ -1690,7 +1690,8 @@
       const updated = data.updatedAt ? new Date(data.updatedAt).toLocaleString('es-AR', { dateStyle:'short', timeStyle:'short' }) : '';
       showModal(`
         <h3 style="margin-top:0;font-size:20px;text-align:center">✚ Farmacias de turno · San Nicolás</h3>
-        <button type="button" class="btn b" style="width:100%;min-height:42px;margin:0 0 10px" onclick="requestUserLocationForFarmacias()">📍 Mi ubicación · ordenar por cercanía</button>
+        <button type="button" class="btn b" style="width:100%;min-height:42px;margin:0 0 10px" onclick="requestUserLocationForFarmacias()">📍 Mi ubicación</button>
+        ${locationError ? '<p class="m" style="text-align:center;font-size:12px;margin:0 0 9px">No pudimos calcular la cercanía. Mostramos las farmacias en el orden habitual.</p>' : ""}
         ${userCoords ? '<p class="m" style="text-align:center;font-size:12px;margin:0 0 9px">Farmacias ordenadas desde tu ubicación. Distancias aproximadas en línea recta.</p>' : ''}
         <div class="card" style="text-align:center;padding:12px;margin-bottom:10px">
           <span class="tag dom">Turno ${esc(data.turn || '')} · Vigente</span>
@@ -1703,7 +1704,7 @@
       `);
     }
 
-    async function openFarmaciasModal(userCoords = null) {
+    async function openFarmaciasModal(userCoords = null, locationError = false) {
       showModal(`
         <h3 style="margin-top:0;font-size:20px;text-align:center">✚ Farmacias de turno · San Nicolás</h3>
         <div class="card" style="text-align:center;padding:22px">
@@ -1736,12 +1737,11 @@
           }));
           const located = data.pharmacies.filter(f => Number.isFinite(f.distanceKm)).length;
           if (!located) {
-            renderFarmaciasTurno(data);
-            alertModal("No pudimos calcular las distancias", "La lista de farmacias sigue disponible, pero el servicio de ubicación no respondió. Podés volver a intentarlo.");
+            renderFarmaciasTurno(data, null, true);
             return;
           }
         }
-        renderFarmaciasTurno(data, userCoords);
+        renderFarmaciasTurno(data, userCoords, locationError);
       } catch (error) {
         showModal(`
           <h3 style="margin-top:0;font-size:20px;text-align:center">✚ Farmacias de turno · San Nicolás</h3>
@@ -1776,8 +1776,7 @@
           openFarmaciasModal(coords);
         },
         () => {
-          openFarmaciasModal();
-          alertModal('No pudimos acceder a tu ubicación', 'Revisá el permiso de ubicación del navegador o del celular. La lista seguirá disponible sin ordenar por cercanía.');
+          openFarmaciasModal(null, true);
         },
         { enableHighAccuracy: false, timeout: 12000, maximumAge: 120000 }
       );
