@@ -1735,7 +1735,11 @@
             }
           }));
           const located = data.pharmacies.filter(f => Number.isFinite(f.distanceKm)).length;
-          if (!located) throw new Error("No pudimos calcular las distancias de las farmacias.");
+          if (!located) {
+            renderFarmaciasTurno(data);
+            alertModal("No pudimos calcular las distancias", "La lista de farmacias sigue disponible, pero el servicio de ubicación no respondió. Podés volver a intentarlo.");
+            return;
+          }
         }
         renderFarmaciasTurno(data, userCoords);
       } catch (error) {
