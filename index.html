@@ -2679,6 +2679,7 @@
           ${shop.cover ? `<img src="${esc(shop.cover)}" alt="${esc(shop.name)}" class="shop-cover" style="height:140px;cursor:zoom-in" onclick="openImageLightbox(${jsArg(shop.cover)},${jsArg(shop.name)},'Foto de portada')">` : ''}
           <div class="m">👤 ${esc(shop.owner || '')} · 📍 ${esc(shop.address || '')}</div>
           ${shop.whatsapp ? `<div class="m">💬 WhatsApp: ${esc(shop.whatsapp)}</div>` : ''}
+          <div class="m">🚚 ${esc(shopDeliveryText(shop))}</div>
           ${shop.desc ? `<div class="m" style="margin-top:4px">${esc(shop.desc)}</div>` : ''}
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
@@ -3382,6 +3383,7 @@
             lat: row.lat,
             lng: row.lng,
             schedule: { note: row.horarios || '' },
+            envios: row.envios || 'consultar',
             serviceMode: null,
             demo: Boolean(row.es_demo)
           };
@@ -3957,6 +3959,7 @@
             lat: row.lat,
             lng: row.lng,
             schedule: { note: row.horarios || '' },
+            envios: row.envios || 'consultar',
             serviceMode: null,
             demo: Boolean(row.es_demo)
           };
