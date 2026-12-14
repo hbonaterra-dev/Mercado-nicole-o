@@ -1677,8 +1677,8 @@
         const phoneHref = phone.replace(/[^0-9+]/g, '');
         return `
           <article class="card" style="padding:12px;margin:0 0 9px">
-            <div style="font-weight:900;font-size:18px;line-height:1.25;color:var(--b)">${esc(f.name)}</div>
-            <div style="font-weight:800;margin:5px 0 7px">📍 ${esc(f.address)}</div>
+            <div style="font-weight:900;font-size:21px;line-height:1.25;color:var(--b)">${esc(f.name)}</div>
+            <div style="font-weight:800;font-size:17px;line-height:1.4;margin:6px 0 9px">📍 ${esc(f.address)}</div>
 
             ${phone ? `<div style="margin:0 0 9px;font-size:14px"><a href="tel:${esc(phoneHref)}" style="font-weight:700;text-decoration:none;color:var(--g)">📞 ${esc(phoneLabel)}</a></div>` : ''}
             <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
