@@ -1256,7 +1256,6 @@
     </svg><span class="mn-brand-copy"><strong>MERCADO<br>NICOLEÑO</strong><small>El marketplace nicoleño más completo</small></span>
     </div>
     <div class="hdr-actions">
-      <button class="hdr-btn mn-theme-toggle" id="mn-theme-toggle" onclick="toggleTheme()" title="Activar modo nocturno" aria-label="Activar modo nocturno">🌙</button>
       <button class="hdr-btn mn-menu" onclick="toggleDrawer()" title="Menú" aria-label="Abrir menú">☰</button>
     </div>
   </header>
@@ -1506,7 +1505,9 @@
       const button = document.getElementById('mn-theme-toggle');
       if (!button) return;
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      button.textContent = isDark ? '☀️' : '🌙';
+      button.innerHTML = isDark
+        ? '☀️ <span>Desactivar modo nocturno</span>'
+        : '🌙 <span>Activar modo nocturno</span>';
       button.title = isDark ? 'Desactivar modo nocturno' : 'Activar modo nocturno';
       button.setAttribute('aria-label', button.title);
     }
@@ -3597,7 +3598,11 @@
       if (adminEntryEnabled) items.push({ id: 'admin', label: '🛡️ Administración' });
       d.innerHTML = items.map(it => `
         <button class="nav-item ${state.tab === it.id ? 'active' : ''}" onclick="goTab('${it.id}')">${it.label}</button>
-      `).join('');
+      `).join('') + `
+        <div style="height:1px;background:rgba(255,255,255,.22);margin:7px 8px"></div>
+        <button type="button" class="nav-item" id="mn-theme-toggle" onclick="toggleTheme()" title="Activar modo nocturno" aria-label="Activar modo nocturno">🌙 <span>Activar modo nocturno</span></button>
+      `;
+      syncThemeButton();
     }
 
     function render() {
