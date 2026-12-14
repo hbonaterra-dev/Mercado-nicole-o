@@ -2403,6 +2403,8 @@
       const name = ($('#p-name')?.value || '').trim();
       const price = Number($('#p-price')?.value || 0);
       const oldPriceRaw = Number($('#p-old-price')?.value || 0);
+      const offerUntil = $('#p-offer-until')?.value || '';
+      const delivery = $('#p-delivery')?.value || 'consultar';
       const desc = ($('#p-desc')?.value || '').trim();
       const imgFile = $('#p-img')?.files?.[0] || null;
 
@@ -2418,6 +2420,8 @@
       const prod = {
         id: '', shopId, name, price, type: listingType,
         oldPrice: oldPriceRaw > price ? oldPriceRaw : null,
+        offerUntil: oldPriceRaw > price ? offerUntil : '',
+        delivery,
         onOffer: oldPriceRaw > price, desc, img: imgUrl
       };
 
@@ -2445,6 +2449,9 @@
       const name = ($('#edit-p-name')?.value || '').trim();
       const price = Number($('#edit-p-price')?.value || 0);
       const desc = ($('#edit-p-desc')?.value || '').trim();
+      const oldPriceRaw = Number($('#edit-p-old-price')?.value || 0);
+      const offerUntil = $('#edit-p-offer-until')?.value || '';
+      const delivery = $('#edit-p-delivery')?.value || 'consultar';
       const imgFile = $('#edit-p-img')?.files?.[0] || null;
       if (!name || !Number.isFinite(price) || price <= 0) {
         alertModal('Faltan datos', 'Ingresá el nombre de la publicación y un precio válido.');
@@ -2452,7 +2459,12 @@
       }
       try {
         const imgUrl = imgFile ? await uploadMerchantImage(imgFile, 'publicacion') : (product.img || '');
-        const updated = { ...product, name, price, desc, img: imgUrl };
+        const updated = {
+          ...product, name, price, desc, img: imgUrl,
+          oldPrice: oldPriceRaw > price ? oldPriceRaw : null,
+          offerUntil: oldPriceRaw > price ? offerUntil : '',
+          delivery
+        };
         await syncProductCloud(updated);
         const index = state.products.findIndex(p => String(p.id) === String(prodId));
         if (index >= 0) state.products[index] = updated;
@@ -2797,6 +2809,16 @@
             <input id="p-price" type="number" placeholder="${shop.type === 'servicio' ? 'Tarifa o precio desde ($) *' : 'Precio actual ($) *'}">
             ${shop.type === 'servicio' ? '' : '<input id="p-old-price" type="number" placeholder="Precio anterior si está en oferta ($)">'}
           </div>
+          \${shop.type === 'servicio' ? '' : \`
+            <label class="m" for="p-offer-until" style="display:block;font-weight:800;margin:2px 0 4px">Vencimiento de la oferta (opcional)</label>
+            <input id="p-offer-until" type="date" style="margin-bottom:9px">
+            <label class="m" for="p-delivery" style="display:block;font-weight:800;margin:2px 0 4px">Entrega de este producto</label>
+            <select id="p-delivery" style="margin-bottom:9px">
+              <option value="con_envio">Con envío / entrega</option>
+              <option value="retiro_local">Retiro en el local</option>
+              <option value="consultar" selected>Consultar por WhatsApp</option>
+            </select>
+          \`}
           <input id="p-desc" placeholder="Descripción breve, marca o presentación" style="margin-bottom:8px">
           <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Fotografía del producto</label>
           <input id="p-img" type="file" accept="image/*" style="margin-bottom:10px">
@@ -2822,6 +2844,16 @@
                     <input id="edit-p-name" value="${esc(p.name)}" style="margin-bottom:8px">
                     <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Precio *</label>
                     <input id="edit-p-price" type="number" min="0" step="0.01" value="${esc(p.price)}" style="margin-bottom:8px">
+                    <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Precio anterior (si está en oferta)</label>
+                    <input id="edit-p-old-price" type="number" min="0" step="0.01" value="\${esc(p.oldPrice || '')}" style="margin-bottom:8px">
+                    <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Vencimiento de la oferta (opcional)</label>
+                    <input id="edit-p-offer-until" type="date" value="\${esc(p.offerUntil || '')}" style="margin-bottom:8px">
+                    <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Entrega</label>
+                    <select id="edit-p-delivery" style="margin-bottom:8px">
+                      <option value="con_envio" \${(p.delivery || 'consultar') === 'con_envio' ? 'selected' : ''}>Con envío / entrega</option>
+                      <option value="retiro_local" \${p.delivery === 'retiro_local' ? 'selected' : ''}>Retiro en el local</option>
+                      <option value="consultar" \${(!p.delivery || p.delivery === 'consultar') ? 'selected' : ''}>Consultar por WhatsApp</option>
+                    </select>
                     <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Descripción</label>
                     <input id="edit-p-desc" value="${esc(p.desc || '')}" placeholder="Descripción breve, marca o presentación" style="margin-bottom:8px">
                     <label class="m" style="display:block;font-weight:800;margin-bottom:4px">Reemplazar fotografía (opcional)</label>
