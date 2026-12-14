@@ -1669,7 +1669,7 @@
     // --- FARMACIAS Y EMERGENCIAS ---
     function renderFarmaciasTurno(data, userCoords = null, locationError = false) {
       const pharmacies = [...(data.pharmacies || [])];
-      if (userCoords) pharmacies.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
+      if (userCoords) pharmacies.sort((a, b) => (a.routeDistanceKm ?? Infinity) - (b.routeDistanceKm ?? Infinity));
       const list = pharmacies.map(f => {
         const query = encodeURIComponent(f.name + " " + f.address + ", San Nicolás de los Arroyos, Buenos Aires");
         const phone = f.phone ? String(f.phone) : '';
