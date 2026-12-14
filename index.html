@@ -1667,19 +1667,62 @@
     }
 
     // --- FARMACIAS Y EMERGENCIAS ---
-    function openFarmaciasModal() {
+    function renderFarmaciasTurno(data) {
+      const list = (data.pharmacies || []).map(f => {
+        const query = encodeURIComponent(f.name + " " + f.address + ", San Nicolás de los Arroyos, Buenos Aires");
+        return `
+          <article class="card" style="padding:12px;margin:0 0 9px">
+            <div style="font-weight:900;font-size:15px;color:var(--b)">${esc(f.name)}</div>
+            <div class="m" style="margin:4px 0 10px">📍 ${esc(f.address)}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <a class="btn b" style="flex:1;min-width:120px" href="https://www.google.com/maps/search/?api=1&query=${query}" target="_blank" rel="noopener">🗺️ Cómo llegar</a>
+              ${f.phone ? `<a class="btn g" style="flex:1;min-width:100px" href="tel:${esc(f.phone)}">📞 Llamar</a>` : ''}
+            </div>
+          </article>`;
+      }).join('');
+      const updated = data.updatedAt ? new Date(data.updatedAt).toLocaleString('es-AR', { dateStyle:'short', timeStyle:'short' }) : '';
       showModal(`
         <h3 style="margin-top:0;font-size:20px;text-align:center">✚ Farmacias de turno · San Nicolás</h3>
-        <p class="m" style="text-align:center;margin:0 0 14px">La guardia cambia todos los días a las 08:30. Para evitar mostrar farmacias que ya no están de turno, consultá el listado actualizado del día.</p>
-        <div class="card" style="text-align:center;padding:16px;margin-bottom:10px">
-          <div style="font-size:34px;margin-bottom:8px">🌙</div>
-          <h4 style="margin:4px 0 10px">Farmacias de guardia hoy</h4>
-          <a class="btn g" style="width:100%" href="https://buscandofarmacias.com.ar/farmacias-de-turno/san-nicolas/" target="_blank" rel="noopener">📍 Ver farmacias de turno, teléfonos y direcciones</a>
-          <a class="btn b" style="width:100%;margin-top:8px" href="https://www.turnofarmacia.com.ar/" target="_blank" rel="noopener">🔎 Consultar otra fuente de turnos</a>
+        <div class="card" style="text-align:center;padding:12px;margin-bottom:10px">
+          <span class="tag dom">Turno ${esc(data.turn || '')} · Vigente</span>
+          <div style="font-size:13px;font-weight:800;margin-top:8px">📅 ${esc(data.date || '')}</div>
+          <div class="m">Guardia hasta las 08:30 del día siguiente</div>
         </div>
-        <p class="m" style="text-align:center;margin:10px 2px 0">Llamá antes de salir para confirmar que la farmacia esté atendiendo y tenga el medicamento que necesitás.</p>
+        ${list}
+        <p class="m" style="text-align:center;margin:10px 2px">Información consultada: ${esc(updated)}.<br>Fuente independiente; no oficial. Confirmá por teléfono antes de salir.</p>
         <div style="text-align:center;margin-top:12px"><button class="btn s" onclick="closeModal()">✕ Cerrar</button></div>
       `);
+    }
+
+    async function openFarmaciasModal() {
+      showModal(`
+        <h3 style="margin-top:0;font-size:20px;text-align:center">✚ Farmacias de turno · San Nicolás</h3>
+        <div class="card" style="text-align:center;padding:22px">
+          <div style="font-size:30px">⏳</div>
+          <strong>Consultando el turno vigente…</strong>
+          <p class="m" style="margin:6px 0 0">La guardia cambia todos los días a las 08:30.</p>
+        </div>
+        <div style="text-align:center"><button class="btn s" onclick="closeModal()">✕ Cerrar</button></div>
+      `);
+      try {
+        if (!supabaseClient?.functions) throw new Error('Servicio de consulta no disponible.');
+        const { data, error } = await supabaseClient.functions.invoke('farmacias-turno');
+        if (error || !data?.ok || !Array.isArray(data.pharmacies) || data.pharmacies.length < 5) {
+          throw new Error(data?.error || error?.message || 'No se pudo verificar el listado actual.');
+        }
+        renderFarmaciasTurno(data);
+      } catch (error) {
+        showModal(`
+          <h3 style="margin-top:0;font-size:20px;text-align:center">✚ Farmacias de turno · San Nicolás</h3>
+          <div class="card" style="text-align:center;padding:18px">
+            <div style="font-size:30px">⚠️</div>
+            <strong>No pudimos verificar el turno actual.</strong>
+            <p class="m">Para no mostrar información vieja o incorrecta, no cargamos una lista anterior. Intentá nuevamente en unos minutos.</p>
+            <button class="btn b" style="width:100%" onclick="openFarmaciasModal()">↻ Volver a consultar</button>
+          </div>
+          <div style="text-align:center"><button class="btn s" onclick="closeModal()">✕ Cerrar</button></div>
+        `);
+      }
     }
 
     function requestUserLocationForFarmacias() {
