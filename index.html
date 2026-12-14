@@ -626,6 +626,26 @@
       background: #dbeafe;
     }
 
+    .product-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; align-items:stretch; }
+    .product-card { min-width:0; display:flex; flex-direction:column; gap:6px; padding:9px; border:1px solid var(--l); border-radius:13px; background:var(--bg); text-align:left; overflow:hidden; }
+    .product-card-food { border-top:3px solid #e39a35; }
+    .product-card-service { border-top:3px solid #3976c5; }
+    .product-card-name { min-height:34px; font-size:13px; line-height:1.25; font-weight:850; overflow-wrap:anywhere; }
+    .product-card-image { width:100%; height:104px; object-fit:cover; border-radius:9px; background:#dbeafe; cursor:zoom-in; }
+    .product-card-no-image { width:100%; height:64px; display:grid; place-items:center; border-radius:9px; background:var(--c-grad); color:var(--muted); font-size:22px; }
+    .product-card-price { color:var(--o); font-size:16px; line-height:1.1; font-weight:900; }
+    .product-card-details { color:var(--muted); font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
+    .product-card-meta { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+    .product-card-meta .tag { font-size:10px; padding:4px 6px; }
+    .product-card-wa { width:100%; margin-top:auto; padding:7px 5px; min-height:34px; font-size:11px; text-align:center; }
+    @media (max-width:360px) {
+      .product-grid { gap:6px; }
+      .product-card { padding:7px; }
+      .product-card-image { height:88px; }
+      .product-card-name { font-size:12px; }
+      .product-card-price { font-size:14px; }
+    }
+
     .fav-btn {
       width: 36px;
       height: 36px;
@@ -1511,6 +1531,32 @@
       return [p.brand, p.unit, p.desc].filter(Boolean).join(' · ');
     }
 
+    function formatOfferDate(value) {
+      if (!value) return '';
+      const date = new Date(String(value).slice(0, 10) + 'T00:00:00');
+      return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    function isProductOfferActive(product) {
+      if (!product.oldPrice || Number(product.oldPrice) <= Number(product.price)) return false;
+      if (!product.offerUntil) return true;
+      const now = new Date();
+      const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+      return String(product.offerUntil).slice(0, 10) >= today;
+    }
+
+    function shopDeliveryText(shop) {
+      if (shop?.envios === 'si') return 'Hace envíos / entregas';
+      if (shop?.envios === 'no') return 'No realiza envíos';
+      return 'Consultar envíos';
+    }
+
+    function productDeliveryText(product) {
+      if (product?.delivery === 'con_envio') return 'Con envío';
+      if (product?.delivery === 'retiro_local') return 'Retiro en el local';
+      return 'Consultar por WhatsApp';
+    }
+
     // --- MODALES ---
     function showModal(html) {
       const bg = $('#modal-bg');
@@ -1743,7 +1789,7 @@
         if (loadSequence !== cloudLoadSequence) return;
         state.authUser = authData?.user || null;
         const [{ data: shopRows, error: shopsError }, { data: postRows, error: postsError }] = await Promise.all([
-          supabaseClient.rpc('comercios_visibles'),
+          supabaseClient.rpc('comercios_visibles_con_envios'),
           supabaseClient.from('publicaciones').select('*').order('creado', { ascending: false })
         ]);
         if (loadSequence !== cloudLoadSequence) return;
@@ -1778,6 +1824,7 @@
           lat: row.lat,
           lng: row.lng,
           schedule: { note: row.horarios || '' },
+          envios: row.envios || 'consultar',
           serviceMode: null,
           demo: Boolean(row.es_demo)
           };
@@ -1790,7 +1837,9 @@
           desc: row.descripcion || '',
           img: row.foto_url || '',
           onOffer: Boolean(row.promo || row.en_promocion),
-          oldPrice: null,
+          oldPrice: row.precio_anterior == null ? null : Number(row.precio_anterior),
+          offerUntil: row.oferta_hasta || '',
+          delivery: row.entrega || 'consultar',
           type: row.tipo || 'Producto'
         }));
         if (state.merchantId && !state.shops.some(s => s.id === state.merchantId)) {
@@ -1853,6 +1902,7 @@
         email: shop.email || state.authUser.email || '',
         descripcion: shop.desc,
         horarios: shop.schedule?.note || '',
+        envios: shop.envios || 'consultar',
         instagram: shop.instagram || null,
         facebook: shop.facebook || null,
         foto_url: shop.cover || null,
@@ -1891,6 +1941,9 @@
         marcado: false,
         foto_url: prod.img || null,
         en_promocion: Boolean(prod.onOffer),
+        precio_anterior: prod.oldPrice && Number(prod.oldPrice) > Number(prod.price) ? Number(prod.oldPrice) : null,
+        oferta_hasta: prod.offerUntil || null,
+        entrega: prod.delivery || 'consultar',
         tipo: prod.type || (state.shops.find(s => s.id === String(prod.shopId))?.type === 'servicio' ? 'Servicio' : 'Producto')
       };
       let query = supabaseClient.from('publicaciones');
@@ -2169,6 +2222,7 @@
           id: '', email, name, owner, category, type, whatsapp: cleanWhatsapp,
           address: address || 'San Nicolás de los Arroyos', lat: coords.lat, lng: coords.lng,
           desc, cover: coverUrl, instagram: ig, facebook: fb, status: 'pendiente', featured: false,
+          envios: 'consultar',
           schedule: { allDays24h: false, note: '' }
         };
         await syncShopCloud(newShop);
@@ -3258,7 +3312,7 @@
 
         // Obtener los datos públicos de esos locales directamente y completar
         // la información privada usando la RPC autorizada.
-        const { data: visibleShopRows, error: visibleShopsError } = await supabaseClient.rpc('comercios_visibles');
+        const { data: visibleShopRows, error: visibleShopsError } = await supabaseClient.rpc('comercios_visibles_con_envios');
         if (visibleShopsError) throw visibleShopsError;
         const ownedShopRows = (visibleShopRows || []).filter(row => ownedById.has(String(row.id)));
         const mappedOwnedShops = (ownedShopRows || []).map(row => {
