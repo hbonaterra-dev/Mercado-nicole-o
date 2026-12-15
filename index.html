@@ -626,6 +626,25 @@
       background: #dbeafe;
     }
 
+    .shop-detail { text-align:left; font-size:16px; line-height:1.5; }
+    .shop-detail-close { display:flex; justify-content:flex-end; margin-bottom:4px; }
+    .shop-detail-name { margin:0 0 5px; text-align:left; font-size:25px; line-height:1.2; font-weight:900; overflow-wrap:anywhere; }
+    .shop-detail-category { margin:0 0 12px; text-align:left; }
+    .shop-detail-cover { display:block; width:100%; height:190px; object-fit:cover; margin:0 0 14px; cursor:zoom-in; }
+    .shop-detail-info { text-align:left; font-size:16px; line-height:1.55; margin-bottom:14px; }
+    .shop-detail-line { margin:0 0 8px; text-align:left; font-size:16px; overflow-wrap:anywhere; }
+    .shop-detail-description { margin:8px 0 10px; text-align:left; font-size:16px; line-height:1.55; }
+    .shop-detail .product-card-name { font-size:17px; }
+    .shop-detail .product-card-details { font-size:14px; }
+    .shop-detail .product-card-price { font-size:20px; }
+    .shop-detail .product-view-label { font-size:13px; }
+    .shop-detail .product-view-btn { font-size:13px; }
+    @media (max-width:360px) {
+      .shop-detail-name { font-size:23px; }
+      .shop-detail-line, .shop-detail-description { font-size:15px; }
+      .shop-detail-cover { height:170px; }
+    }
+
     .product-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:13px; align-items:stretch; }
     .product-grid.view-two { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
     .product-view-control { display:flex; align-items:center; justify-content:flex-end; gap:7px; margin:0 0 10px; }
@@ -3390,17 +3409,18 @@
         : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((s.address || s.name) + ', San Nicolás de los Arroyos')}`;
 
       showModal(`
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-          <span class="tag b">${esc(s.category)}</span>
-          <button class="btn s btn-admin-sm" onclick="closeModal()">✕ Cerrar</button>
-        </div>
-        ${s.cover ? `<img src="${esc(s.cover)}" alt="${esc(s.name)}" class="shop-cover" style="height:175px;cursor:zoom-in" onclick="openImageLightbox(${jsArg(s.cover)},${jsArg(s.name)},${jsArg(s.address || '')})">` : ''}
-        <h3 style="margin:4px 0;text-align:center;font-size:21px">${esc(s.name)}</h3>
-        <div class="m" style="text-align:center">📍 ${esc(s.address || 'San Nicolás de los Arroyos')}</div>
-        <div class="m" style="margin-bottom:8px;text-align:center">🕒 ${esc(getScheduleSummary(s))}</div>
-        ${s.desc ? `<p style="margin:0 0 8px;text-align:center">${esc(s.desc)}</p>` : ''}
-        <div style="display:flex;justify-content:center;margin:0 0 12px"><span class="tag">${s.envios === 'si' ? '🚚 Hace envíos / entregas' : s.envios === 'no' ? '📍 Retiro o atención en el local' : '🚚 Consultar envíos'}</span></div>
-        ${s.demo ? '<div class="tag demo" style="display:block;text-align:center;white-space:normal;margin:8px 0">Comercio de demostración · Dirección, precios y datos de contacto ilustrativos. No contactar ni trasladarse.</div>' : ''}
+        <div class="shop-detail">
+          <div class="shop-detail-close"><button class="btn s btn-admin-sm" onclick="closeModal()">✕ Cerrar</button></div>
+          <h2 class="shop-detail-name">${esc(s.name)}</h2>
+          <div class="shop-detail-category"><span class="tag b">${esc(s.category)}</span></div>
+          ${s.cover ? `<img src="${esc(s.cover)}" alt="${esc(s.name)}" class="shop-cover shop-detail-cover" onclick="openImageLightbox(${jsArg(s.cover)},${jsArg(s.name)},${jsArg(s.address || '')})">` : ''}
+          <div class="shop-detail-info">
+            <div class="shop-detail-line">📍 ${esc(s.address || 'San Nicolás de los Arroyos')}</div>
+            <div class="shop-detail-line">🕒 ${esc(getScheduleSummary(s))}</div>
+            ${s.desc ? `<p class="shop-detail-description">${esc(s.desc)}</p>` : ''}
+            <div class="shop-detail-line"><span class="tag">${s.envios === 'si' ? '🚚 Hace envíos / entregas' : s.envios === 'no' ? '📍 Retiro o atención en el local' : '🚚 Consultar envíos'}</span></div>
+          </div>
+          ${s.demo ? '<div class="tag demo" style="display:block;white-space:normal;margin:8px 0">Comercio de demostración · Dirección, precios y datos de contacto ilustrativos. No contactar ni trasladarse.</div>' : ''}
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
           ${!s.demo ? `<button class="btn s" style="flex:1;min-width:150px" onclick="shareShop(${jsArg(s.id)})">↗️ Compartir comercio</button>` : ''}
