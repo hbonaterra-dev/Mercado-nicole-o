@@ -1528,6 +1528,7 @@
       authUser: null,
       adminAuth: false,
       demoExamplesEnabled: false,
+      usedExamplesEnabled: true,
       merchantEditOpen: false,
       merchantNewBranchOpen: false,
       merchantProductEditId: '',
@@ -1988,6 +1989,10 @@
           .from('configuracion_sitio').select('valor').eq('clave', 'mostrar_ejemplos').maybeSingle();
         if (demoSettingError) throw demoSettingError;
         state.demoExamplesEnabled = Boolean(demoSetting?.valor);
+        const { data: usedDemoSetting, error: usedDemoSettingError } = await supabaseClient
+          .from('configuracion_sitio').select('valor').eq('clave', 'mostrar_ejemplos_usados').maybeSingle();
+        if (usedDemoSettingError) throw usedDemoSettingError;
+        state.usedExamplesEnabled = Boolean(usedDemoSetting?.valor);
         const [{ data: shopRows, error: shopsError }, { data: postRows, error: postsError }] = await Promise.all([
           supabaseClient.rpc('comercios_visibles_con_envios'),
           supabaseClient.from('publicaciones').select('*').order('creado', { ascending: false })
@@ -3214,6 +3219,24 @@
       }
     }
 
+    async function toggleUsedExamples() {
+      if (!state.adminAuth || !supabaseClient) return;
+      const next = !state.usedExamplesEnabled;
+      try {
+        const { error } = await supabaseClient.from('configuracion_sitio')
+          .update({ valor: next, actualizado_en: new Date().toISOString() })
+          .eq('clave', 'mostrar_ejemplos_usados');
+        if (error) throw error;
+        state.usedExamplesEnabled = next;
+        render();
+        alertModal(next ? 'Ejemplos de usados visibles' : 'Ejemplos de usados ocultos',
+          next ? 'Los ejemplos ficticios de todas las categorías ya se muestran a los visitantes.' :
+          'Los ejemplos quedaron ocultos para los visitantes. No se eliminó ninguna publicación real.');
+      } catch (err) {
+        alertModal('No se pudo cambiar la configuración', err.message || 'Intentá nuevamente.');
+      }
+    }
+
     async function toggleDemoExamples() {
       if (!state.adminAuth || !supabaseClient) return;
       const next = !state.demoExamplesEnabled;
@@ -4020,7 +4043,7 @@
         {icon:'👟',title:'Zapatillas deportivas',category:'Ropa y calzado',price:35000,desc:'Zapatillas urbanas color azul marino, talle 42. Poco uso, limpias y en buen estado. Se pueden retirar y probar.',phone:'0000-000006',photos:['https://wallpapers.com/images/hd/navy-blue-casual-sneakers-0esmrqqzzk6i1o5w.jpg']},
         {icon:'🚲',title:'Bicicleta rodado 29',category:'Otros',price:220000,desc:'Bicicleta mountain bike rodado 29, cuadro de aluminio, cambios y frenos funcionando. Lista para usar.',phone:'0000-000007',photos:['https://c02.purpledshub.com/uploads/sites/39/2019/03/1240569255951-1b81d8bj9lja3-80ead7e.jpg']}
       ];
-      html+='<section style="margin-top:18px"><h3 style="margin:0 0 5px;text-align:left">Ejemplos de cada categoría</h3><p class="m" style="margin:0 0 10px">Avisos ficticios con fotos ilustrativas. Los teléfonos son de muestra y no reciben consultas.</p><div class="grid mn-shop-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+usedExamples.map(x=>'<article class="shop-card" style="min-width:0"><div><div class="shop-card-heading"><h3 class="shop-card-name">'+esc(x.title)+'</h3></div><img src="'+esc(x.photos[0])+'" alt="'+esc(x.title)+'" loading="lazy" referrerpolicy="no-referrer" class="shop-cover shop-card-cover" onerror="this.style.display=\'none\'"><div class="shop-card-tags"><span class="tag b">'+esc(x.category)+'</span><span class="tag demo">Ejemplo</span></div><div class="mn-used-demo-price" style="margin:0 0 8px">$ '+Number(x.price).toLocaleString('es-AR')+'</div><p class="shop-card-description">'+esc(x.desc)+'</p><div class="shop-card-info">📍 San Nicolás de los Arroyos</div><div class="shop-card-info">☎ Tel.: '+esc(x.phone)+' · Ficticio</div><div class="tag demo" style="display:block;white-space:normal;margin:8px 0">Publicación de demostración · No contactar.</div></div></article>').join('')+'</div></section>';
+      if(state.usedExamplesEnabled) html+='<section style="margin-top:18px"><h3 style="margin:0 0 5px;text-align:left">Ejemplos de cada categoría</h3><p class="m" style="margin:0 0 10px">Avisos ficticios con fotos ilustrativas. Los teléfonos son de muestra y no reciben consultas.</p><div class="grid mn-shop-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+usedExamples.map(x=>'<article class="shop-card" style="min-width:0"><div><div class="shop-card-heading"><h3 class="shop-card-name">'+esc(x.title)+'</h3></div><img src="'+esc(x.photos[0])+'" alt="'+esc(x.title)+'" loading="lazy" referrerpolicy="no-referrer" class="shop-cover shop-card-cover" style="cursor:zoom-in" onclick="openImageGalleryLightbox('+jsArg(JSON.stringify(x.photos))+',0,'+jsArg(x.title)+')" onerror="this.style.display=\'none\'"><div class="shop-card-tags"><span class="tag b">'+esc(x.category)+'</span><span class="tag demo">Ejemplo</span></div><div class="mn-used-demo-price" style="margin:0 0 8px">$ '+Number(x.price).toLocaleString('es-AR')+'</div><p class="shop-card-description">'+esc(x.desc)+'</p><div class="shop-card-info">📍 San Nicolás de los Arroyos</div><div class="shop-card-info">☎ Tel.: '+esc(x.phone)+' · Ficticio</div><div class="tag demo" style="display:block;white-space:normal;margin:8px 0">Publicación de demostración · No contactar.</div></div></article>').join('')+'</div></section>';
       if(state.usadosLoading) html+='<p class="m" style="text-align:center">Cargando publicaciones…</p>';
       if(!state.usadosLoading&&!list.length) html+='<div class="card" style="text-align:center"><b>'+(q||state.usadosCategory?'No hay avisos con esos filtros.':'Todavía no hay publicaciones.')+'</b><p class="m">'+esc(state.usadosLoadError||'Cuando alguien publique un artículo, aparecerá acá.')+'</p></div>';
       html+='<div class="card" style="margin-top:14px"><h3 style="margin:0 0 5px;text-align:left">¿Querés vender algo?</h3><p class="m">Publicá gratis, sin registrarte. El aviso dura 30 días.</p><button class="btn" style="width:100%" onclick="state.usadosFormOpen=!state.usadosFormOpen;render()">＋ Publicar un artículo</button>';
@@ -4028,7 +4051,7 @@
       html+='</div><div class="card" style="margin-top:12px"><h3 style="margin:0 0 8px;text-align:left">Administrar mi publicación</h3><p class="m">Ingresá el código privado que recibiste al publicar.</p><form onsubmit="event.preventDefault();manageUsado(this)"><input name="codigo" required maxlength="32" minlength="32" pattern="[a-fA-F0-9]{32}" placeholder="Código privado de 32 caracteres" autocomplete="off"><button class="btn s" style="width:100%;margin-top:8px">Consultar publicación</button></form>';
       if(state.usadosManage) html+='<div style="margin-top:12px;padding:12px;border-radius:10px;background:var(--s)"><b>'+esc(state.usadosManage.publicacion.titulo)+'</b><p class="m">Vence el <b>'+formatUsadoDate(state.usadosManage.publicacion.vence_en)+'</b></p><button class="btn" style="width:100%" onclick="renovarUsado()">↻ Renovar por 30 días</button><button class="btn r" style="width:100%;margin-top:7px" onclick="eliminarUsadoPropio()">🗑️ Eliminar mi publicación</button></div>';
       html+='</div>';
-      if(state.adminAuth) { html+='<div class="card" style="margin-top:12px"><h3>Administración de Usados</h3><button class="btn s" onclick="loadUsadosAdmin()">Ver todos los avisos</button>';if(state.usadosAdminLoaded) html+=state.usadosAdminList.map(p=>'<div style="padding:10px 0;border-bottom:1px solid var(--l)"><b>'+esc(p.titulo)+'</b><div class="m">Vence '+formatUsadoDate(p.vence_en)+'</div><button class="btn r btn-admin-sm" style="margin-top:6px" onclick="adminDeleteUsado('+jsArg(p.id)+')">Eliminar aviso</button></div>').join('');html+='</div>'; }
+      if(state.adminAuth) { html+='<div class="card" style="margin-top:12px"><h3>Administración de Usados</h3><button class="btn s" onclick="loadUsadosAdmin()">Ver todos los avisos</button>';if(state.usadosAdminLoaded) html+=state.usadosAdminList.map(p=>'<div style="padding:10px 0;border-bottom:1px solid var(--l)"><b>'+esc(p.titulo)+'</b><div class="m">Vence '+formatUsadoDate(p.vence_en)+'</div><button class="btn r btn-admin-sm" style="margin-top:6px" onclick="adminDeleteUsado('+jsArg(p.id)+')">Eliminar aviso</button></div>').join('');html+='</div><div class="card" style="margin-top:12px"><h3 style="margin:0 0 7px;text-align:left">Ejemplos de productos usados</h3><p class="m">Controlá si los siete avisos ficticios aparecen en la sección pública. Esto no afecta publicaciones reales.</p><span class="tag '+(state.usedExamplesEnabled?'dom':'gray')+'">'+(state.usedExamplesEnabled?'Visibles para todos':'Ocultos para todos')+'</span><button class="btn '+(state.usedExamplesEnabled?'r':'g')+'" style="width:100%;margin-top:10px" onclick="toggleUsedExamples()">'+(state.usedExamplesEnabled?'Ocultar los ejemplos de usados':'Mostrar los ejemplos de usados')+'</button></div>'; }
       return html+'</section>';
     }
     function validateUsadoPhotos(input) {
