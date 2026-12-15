@@ -3217,7 +3217,13 @@
       const adminStats = { shop: adminEvents.filter(e => e.tipo === 'comercio_vista').length, products: adminEvents.filter(e => e.tipo === 'publicacion_vista').length, whatsapp: adminEvents.filter(e => e.tipo === 'whatsapp_click').length, instagram: adminEvents.filter(e => e.tipo === 'instagram_click').length };
       const statsByShop = realShops.filter(s => s.status === 'aprobado').map(s => {
         const events = adminEvents.filter(e => String(e.comercio_id) === String(s.id));
-        return { shop:s, views:events.filter(e => e.tipo === 'comercio_vista').length, productViews:events.filter(e => e.tipo === 'publicacion_vista').length, contacts:events.filter(e => e.tipo === 'whatsapp_click' || e.tipo === 'instagram_click').length };
+        return {
+          shop:s,
+          views:events.filter(e => e.tipo === 'comercio_vista').length,
+          productViews:events.filter(e => e.tipo === 'publicacion_vista').length,
+          whatsapp:events.filter(e => e.tipo === 'whatsapp_click').length,
+          instagram:events.filter(e => e.tipo === 'instagram_click').length
+        };
       }).sort((a,b) => b.views - a.views);
 
       return `
@@ -3319,13 +3325,20 @@
               <div style="background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:12px"><div class="m">Clics en WhatsApp</div><b style="font-size:24px">${adminStats.whatsapp}</b></div>
               <div style="background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:12px"><div class="m">Clics en Instagram</div><b style="font-size:24px">${adminStats.instagram}</b></div>
             </div>
+            ${renderMerchantAnalyticsTrend(adminEvents)}
           </div>
           <div class="card">
             <h3 style="margin-top:0;text-align:left;font-size:17px">🏪 Actividad por comercio</h3>
+            <p class="m" style="margin:0 0 10px">Cada indicador se muestra por separado para distinguir los contactos por WhatsApp de los de Instagram.</p>
             ${statsByShop.length ? statsByShop.map(row => `
               <div style="background:var(--bg);border:1px solid var(--l);border-radius:12px;padding:11px;margin-bottom:8px">
                 <b>${esc(row.shop.name)}</b> <span class="m">· ${esc(row.shop.category)}</span>
-                <div class="m" style="margin-top:4px">👁️ ${row.views} visitas · 📦 ${row.productViews} vistas de publicaciones · 💬 ${row.contacts} clics de contacto</div>
+                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px">
+                  <div style="background:var(--card);border:1px solid var(--l);border-radius:8px;padding:8px"><div class="m">👁️ Visitas</div><b>${row.views}</b></div>
+                  <div style="background:var(--card);border:1px solid var(--l);border-radius:8px;padding:8px"><div class="m">📦 Vistas de publicaciones</div><b>${row.productViews}</b></div>
+                  <div style="background:var(--card);border:1px solid var(--l);border-radius:8px;padding:8px"><div class="m">🟢 Clics en WhatsApp</div><b>${row.whatsapp}</b></div>
+                  <div style="background:var(--card);border:1px solid var(--l);border-radius:8px;padding:8px"><div class="m">📸 Clics en Instagram</div><b>${row.instagram}</b></div>
+                </div>
               </div>
             `).join('') : '<p class="m" style="margin:0">Todavía no hay actividad registrada de comercios reales.</p>'}
           </div>
