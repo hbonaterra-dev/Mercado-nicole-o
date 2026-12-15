@@ -659,6 +659,10 @@
       .shop-detail-cover { height:170px; }
     }
 
+    .mn-used-list-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; align-items:stretch; }
+    .mn-used-list-grid.view-two { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+    .mn-used-list-grid > * { min-width:0; }
+    .mn-used-examples-grid { margin-top:0; }
     .product-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:13px; align-items:stretch; }
     .product-grid.view-two { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
     .product-view-control { display:flex; align-items:center; justify-content:flex-end; gap:7px; margin:0 0 10px; }
@@ -1545,6 +1549,7 @@
       usadosPreview: null,
       usadosSearch: '',
       usadosCategory: '',
+      usadosView: localStorage.getItem('mn_usados_view') === '2' ? '2' : '1',
       usadosPublicaciones: [],
       usadosLoaded: false,
       usadosLoading: false,
@@ -4025,6 +4030,25 @@
         state.usadosAdminLoaded=false;await loadUsadosAdmin();state.usadosLoaded=false;await loadUsadosPublicos(true);
       } catch(e) { alertModal('No se pudo eliminar',e.message); }
     }
+    function renderUsadosViewControl() {
+      const mode = state.usadosView === '2' ? '2' : '1';
+      return '<div class="product-view-control" style="margin:0 0 10px"><span class="product-view-label">Vista de publicaciones</span>' +
+        '<button type="button" class="product-view-btn ' + (mode === '1' ? 'active' : '') + '" data-usados-view="1" aria-pressed="' + (mode === '1') + '" onclick="setUsadosView(\'1\')">☷ Una columna</button>' +
+        '<button type="button" class="product-view-btn ' + (mode === '2' ? 'active' : '') + '" data-usados-view="2" aria-pressed="' + (mode === '2') + '" onclick="setUsadosView(\'2\')">▦ Dos columnas</button></div>';
+    }
+
+    function setUsadosView(mode) {
+      if (mode !== '1' && mode !== '2') return;
+      state.usadosView = mode;
+      try { localStorage.setItem('mn_usados_view', mode); } catch {}
+      document.querySelectorAll('.mn-used-list-grid').forEach(grid => grid.classList.toggle('view-two', mode === '2'));
+      document.querySelectorAll('[data-usados-view]').forEach(button => {
+        const active = button.getAttribute('data-usados-view') === mode;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }
+
     function renderUsados() {
       if(!state.usadosLoaded && !state.usadosLoading) loadUsadosPublicos();
       const cats=['Autos y motos','Inmuebles','Hogar y muebles','Electrónica','Herramientas','Ropa y calzado','Otros'];
@@ -4033,7 +4057,7 @@
       let html='<section class="mn-used-page"><div style="text-align:center;margin:4px 0 16px"><div style="font-size:35px">🏷️</div><h2 style="margin:2px 0 5px">Usados</h2><p class="m" style="margin:0">Comprá y vendé artículos de segunda mano en San Nicolás.</p></div>';
       if(state.usadosCreatedCode) html+='<div class="card" style="border:2px solid #258b91"><h3>¡Tu publicación ya está activa!</h3><p>Guardá este código privado. Es la única forma de renovar o eliminar tu aviso.</p><b style="display:block;overflow-wrap:anywhere;padding:10px;background:var(--s);border-radius:9px">'+esc(state.usadosCreatedCode)+'</b><button class="btn" style="width:100%;margin-top:8px" onclick="navigator.clipboard.writeText('+jsArg(state.usadosCreatedCode)+').then(()=>alertModal(\'Código copiado\',\'Guardalo en un lugar seguro.\'))">📋 Copiar código privado</button><p class="m">Tu aviso vence el '+formatUsadoDate(state.usadosCreatedExpires)+'. Si perdés el código, no podremos recuperarlo.</p><button class="btn s" onclick="state.usadosCreatedCode=\'\';state.usadosCreatedExpires=\'\';render()">Ya guardé mi código</button></div>';
       html+='<div class="card" style="padding:12px;margin-bottom:14px"><h3 style="margin:0 0 9px;text-align:left">Buscar publicaciones</h3><form onsubmit="event.preventDefault();state.usadosSearch=this.elements.q.value.trim();state.usadosCategory=this.elements.category.value;render()"><input name="q" value="'+esc(state.usadosSearch)+'" placeholder="Ej.: auto, bicicleta, heladera, casa..."><div style="display:flex;gap:8px;margin-top:8px"><select name="category" style="flex:1;min-width:0"><option value="">Todas las categorías</option>'+cats.map(x=>'<option value="'+esc(x)+'" '+(state.usadosCategory===x?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select><button class="btn">Buscar</button></div></form></div>';
-      html+='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+list.map(renderUsadoCard).join('')+'</div>';
+      html+=renderUsadosViewControl()+'<div class="mn-used-list-grid'+(state.usadosView==='2'?' view-two':'')+'">'+list.map(renderUsadoCard).join('')+'</div>';
       const usedExamples=[
         {icon:'🚗',title:'Volkswagen Gol Trend 1.6',category:'Autos y motos',price:8500000,desc:'Modelo 2015 · 120.000 km · Buen estado general, cubiertas en buen estado y documentación al día. Se puede ver y probar coordinando previamente.',phone:'0000-000001',photos:['https://img.olx.com.br/images/37/379427514932350.jpg']},
         {icon:'🏡',title:'Terreno de 10 × 30 m',category:'Inmuebles',price:18000000,desc:'Lote de 300 m² en zona residencial. Terreno nivelado, con servicios en la cuadra y escritura. Ubicación y medidas ilustrativas.',phone:'0000-000002',photos:['https://images.squarespace-cdn.com/content/v1/6427b9f1b6b073350dceb1f6/7dfd0eb3-0bf9-45a5-8bab-62dcd593ec93/selling-land-in-washington-dc.jpg']},
@@ -4043,7 +4067,7 @@
         {icon:'👟',title:'Zapatillas deportivas',category:'Ropa y calzado',price:35000,desc:'Zapatillas urbanas color azul marino, talle 42. Poco uso, limpias y en buen estado. Se pueden retirar y probar.',phone:'0000-000006',photos:['https://wallpapers.com/images/hd/navy-blue-casual-sneakers-0esmrqqzzk6i1o5w.jpg']},
         {icon:'🚲',title:'Bicicleta rodado 29',category:'Otros',price:220000,desc:'Bicicleta mountain bike rodado 29, cuadro de aluminio, cambios y frenos funcionando. Lista para usar.',phone:'0000-000007',photos:['https://c02.purpledshub.com/uploads/sites/39/2019/03/1240569255951-1b81d8bj9lja3-80ead7e.jpg']}
       ];
-      if(state.usedExamplesEnabled) html+='<section style="margin-top:18px"><h3 style="margin:0 0 5px;text-align:left">Ejemplos de cada categoría</h3><p class="m" style="margin:0 0 10px">Avisos ficticios con fotos ilustrativas. Los teléfonos son de muestra y no reciben consultas.</p><div class="grid mn-shop-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+usedExamples.map(x=>'<article class="shop-card" style="min-width:0"><div><div class="shop-card-heading"><h3 class="shop-card-name">'+esc(x.title)+'</h3></div><img src="'+esc(x.photos[0])+'" alt="'+esc(x.title)+'" loading="lazy" referrerpolicy="no-referrer" class="shop-cover shop-card-cover" style="cursor:zoom-in" onclick="openImageGalleryLightbox('+jsArg(JSON.stringify(x.photos))+',0,'+jsArg(x.title)+')" onerror="this.style.display=\'none\'"><div class="shop-card-tags"><span class="tag b">'+esc(x.category)+'</span><span class="tag demo">Ejemplo</span></div><div class="mn-used-demo-price" style="margin:0 0 8px">$ '+Number(x.price).toLocaleString('es-AR')+'</div><p class="shop-card-description">'+esc(x.desc)+'</p><div class="shop-card-info">📍 San Nicolás de los Arroyos</div><div class="shop-card-info">☎ Tel.: '+esc(x.phone)+' · Ficticio</div><div class="tag demo" style="display:block;white-space:normal;margin:8px 0">Publicación de demostración · No contactar.</div></div></article>').join('')+'</div></section>';
+      if(state.usedExamplesEnabled) html+='<section style="margin-top:18px"><h3 style="margin:0 0 5px;text-align:left">Ejemplos de cada categoría</h3><p class="m" style="margin:0 0 10px">Avisos ficticios con fotos ilustrativas. Los teléfonos son de muestra y no reciben consultas.</p><div class="mn-used-list-grid mn-used-examples-grid'+(state.usadosView==='2'?' view-two':'')+'">'+usedExamples.map(x=>'<article class="shop-card" style="min-width:0"><div><div class="shop-card-heading"><h3 class="shop-card-name">'+esc(x.title)+'</h3></div><img src="'+esc(x.photos[0])+'" alt="'+esc(x.title)+'" loading="lazy" referrerpolicy="no-referrer" class="shop-cover shop-card-cover" style="cursor:zoom-in" onclick="openImageGalleryLightbox('+jsArg(JSON.stringify(x.photos))+',0,'+jsArg(x.title)+')" onerror="this.style.display=\'none\'"><div class="shop-card-tags"><span class="tag b">'+esc(x.category)+'</span><span class="tag demo">Ejemplo</span></div><div class="mn-used-demo-price" style="margin:0 0 8px">$ '+Number(x.price).toLocaleString('es-AR')+'</div><p class="shop-card-description">'+esc(x.desc)+'</p><div class="shop-card-info">📍 San Nicolás de los Arroyos</div><div class="shop-card-info">☎ Tel.: '+esc(x.phone)+' · Ficticio</div><div class="tag demo" style="display:block;white-space:normal;margin:8px 0">Publicación de demostración · No contactar.</div></div></article>').join('')+'</div></section>';
       if(state.usadosLoading) html+='<p class="m" style="text-align:center">Cargando publicaciones…</p>';
       if(!state.usadosLoading&&!list.length) html+='<div class="card" style="text-align:center"><b>'+(q||state.usadosCategory?'No hay avisos con esos filtros.':'Todavía no hay publicaciones.')+'</b><p class="m">'+esc(state.usadosLoadError||'Cuando alguien publique un artículo, aparecerá acá.')+'</p></div>';
       html+='<div class="card" style="margin-top:14px"><h3 style="margin:0 0 5px;text-align:left">¿Querés vender algo?</h3><p class="m">Publicá gratis, sin registrarte. El aviso dura 30 días.</p><button class="btn" style="width:100%" onclick="state.usadosFormOpen=!state.usadosFormOpen;render()">＋ Publicar un artículo</button>';
