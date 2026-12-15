@@ -1081,6 +1081,14 @@
     }
 
   
+    /* El fondo general también debe respetar el tema: una regla de identidad
+       anterior fijaba el body en celeste claro y anulaba --bg-grad. */
+    :root[data-theme="dark"] html,
+    :root[data-theme="dark"] body {
+      background: var(--bg-grad) !important;
+      background-attachment: fixed !important;
+    }
+
     /* Tema nocturno integral: conserva los azules y naranjas de la marca. */
     :root[data-theme="dark"] { color-scheme: dark; }
     :root[data-theme="dark"] body,
