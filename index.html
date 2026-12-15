@@ -974,6 +974,25 @@
       filter:drop-shadow(0 2px 1px rgba(0,20,55,.35));
     }
     .mn-quick-links button strong { font-size:clamp(11px,1.2vw,14px); line-height:1.15; text-align:center; }
+
+    /* --- Prueba independiente de clasificados usados --- */
+    .mn-used-entry { margin:22px 0 28px; padding:18px; border:1px solid #b8d9e8; border-radius:20px; background:linear-gradient(145deg,#f0fbff 0%,#dceef8 100%); box-shadow:0 7px 18px rgba(8,48,78,.10); }
+    .mn-used-entry-head { display:flex; align-items:center; gap:12px; margin-bottom:7px; }
+    .mn-used-entry-icon { width:52px; height:52px; flex:0 0 52px; display:grid; place-items:center; border-radius:15px; background:linear-gradient(145deg,#258b91,#0b3e58); color:#fff; font-size:27px; }
+    .mn-used-entry h2 { margin:0; color:#0b3558; text-align:left; font-size:21px; text-shadow:none; }
+    .mn-used-entry p { margin:5px 0 13px; color:#36556b; font-size:13px; }
+    .mn-used-entry button { width:100%; min-height:44px; border:0; border-radius:12px; background:linear-gradient(135deg,#258b91,#0b3e58); color:#fff; font:800 14px 'Plus Jakarta Sans',sans-serif; cursor:pointer; }
+    .mn-used-page h2 { color:var(--b); text-shadow:none; }
+    .mn-used-demo-card { overflow:hidden; border:1px solid var(--l); border-radius:17px; background:var(--c-grad); box-shadow:0 6px 16px rgba(11,42,85,.09); }
+    .mn-used-demo-photo { min-height:155px; display:grid; place-items:center; background:linear-gradient(145deg,#dce8f2,#a9c6dc); color:#264b68; font-size:58px; }
+    .mn-used-demo-body { padding:14px; }
+    .mn-used-demo-price { color:var(--o); font-size:22px; font-weight:900; }
+    .mn-used-form label { display:block; margin:11px 0 5px; color:var(--t); font-size:12px; font-weight:800; }
+    .mn-used-form .btn { width:100%; margin-top:14px; }
+    :root[data-theme="dark"] .mn-used-entry { background:linear-gradient(145deg,#17364b,#10283b); border-color:#315a70; }
+    :root[data-theme="dark"] .mn-used-entry h2, :root[data-theme="dark"] .mn-used-entry p { color:#e5f3fa; }
+    @media(max-width:420px) { .mn-used-entry { padding:14px; } .mn-used-entry h2 { font-size:19px; } }
+
     .mn-section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 20px; }
     .mn-section-heading h2 { text-align:left; margin:0; padding-left:18px; border-left:7px solid #087be8; color:#09285d; font-size:clamp(22px,3vw,34px); text-shadow:none; }
     .mn-section-heading button { border:0; border-radius:999px; padding:12px 20px; background:#e3f2ff; color:#0068d5; font:800 16px inherit; cursor:pointer; white-space:nowrap; }
@@ -1471,7 +1490,9 @@
       statsCompareRubro: 'Almacén',
       analyticsDaily: [],
       analyticsEvents: [],
-      analyticsLoaded: false
+      analyticsLoaded: false,
+      usadosFormOpen: false,
+      usadosPreview: null
     };
 
     // --- UTILIDADES ---
@@ -3520,6 +3541,14 @@
         </section>
       </div>
 
+        <section class="mn-used-entry" aria-label="Clasificados de artículos usados">
+          <div class="mn-used-entry-head">
+            <div class="mn-used-entry-icon" aria-hidden="true">🏷️</div>
+            <div><h2>Usados</h2><p>Comprá y vendé artículos usados entre vecinos.</p></div>
+          </div>
+          <button type="button" onclick="goTab('usados')">Ver usados y probar una publicación →</button>
+        </section>
+
         <section class="mn-discover">
           <div class="mn-section-heading"><h2>Comercios para descubrir</h2><button onclick="goTab('explorar')">Ver todos <span>›</span></button></div>
           ${featuredShops.length ? `
@@ -3672,6 +3701,88 @@
       `;
     }
 
+    function renderUsados() {
+      const preview = state.usadosPreview;
+      return `
+        <section class="mn-used-page">
+          <div style="text-align:center;margin:4px 0 16px">
+            <div style="font-size:35px">🏷️</div>
+            <h2 style="margin:2px 0 5px">Usados</h2>
+            <p class="m" style="margin:0">Artículos de segunda mano publicados por vecinos y comercios de San Nicolás.</p>
+          </div>
+          <div class="card" style="padding:12px;margin-bottom:14px">
+            <span class="tag b">Ejemplo ilustrativo</span>
+            <div class="mn-used-demo-card" style="margin-top:9px">
+              <div class="mn-used-demo-photo" aria-label="Imagen ilustrativa de un automóvil">🚗</div>
+              <div class="mn-used-demo-body">
+                <div style="font-size:17px;font-weight:900">Auto usado · Ejemplo de publicación</div>
+                <div class="mn-used-demo-price">$ 8.500.000</div>
+                <p class="m" style="margin:5px 0 8px">Buen estado general · San Nicolás</p>
+                <span class="tag gray">Vende un particular</span>
+              </div>
+            </div>
+            <p class="m" style="margin:9px 2px 0">Este aviso es ficticio y solo sirve para mostrar cómo se vería una publicación.</p>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 5px;text-align:left;font-size:19px">¿Querés vender algo?</h3>
+            <p class="m" style="margin:0 0 12px">No necesitás tener un comercio ni registrarte como comerciante.</p>
+            <button type="button" class="btn" style="width:100%" onclick="state.usadosFormOpen=!state.usadosFormOpen;render()">＋ Probar publicación como particular</button>
+            ${state.usadosFormOpen ? `
+              <form class="mn-used-form" onsubmit="event.preventDefault();submitUsadoDemo(this)">
+                <label for="used-title">¿Qué querés vender?</label>
+                <input id="used-title" name="title" required maxlength="90" placeholder="Ej.: Renault Clio 1.9 diésel">
+                <label for="used-category">Categoría</label>
+                <select id="used-category" name="category" required>
+                  <option value="Autos y motos">Autos y motos</option>
+                  <option value="Hogar y muebles">Hogar y muebles</option>
+                  <option value="Electrónica">Electrónica</option>
+                  <option value="Herramientas">Herramientas</option>
+                  <option value="Ropa y calzado">Ropa y calzado</option>
+                  <option value="Otros">Otros</option>
+                </select>
+                <label for="used-price">Precio en pesos</label>
+                <input id="used-price" name="price" type="number" min="0" step="1" required placeholder="Ej.: 8500000">
+                <label for="used-description">Descripción</label>
+                <textarea id="used-description" name="description" rows="3" maxlength="500" placeholder="Contá el estado y los detalles del artículo"></textarea>
+                <label for="used-location">Localidad</label>
+                <input id="used-location" name="location" required value="San Nicolás de los Arroyos">
+                <label for="used-whatsapp">Tu WhatsApp</label>
+                <input id="used-whatsapp" name="whatsapp" type="tel" required placeholder="Ej.: 336 4xxxxxx">
+                <button class="btn" type="submit">Ver cómo quedaría mi publicación</button>
+                <p class="m" style="margin:8px 0 0">Prueba: los datos no se envían ni se publican.</p>
+              </form>
+            ` : ''}
+          </div>
+          ${preview ? `
+            <div class="card" style="border:2px solid #258b91">
+              <span class="tag dom">Vista previa · No publicada</span>
+              <h3 style="margin:9px 0 5px;text-align:left">${esc(preview.title)}</h3>
+              <div class="mn-used-demo-price">$ ${Number(preview.price).toLocaleString('es-AR')}</div>
+              <p class="m" style="margin:5px 0">${esc(preview.category)} · ${esc(preview.location)}</p>
+              <p style="margin:8px 0">${esc(preview.description || 'Sin descripción')}</p>
+              <span class="tag gray">Vende un particular</span>
+              <p class="m" style="margin:10px 0 0">WhatsApp de prueba: ${esc(preview.whatsapp)}</p>
+              <p class="m" style="margin:5px 0 0">Esta vista previa solo existe durante esta prueba. No se publicó ni se guardó.</p>
+            </div>
+          ` : ''}
+        </section>
+      `;
+    }
+
+    function submitUsadoDemo(form) {
+      const data = new FormData(form);
+      state.usadosPreview = {
+        title: String(data.get('title') || '').trim(),
+        category: String(data.get('category') || ''),
+        price: Number(data.get('price')),
+        description: String(data.get('description') || '').trim(),
+        location: String(data.get('location') || '').trim(),
+        whatsapp: String(data.get('whatsapp') || '').trim()
+      };
+      render();
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
     function renderFavoritos() {
       const favShops = state.shops.filter(s => s.status === 'aprobado' && state.favorites.includes(String(s.id)));
       return `
@@ -3820,6 +3931,7 @@
       else if (state.tab === 'explorar') app.innerHTML = renderExplorar();
       else if (state.tab === 'mapa') app.innerHTML = renderMapa();
       else if (state.tab === 'comerciante') app.innerHTML = renderComerciante();
+      else if (state.tab === 'usados') app.innerHTML = renderUsados();
       else if (state.tab === 'admin') {
         const adminEntryEnabled = state.adminAuth || new URLSearchParams(window.location.search).get('admin') === '1';
         if (!adminEntryEnabled) {
