@@ -3182,11 +3182,20 @@
     async function toggleFeatured(shopId) {
       const sh = state.shops.find(s => s.id === shopId);
       if (!sh) return;
-      sh.featured = !sh.featured;
+      const next = !sh.featured;
       try {
-        await syncShopCloud(sh);
+        if (sh.demo) {
+          const { error } = await supabaseClient.from('comercios')
+            .update({ destacado: next }).eq('id', Number(sh.id)).eq('es_demo', true);
+          if (error) throw error;
+        } else {
+          sh.featured = next;
+          await syncShopCloud(sh);
+        }
+        sh.featured = next;
         render();
       } catch (err) {
+        sh.featured = !next;
         alertModal('Error', err.message || 'No se pudo actualizar destacado.');
       }
     }
