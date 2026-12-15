@@ -1659,14 +1659,12 @@
           <div style="font-weight:900;font-size:15px;text-align:left;min-width:0;overflow-wrap:anywhere">${esc(title)}</div>
           <button class="btn s" style="padding:6px 10px;flex-shrink:0" onclick="imageGalleryState=null;closeModal()">✕ Cerrar</button>
         </div>
-        <div style="position:relative;background:#061224;border-radius:14px;padding:6px;text-align:center;touch-action:pan-y"
+        <div style="display:flex;align-items:center;justify-content:center;gap:8px;background:#061224;border-radius:14px;padding:8px 5px;touch-action:pan-y"
           ontouchstart="imageGalleryTouchStartX=event.changedTouches[0].screenX"
           ontouchend="if(imageGalleryTouchStartX!==null){const dx=event.changedTouches[0].screenX-imageGalleryTouchStartX;imageGalleryTouchStartX=null;if(Math.abs(dx)>40)changeImageGallery(dx<0?1:-1)}">
-          <img src="${esc(images[index])}" alt="${esc(title)} · Foto ${index + 1}" style="max-width:100%;max-height:68vh;width:auto;height:auto;border-radius:10px;display:block;margin:0 auto">
-          ${arrows ? `
-            <button type="button" aria-label="Foto anterior" onclick="changeImageGallery(-1)" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);width:40px;height:44px;border:0;border-radius:22px;background:rgba(0,0,0,.65);color:#fff;font-size:27px;line-height:1;cursor:pointer">‹</button>
-            <button type="button" aria-label="Foto siguiente" onclick="changeImageGallery(1)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);width:40px;height:44px;border:0;border-radius:22px;background:rgba(0,0,0,.65);color:#fff;font-size:27px;line-height:1;cursor:pointer">›</button>
-          ` : ''}
+          ${arrows ? `<button type="button" aria-label="Foto anterior" onclick="changeImageGallery(-1)" style="flex:0 0 36px;width:36px;height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.16);color:#fff;font-size:27px;line-height:1;cursor:pointer">‹</button>` : ''}
+          <img src="${esc(images[index])}" alt="${esc(title)} · Foto ${index + 1}" style="display:block;min-width:0;max-width:calc(100% - ${arrows ? '88px' : '0px'});max-height:68vh;width:auto;height:auto;object-fit:contain;border-radius:10px">
+          ${arrows ? `<button type="button" aria-label="Foto siguiente" onclick="changeImageGallery(1)" style="flex:0 0 36px;width:36px;height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.16);color:#fff;font-size:27px;line-height:1;cursor:pointer">›</button>` : ''}
         </div>
         <div class="m" style="text-align:center;margin-top:9px">${index + 1} de ${total} · ${arrows ? 'Deslizá o usá las flechas para ver las fotos' : 'Una foto'}</div>
       `);
