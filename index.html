@@ -4016,8 +4016,12 @@
       if(help)help.textContent=files.length+' de 10 fotos seleccionadas.';return true;
     }
 
+    function isShopVisibleInCatalog(shop) {
+      return !shop.demo || (state.demoExamplesEnabled && shop.demoPublicable);
+    }
+
     function renderFavoritos() {
-      const favShops = state.shops.filter(s => s.status === 'aprobado' && state.favorites.includes(String(s.id)));
+      const favShops = state.shops.filter(s => s.status === 'aprobado' && isShopVisibleInCatalog(s) && state.favorites.includes(String(s.id)));
       return `
         <h2>❤️ Mis Comercios Favoritos (${favShops.length})</h2>
         <div class="grid">
@@ -4033,7 +4037,7 @@
 
     function renderComparador() {
       const q = state.compareQuery.trim();
-      const approvedMap = new Map(state.shops.filter(s => s.status === 'aprobado').map(s => [s.id, s]));
+      const approvedMap = new Map(state.shops.filter(s => s.status === 'aprobado' && isShopVisibleInCatalog(s)).map(s => [s.id, s]));
       const matches = q
         ? state.products
             .filter(p => approvedMap.has(p.shopId) && matchesFlexibleSearch(q, [p.name, p.desc].join(' ')))
@@ -4073,7 +4077,7 @@
     let cityLeafletMap = null;
     function renderMapa() {
       const geoShops = state.shops.filter(
-        s => s.status === 'aprobado' && typeof s.lat === 'number' && typeof s.lng === 'number' &&
+        s => s.status === 'aprobado' && isShopVisibleInCatalog(s) && typeof s.lat === 'number' && typeof s.lng === 'number' &&
              (!state.cityRubro || shopMatchesRubro(s.category, state.cityRubro))
       );
 
@@ -4132,7 +4136,7 @@
     function renderDrawer() {
       const d = $('#nav-drawer');
       if (!d) return;
-      const approvedIds = new Set(state.shops.filter(s => s.status === 'aprobado').map(s => String(s.id)));
+      const approvedIds = new Set(state.shops.filter(s => s.status === 'aprobado' && isShopVisibleInCatalog(s)).map(s => String(s.id)));
       const favCount = state.favorites.filter(id => approvedIds.has(String(id))).length;
       const items = [
         { id: 'inicio', label: '🏠 Inicio' },
