@@ -1616,13 +1616,30 @@
     let imageGalleryState = null;
     let imageGalleryTouchStartX = null;
 
+    let imageLightboxReturnHtml = null;
+
+    function closeImageLightbox() {
+      const box = $('#modal-box');
+      const bg = $('#modal-bg');
+      if (imageLightboxReturnHtml !== null && box && bg) {
+        box.innerHTML = imageLightboxReturnHtml;
+        imageLightboxReturnHtml = null;
+        return;
+      }
+      imageLightboxReturnHtml = null;
+      closeModal();
+    }
+
     function openImageLightbox(imgSrc, titleText, subText) {
       if (!imgSrc) return;
+      const box = $('#modal-box');
+      const bg = $('#modal-bg');
+      imageLightboxReturnHtml = bg && bg.classList.contains('open') && box ? box.innerHTML : null;
       imageGalleryState = null;
       showModal(`
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
           <div style="font-weight:900;font-size:15px;text-align:left">${esc(titleText || 'Vista previa')}</div>
-          <button class="btn s" style="padding:6px 10px" onclick="closeModal()">✕ Cerrar</button>
+          <button class="btn s" style="padding:6px 10px" onclick="closeImageLightbox()">✕ Cerrar</button>
         </div>
         <div style="background:#061224;border-radius:14px;padding:6px;text-align:center">
           <img src="${esc(imgSrc)}" alt="${esc(titleText || 'Foto')}" style="max-width:100%;max-height:68vh;width:auto;height:auto;border-radius:10px;display:block;margin:0 auto">
