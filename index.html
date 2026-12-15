@@ -627,6 +627,11 @@
     }
 
     .product-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:13px; align-items:stretch; }
+    .product-grid.view-two { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+    .product-view-control { display:flex; align-items:center; justify-content:flex-end; gap:7px; margin:0 0 10px; }
+    .product-view-label { color:var(--m); font-size:11px; font-weight:800; margin-right:auto; }
+    .product-view-btn { border:1px solid var(--l); border-radius:9px; background:var(--bg); color:var(--t); padding:7px 10px; font:800 12px 'Plus Jakarta Sans',sans-serif; cursor:pointer; }
+    .product-view-btn.active { background:var(--b); color:#fff; border-color:var(--b); }
     .product-card { min-width:0; display:flex; flex-direction:column; gap:9px; padding:13px; border:1px solid var(--l); border-radius:16px; background:var(--bg); text-align:left; overflow:hidden; }
     .product-card-food { border-top:3px solid #e39a35; }
     .product-card-service { border-top:3px solid #3976c5; }
@@ -1491,6 +1496,7 @@
       merchantEditOpen: false,
       merchantNewBranchOpen: false,
       merchantProductEditId: '',
+      productView: localStorage.getItem('mn_product_view') === '2' ? '2' : '1',
       adminSection: 'moderacion',
       statsDays: 30,
       statsShopQuery: '',
@@ -1512,6 +1518,26 @@
       usadosAdminList: [],
       usadosAdminLoaded: false
     };
+
+    // Preferencia de visualización de productos y servicios.
+    function renderProductViewControl() {
+      const mode = state.productView === '2' ? '2' : '1';
+      return '<div class="product-view-control"><span class="product-view-label">Vista</span>' +
+        '<button type="button" class="product-view-btn ' + (mode === '1' ? 'active' : '') + '" data-product-view="1" aria-pressed="' + (mode === '1') + '" onclick="setProductView(\'1\')">☷ Una columna</button>' +
+        '<button type="button" class="product-view-btn ' + (mode === '2' ? 'active' : '') + '" data-product-view="2" aria-pressed="' + (mode === '2') + '" onclick="setProductView(\'2\')">▦ Dos columnas</button></div>';
+    }
+
+    function setProductView(mode) {
+      if (mode !== '1' && mode !== '2') return;
+      state.productView = mode;
+      try { localStorage.setItem('mn_product_view', mode); } catch {}
+      document.querySelectorAll('.product-grid').forEach(grid => grid.classList.toggle('view-two', mode === '2'));
+      document.querySelectorAll('[data-product-view]').forEach(button => {
+        const active = button.getAttribute('data-product-view') === mode;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }
 
     // --- UTILIDADES ---
     function haversineKm(lat1, lon1, lat2, lon2) {
@@ -2963,7 +2989,7 @@
 
         <div class="card">
           <h3 style="margin-top:0;text-align:left;font-size:17px">📋 Mis ${shop.type === 'servicio' ? 'servicios' : 'productos'} publicados (${myProds.length})</h3>
-          ${myProds.length ? '<div class="product-grid">' + myProds.map(p => {
+          ${myProds.length ? renderProductViewControl() + '<div class="product-grid ' + (state.productView === '2' ? 'view-two' : '') + '">' + myProds.map(p => {
             const pImg = p.img || p.image || p.photo || '';
             const editing = String(state.merchantProductEditId) === String(p.id);
             const isService = shop.type === 'servicio' || p.type === 'Servicio';
@@ -3384,7 +3410,7 @@
         </div>
 
         <h4 style="margin:0 0 8px">📦 Productos y servicios (${prods.length})</h4>
-        ${prods.length ? '<div class="product-grid">' + prods.map(p => {
+        ${prods.length ? renderProductViewControl() + '<div class="product-grid ' + (state.productView === '2' ? 'view-two' : '') + '">' + prods.map(p => {
           recordAnalyticsEvent('productViews', s.id, p.id);
           const pImg = p.img || p.image || p.photo || '';
           const specs = formatProductSpecs(p);
