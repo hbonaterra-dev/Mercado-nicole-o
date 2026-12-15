@@ -3988,6 +3988,12 @@
 
     // --- INICIO DE LA APLICACIÓN ---
     (function init() {
+      // Programar la salida de la intro antes de inicializar el resto de la app,
+      // para que un error o demora posterior no deje bloqueada la portada.
+      mnIntroAutoTimer = setTimeout(dismissIntroOverlay, 3400);
+      const introOverlay = document.getElementById('mn-intro-overlay');
+      if (introOverlay) introOverlay.addEventListener('click', dismissIntroOverlay);
+
       updateToTopVisibility();
       try {
         const savedTheme = localStorage.getItem('mn_theme');
@@ -4002,9 +4008,6 @@
       });
       loadCloudData();
       recordAnalyticsEvent('visits');
-      mnIntroAutoTimer = setTimeout(() => {
-        dismissIntroOverlay();
-      }, 3400);
     })();
   </script>
 </body>
