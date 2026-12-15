@@ -1492,7 +1492,9 @@
       analyticsEvents: [],
       analyticsLoaded: false,
       usadosFormOpen: false,
-      usadosPreview: null
+      usadosPreview: null,
+      usadosSearch: '',
+      usadosCategory: ''
     };
 
     // --- UTILIDADES ---
@@ -3703,6 +3705,8 @@
 
     function renderUsados() {
       const preview = state.usadosPreview;
+      const usedCategories = ['Autos y motos', 'Inmuebles', 'Hogar y muebles', 'Electrónica', 'Herramientas', 'Ropa y calzado', 'Otros'];
+      const search = String(state.usadosSearch || '').trim();
       return `
         <section class="mn-used-page">
           <div style="text-align:center;margin:4px 0 16px">
@@ -3711,19 +3715,23 @@
             <p class="m" style="margin:0">Artículos de segunda mano publicados por vecinos y comercios de San Nicolás.</p>
           </div>
           <div class="card" style="padding:12px;margin-bottom:14px">
-            <span class="tag b">Ejemplo ilustrativo</span>
-            <div class="mn-used-demo-card" style="margin-top:9px">
-              <div class="mn-used-demo-body" style="padding-bottom:9px">
-                <div style="font-size:17px;font-weight:900">Auto usado · Ejemplo de publicación</div>
+            <h3 style="margin:0 0 9px;text-align:left;font-size:18px">Buscar productos usados</h3>
+            <form onsubmit="event.preventDefault();state.usadosSearch=this.elements.q.value.trim();state.usadosCategory=this.elements.category.value;render()">
+              <input name="q" value="${esc(state.usadosSearch)}" placeholder="Ej.: auto, bicicleta, heladera, casa..." aria-label="Buscar productos usados">
+              <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+                <select name="category" aria-label="Filtrar por categoría" style="flex:1;min-width:0">
+                  <option value="">Todas las categorías</option>
+                  ${usedCategories.map(c => `<option value="${esc(c)}" ${state.usadosCategory === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+                </select>
+                <button class="btn" type="submit" style="flex:0 0 auto">Buscar</button>
               </div>
-              <div class="mn-used-demo-photo" aria-label="Imagen ilustrativa de un automóvil">🚗</div>
-              <div class="mn-used-demo-body" style="padding-top:10px">
-                <div class="mn-used-demo-price">$ 8.500.000</div>
-                <p class="m" style="margin:5px 0 8px">Autos y motos</p>
-                <p style="margin:8px 0">Buen estado general. Ejemplo de una breve descripción del artículo.</p>
-              </div>
+            </form>
+            <div class="card" style="margin:12px 0 0;padding:13px;text-align:center;background:var(--s)">
+              <div style="font-size:24px">🔎</div>
+              <strong>${search || state.usadosCategory ? 'No encontramos avisos publicados con esos filtros.' : 'Todavía no hay avisos publicados.'}</strong>
+              <p class="m" style="margin:5px 0 0">Estamos preparando esta sección. Las publicaciones reales aparecerán acá cuando esté habilitado el guardado y la aprobación de avisos.</p>
+              ${search || state.usadosCategory ? '<button type="button" class="btn s" style="margin-top:9px" onclick="state.usadosSearch=\'\';state.usadosCategory=\'\';render()">Limpiar búsqueda</button>' : ''}
             </div>
-            <p class="m" style="margin:9px 2px 0">Este aviso es ficticio y solo sirve para mostrar cómo se vería una publicación.</p>
           </div>
           <div class="card">
             <h3 style="margin:0 0 5px;text-align:left;font-size:19px">¿Querés vender algo?</h3>
@@ -3735,17 +3743,11 @@
                 <input id="used-title" name="title" required maxlength="90" placeholder="Ej.: Renault Clio 1.9 diésel">
                 <label for="used-category">Categoría</label>
                 <select id="used-category" name="category" required>
-                  <option value="Autos y motos">Autos y motos</option>
-                  <option value="Inmuebles">Inmuebles (casas, departamentos y terrenos)</option>
-                  <option value="Hogar y muebles">Hogar y muebles</option>
-                  <option value="Electrónica">Electrónica</option>
-                  <option value="Herramientas">Herramientas</option>
-                  <option value="Ropa y calzado">Ropa y calzado</option>
-                  <option value="Otros">Otros</option>
+                  ${usedCategories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
                 </select>
-                <label for="used-photos">Fotos del artículo</label>
-                <input id="used-photos" name="photos" type="file" accept="image/*" multiple required style="width:100%;padding:10px;border:1px solid var(--l);border-radius:10px;background:var(--c-grad);color:var(--t)">
-                <p class="m" style="margin:5px 0 0">Podés seleccionar varias fotos.</p>
+                <label for="used-photos">Fotos del artículo (hasta 10)</label>
+                <input id="used-photos" name="photos" type="file" accept="image/*" multiple required onchange="validateUsadoPhotos(this)" style="width:100%;padding:10px;border:1px solid var(--l);border-radius:10px;background:var(--c-grad);color:var(--t)">
+                <p id="used-photos-help" class="m" style="margin:5px 0 0">Podés seleccionar hasta 10 fotos del mismo artículo. Se mostrarán juntas en una galería.</p>
                 <label for="used-price">Precio en pesos</label>
                 <input id="used-price" name="price" type="number" min="0" step="1" required placeholder="Ej.: 8500000">
                 <label for="used-description">Descripción</label>
@@ -3766,9 +3768,10 @@
               <span class="tag dom">Vista previa · No publicada</span>
               <h3 style="margin:9px 0 8px;text-align:left">${esc(preview.title)}</h3>
               ${preview.photos && preview.photos.length ? `
-                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:0">
-                  ${preview.photos.map(src => `<img src="${src}" alt="Foto del artículo" style="width:100%;height:135px;object-fit:cover;border-radius:10px">`).join('')}
+                <div style="display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 0 8px">
+                  ${preview.photos.map((src, i) => `<button type="button" onclick="openImageLightbox(${jsArg(src)},${jsArg(preview.title)},${jsArg('Foto ' + (i + 1) + ' de ' + preview.photos.length)})" aria-label="Ampliar foto ${i + 1}" style="padding:0;border:0;background:none;flex:0 0 82%;scroll-snap-align:center;cursor:zoom-in"><img src="${esc(src)}" alt="Foto ${i + 1} de ${esc(preview.title)}" style="width:100%;height:210px;object-fit:cover;border-radius:10px;display:block"></button>`).join('')}
                 </div>
+                <p class="m" style="margin:0 0 8px;text-align:center">Deslizá para ver las ${preview.photos.length} fotos · Tocá una para ampliar</p>
               ` : ''}
               <div class="mn-used-demo-price" style="margin-top:10px">$ ${Number(preview.price).toLocaleString('es-AR')}</div>
               <p class="m" style="margin:5px 0">${esc(preview.category)}</p>
@@ -3782,9 +3785,27 @@
       `;
     }
 
+    function validateUsadoPhotos(input) {
+      const files = Array.from(input.files || []);
+      const help = document.getElementById('used-photos-help');
+      if (files.length > 10) {
+        input.value = '';
+        if (help) help.textContent = 'Seleccionaste más de 10 fotos. Elegí hasta 10 imágenes.';
+        alertModal('Demasiadas fotos', 'Cada publicación puede tener un máximo de 10 fotos.');
+        return false;
+      }
+      if (help) help.textContent = files.length ? files.length + ' de 10 fotos seleccionadas.' : 'Podés seleccionar hasta 10 fotos del mismo artículo. Se mostrarán juntas en una galería.';
+      return true;
+    }
+
     function submitUsadoDemo(form) {
       const data = new FormData(form);
-      const files = Array.from(form.querySelector('[name="photos"]').files || []);
+      const photoInput = form.querySelector('[name="photos"]');
+      const files = Array.from(photoInput?.files || []);
+      if (!files.length || files.length > 10) {
+        alertModal('Revisá las fotos', 'Tenés que seleccionar entre 1 y 10 fotos para la publicación.');
+        return;
+      }
       const photos = files.map(file => URL.createObjectURL(file));
       let whatsapp = String(data.get('whatsapp') || '').trim();
       let whatsappDigits = whatsapp.replace(/[^0-9]/g, '');
