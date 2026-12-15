@@ -626,7 +626,21 @@
       background: #dbeafe;
     }
 
+    .shop-card-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin:0 0 8px; }
+    .shop-card-name { margin:0; text-align:left; font-size:19px; line-height:1.25; font-weight:900; overflow-wrap:anywhere; }
+    .shop-card-cover { height:155px; margin-bottom:10px; }
+    .shop-card-tags { display:flex; gap:5px; flex-wrap:wrap; margin:0 0 8px; }
+    .shop-card-info { margin:0 0 6px; text-align:left; font-size:14px; line-height:1.45; color:var(--m); }
+    .shop-card-description { margin:4px 0 9px; text-align:left; font-size:14px; line-height:1.45; color:var(--t); }
     .shop-detail { text-align:left; font-size:16px; line-height:1.5; }
+    .shop-detail-actions { display:flex; gap:7px; flex-wrap:wrap; margin:0 0 14px; }
+    .shop-detail-actions .btn { flex:1 1 115px; min-width:0!important; width:auto; padding:8px 9px; min-height:36px; font-size:12px; text-align:center; }
+    @media (max-width:360px) {
+      .shop-card-name { font-size:17px; }
+      .shop-card-info, .shop-card-description { font-size:13px; }
+      .shop-card-cover { height:135px; }
+      .shop-detail-actions .btn { flex-basis:calc(50% - 7px); font-size:11px; padding:7px 5px; }
+    }
     .shop-detail-close { display:flex; justify-content:flex-end; margin-bottom:4px; }
     .shop-detail-name { margin:0 0 5px; text-align:left; font-size:25px; line-height:1.2; font-weight:900; overflow-wrap:anywhere; }
     .shop-detail-category { margin:0 0 12px; text-align:left; }
@@ -3332,22 +3346,22 @@
       return `
         <div class="shop-card">
           <div>
-            ${s.cover ? `<img src="${esc(s.cover)}" alt="${esc(s.name)}" class="shop-cover" style="cursor:zoom-in" onclick="openImageLightbox(${jsArg(s.cover)},${jsArg(s.name)},${jsArg(s.category + ' · ' + (s.address || ''))})">` : ''}
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px">
-              <div style="display:flex;gap:5px;flex-wrap:wrap">
-                <span class="tag b">${esc(s.category)}</span>
-                <span class="tag ${openNow === true ? 'dom' : 'gray'}">${openNow === true ? '🟢 Abierto' : openNow === false ? '🔴 Cerrado' : '🕒 Consultar horario'}</span>
-                ${km != null ? `<span class="tag">📍 ${km.toFixed(1)} km</span>` : ''}
-                ${s.envios === 'si' ? '<span class="tag dom">🚚 Hace envíos</span>' : ''}
-                ${s.demo ? '<span class="tag demo">Ejemplo</span>' : ''}
-              </div>
+            <div class="shop-card-heading">
+              <h3 class="shop-card-name">${esc(s.name)}</h3>
               <button class="fav-btn" onclick="toggleFavorite(${jsArg(s.id)})" title="${isFav ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${isFav ? '❤️' : '🤍'}</button>
             </div>
-            <h3 style="margin:4px 0;text-align:center;font-size:17px">${esc(s.name)}</h3>
-            <div class="m" style="margin-bottom:4px;text-align:center">📍 ${esc(s.address || 'San Nicolás de los Arroyos')}</div>
-            <div class="m" style="margin-bottom:6px;text-align:center">🕒 ${esc(getScheduleSummary(s))}</div>
-            ${s.desc ? `<p class="m" style="margin:0 0 10px;color:var(--t);text-align:center">${esc(s.desc)}</p>` : ''}
-            ${s.demo ? '<div class="tag demo" style="display:block;text-align:center;white-space:normal;margin:8px 0">Ejemplo de demostración · Dirección, precios y datos de contacto ilustrativos. No contactar ni trasladarse.</div>' : ''}
+            ${s.cover ? `<img src="${esc(s.cover)}" alt="${esc(s.name)}" class="shop-cover shop-card-cover" style="cursor:zoom-in" onclick="openImageLightbox(${jsArg(s.cover)},${jsArg(s.name)},${jsArg(s.category + ' · ' + (s.address || ''))})">` : ''}
+            <div class="shop-card-tags">
+              <span class="tag b">${esc(s.category)}</span>
+              <span class="tag ${openNow === true ? 'dom' : 'gray'}">${openNow === true ? '🟢 Abierto' : openNow === false ? '🔴 Cerrado' : '🕒 Consultar horario'}</span>
+              ${km != null ? `<span class="tag">📍 ${km.toFixed(1)} km</span>` : ''}
+              ${s.envios === 'si' ? '<span class="tag dom">🚚 Hace envíos</span>' : ''}
+              ${s.demo ? '<span class="tag demo">Ejemplo</span>' : ''}
+            </div>
+            <div class="shop-card-info">📍 ${esc(s.address || 'San Nicolás de los Arroyos')}</div>
+            <div class="shop-card-info">🕒 ${esc(getScheduleSummary(s))}</div>
+            ${s.desc ? `<p class="shop-card-description">${esc(s.desc)}</p>` : ''}
+            ${s.demo ? '<div class="tag demo" style="display:block;white-space:normal;margin:8px 0">Ejemplo de demostración · Dirección, precios y datos de contacto ilustrativos. No contactar ni trasladarse.</div>' : ''}
           </div>
           <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px">
             <button class="btn b" style="width:100%" onclick="openShopDetailModal(${jsArg(s.id)})">🛍️ Ver ficha y publicaciones (${prodsCount})</button>
@@ -3422,11 +3436,11 @@
           </div>
           ${s.demo ? '<div class="tag demo" style="display:block;white-space:normal;margin:8px 0">Comercio de demostración · Dirección, precios y datos de contacto ilustrativos. No contactar ni trasladarse.</div>' : ''}
 
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
-          ${!s.demo ? `<button class="btn s" style="flex:1;min-width:150px" onclick="shareShop(${jsArg(s.id)})">↗️ Compartir comercio</button>` : ''}
-          ${waLink ? `<a class="btn g" style="flex:1;min-width:150px" href="${esc(waLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('waClicks',${jsArg(s.id)})">💬 WhatsApp</a>` : ''}
-          ${igLink ? `<a class="btn s" style="flex:1;min-width:150px" href="${esc(igLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('igClicks',${jsArg(s.id)})">📸 Instagram</a>` : ''}
-          ${!s.demo && s.serviceMode !== 'a_domicilio' ? `<a class="btn b" style="flex:1;min-width:150px" href="${esc(mapsLink)}" target="_blank" rel="noopener">🗺️ Cómo llegar</a>` : ''}
+        <div class="shop-detail-actions">
+          ${!s.demo ? `<button class="btn s" onclick="shareShop(${jsArg(s.id)})">↗️ Compartir</button>` : ''}
+          ${waLink ? `<a class="btn g" href="${esc(waLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('waClicks',${jsArg(s.id)})">💬 WhatsApp</a>` : ''}
+          ${igLink ? `<a class="btn s" href="${esc(igLink)}" target="_blank" rel="noopener" onclick="recordAnalyticsEvent('igClicks',${jsArg(s.id)})">📸 Instagram</a>` : ''}
+          ${!s.demo && s.serviceMode !== 'a_domicilio' ? `<a class="btn b" href="${esc(mapsLink)}" target="_blank" rel="noopener">🗺️ Cómo llegar</a>` : ''}
         </div>
 
         <h4 style="margin:0 0 8px">📦 Productos y servicios (${prods.length})</h4>
