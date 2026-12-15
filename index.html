@@ -1653,20 +1653,17 @@
       if (!imageGalleryState) return;
       const {images, index, title} = imageGalleryState;
       const total = images.length;
-      const arrows = total > 1;
       showModal(`
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
           <div style="font-weight:900;font-size:15px;text-align:left;min-width:0;overflow-wrap:anywhere">${esc(title)}</div>
           <button class="btn s" style="padding:6px 10px;flex-shrink:0" onclick="imageGalleryState=null;closeModal()">✕ Cerrar</button>
         </div>
-        <div style="display:flex;align-items:center;justify-content:center;gap:8px;background:#061224;border-radius:14px;padding:8px 5px;touch-action:pan-y"
+        <div style="width:100%;display:flex;align-items:center;justify-content:center;background:#061224;border-radius:12px;padding:0;overflow:hidden;touch-action:pan-y"
           ontouchstart="imageGalleryTouchStartX=event.changedTouches[0].screenX"
           ontouchend="if(imageGalleryTouchStartX!==null){const dx=event.changedTouches[0].screenX-imageGalleryTouchStartX;imageGalleryTouchStartX=null;if(Math.abs(dx)>40)changeImageGallery(dx<0?1:-1)}">
-          ${arrows ? `<button type="button" aria-label="Foto anterior" onclick="changeImageGallery(-1)" style="flex:0 0 36px;width:36px;height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.16);color:#fff;font-size:27px;line-height:1;cursor:pointer">‹</button>` : ''}
-          <img src="${esc(images[index])}" alt="${esc(title)} · Foto ${index + 1}" style="display:block;min-width:0;max-width:calc(100% - ${arrows ? '88px' : '0px'});max-height:68vh;width:auto;height:auto;object-fit:contain;border-radius:10px">
-          ${arrows ? `<button type="button" aria-label="Foto siguiente" onclick="changeImageGallery(1)" style="flex:0 0 36px;width:36px;height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.16);color:#fff;font-size:27px;line-height:1;cursor:pointer">›</button>` : ''}
+          <img src="${esc(images[index])}" alt="${esc(title)} · Foto ${index + 1}" style="display:block;width:100%;height:calc(100dvh - 190px);max-height:82vh;min-height:240px;object-fit:contain;border-radius:8px">
         </div>
-        <div class="m" style="text-align:center;margin-top:9px">${index + 1} de ${total} · ${arrows ? 'Deslizá o usá las flechas para ver las fotos' : 'Una foto'}</div>
+        <div class="m" style="text-align:center;margin-top:7px">${index + 1} de ${total} · Deslizá para ver las fotos</div>
       `);
     }
 
