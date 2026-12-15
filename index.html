@@ -3723,7 +3723,7 @@
     const USADOS_API = CFG.URL + '/functions/v1/usados-api';
     async function usadosApi(options) {
       options = options || {};
-      const headers = Object.assign({}, options.headers || {});
+      const headers = Object.assign({apikey: CFG.KEY, Authorization: 'Bearer ' + CFG.KEY}, options.headers || {});
       if (options.admin && state.authUser) {
         const session = await supabaseClient.auth.getSession();
         const token = session.data && session.data.session && session.data.session.access_token;
