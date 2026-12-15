@@ -3225,7 +3225,7 @@
         state.demoExamplesEnabled = next;
         await loadCloudData();
         alertModal(next ? 'Ejemplos activados' : 'Ejemplos ocultos',
-          next ? 'Los 8 ejemplos de demostración ya están visibles para todos los visitantes.' :
+          next ? 'Los 35 ejemplos de demostración ya están visibles para todos los visitantes.' :
           'Los ejemplos quedaron ocultos para todos los visitantes. No se eliminó ningún dato.');
       } catch (err) {
         alertModal('No se pudo cambiar la configuración', err.message || 'Intentá nuevamente.');
@@ -3292,14 +3292,14 @@
           <div class="card">
             <h3 style="margin:0 0 8px;text-align:left;font-size:18px">🎭 Ejemplos de demostración</h3>
             <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px">
-              <span class="tag gray">${demoShops.length} ejemplos preparados</span>
+              <span class="tag gray">${demoShops.length} comercios preparados</span>
               <span class="tag ${state.demoExamplesEnabled ? 'dom' : 'gray'}">${state.demoExamplesEnabled ? 'Visibles para todos' : 'Ocultos para todos'}</span>
             </div>
             <p class="m" style="margin:0 0 12px">
-              Son 8 perfiles ficticios con direcciones reales para los locales y atención a domicilio para los oficios. Incluyen fotos, productos, servicios, horarios, envíos y ofertas ilustrativas. No tienen teléfonos ni WhatsApp reales.
+              Son 35 perfiles ficticios de demostración, con direcciones ilustrativas para los locales y atención a domicilio para los oficios. Incluyen fotos, productos, servicios, horarios, envíos y ofertas ilustrativas. No tienen teléfonos ni WhatsApp reales.
             </p>
             <button class="btn ${state.demoExamplesEnabled ? 'r' : 'g'}" style="width:100%" onclick="toggleDemoExamples()">
-              ${state.demoExamplesEnabled ? 'Ocultar ejemplos a los visitantes' : 'Mostrar ejemplos a todos los visitantes'}
+              ${state.demoExamplesEnabled ? 'Ocultar los 35 comercios a los visitantes' : 'Mostrar los 35 comercios a todos los visitantes'}
             </button>
             <p class="m" style="margin:8px 0 0">Por defecto permanecen ocultos. Ninguno está destacado; vos elegís cuáles destacar desde la lista de comercios aprobados.</p>
           </div>
