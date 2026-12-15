@@ -1527,6 +1527,7 @@
       merchantId: localStorage.getItem(MERCHANT_SESSION_KEY) || '',
       authUser: null,
       adminAuth: false,
+      demoExamplesEnabled: false,
       merchantEditOpen: false,
       merchantNewBranchOpen: false,
       merchantProductEditId: '',
@@ -1983,6 +1984,10 @@
         const { data: authData } = await supabaseClient.auth.getUser();
         if (loadSequence !== cloudLoadSequence) return;
         state.authUser = authData?.user || null;
+        const { data: demoSetting, error: demoSettingError } = await supabaseClient
+          .from('configuracion_sitio').select('valor').eq('clave', 'mostrar_ejemplos').maybeSingle();
+        if (demoSettingError) throw demoSettingError;
+        state.demoExamplesEnabled = Boolean(demoSetting?.valor);
         const [{ data: shopRows, error: shopsError }, { data: postRows, error: postsError }] = await Promise.all([
           supabaseClient.rpc('comercios_visibles_con_envios'),
           supabaseClient.from('publicaciones').select('*').order('creado', { ascending: false })
@@ -2021,7 +2026,8 @@
           schedule: { note: row.horarios || '' },
           envios: row.envios || 'consultar',
           serviceMode: null,
-          demo: Boolean(row.es_demo)
+          demo: Boolean(row.es_demo),
+          demoPublicable: Boolean(row.demo_publicable ?? row.es_demo)
           };
         });
         state.products = (postRows || []).map(row => ({
@@ -2045,6 +2051,24 @@
           const { data: profile, error: profileError } = await supabaseClient.from('perfiles').select('rol').eq('id', state.authUser.id).maybeSingle();
           if (profileError) throw profileError;
           state.adminAuth = profile?.rol === 'admin';
+          if (state.adminAuth) {
+            const { data: demoRows, error: demoRowsError } = await supabaseClient
+              .from('comercios').select('*').eq('es_demo', true).order('id');
+            if (demoRowsError) throw demoRowsError;
+            const merged = new Map(state.shops.map(shop => [String(shop.id), shop]));
+            (demoRows || []).forEach(row => merged.set(String(row.id), {
+              id: String(row.id), ownerId: null, email: '',
+              name: row.nombre || '', owner: row.responsable || '',
+              category: row.categoria || 'Servicios', type: row.tipo || 'producto',
+              status: row.estado || 'pendiente', featured: Boolean(row.destacado),
+              address: row.direccion || '', whatsapp: '', desc: row.descripcion || '',
+              cover: row.foto_url || '', instagram: '', facebook: '',
+              lat: row.lat, lng: row.lng, schedule: { note: row.horarios || '' },
+              envios: row.envios || 'consultar', serviceMode: null,
+              demo: true, demoPublicable: Boolean(row.demo_publicable)
+            }));
+            state.shops = Array.from(merged.values());
+          }
           const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
           const { data: eventRows, error: eventsError } = await supabaseClient.from('eventos_estadisticas').select('id, comercio_id, publicacion_id, tipo, creado').gte('creado', since).order('creado', { ascending: false });
           if (eventsError) throw eventsError;
@@ -3181,6 +3205,24 @@
       }
     }
 
+    async function toggleDemoExamples() {
+      if (!state.adminAuth || !supabaseClient) return;
+      const next = !state.demoExamplesEnabled;
+      try {
+        const { error } = await supabaseClient.from('configuracion_sitio')
+          .update({ valor: next, actualizado_en: new Date().toISOString() })
+          .eq('clave', 'mostrar_ejemplos');
+        if (error) throw error;
+        state.demoExamplesEnabled = next;
+        await loadCloudData();
+        alertModal(next ? 'Ejemplos activados' : 'Ejemplos ocultos',
+          next ? 'Los 8 ejemplos de demostración ya están visibles para todos los visitantes.' :
+          'Los ejemplos quedaron ocultos para todos los visitantes. No se eliminó ningún dato.');
+      } catch (err) {
+        alertModal('No se pudo cambiar la configuración', err.message || 'Intentá nuevamente.');
+      }
+    }
+
     function renderAdmin() {
       const dateStr = new Date().toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
       if (!state.adminAuth) {
@@ -3206,10 +3248,10 @@
 
       const pending = state.shops.filter(s => s.status !== 'aprobado');
       const approved = state.shops
-        .filter(s => s.status === 'aprobado')
+        .filter(s => s.status === 'aprobado' && (!s.demo || s.demoPublicable))
         .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es', { sensitivity: 'base' }));
       const realShops = state.shops.filter(s => !s.demo);
-      const demoShops = state.shops.filter(s => s.demo === true);
+      const demoShops = state.shops.filter(s => s.demo === true && s.demoPublicable);
       const pendingEdits = realShops.filter(s => s.pendingEdit);
 
       const realIds = new Set(realShops.filter(s => s.status === 'aprobado').map(s => String(s.id)));
@@ -3239,17 +3281,18 @@
 
         ${state.adminSection === 'moderacion' ? `
           <div class="card">
-            <h3 style="margin:0 0 8px;text-align:left;font-size:18px">🎭 Comercios de demostración</h3>
-            <div style="margin-bottom:10px">
-              <span class="tag gray">${demoShops.length} cargados</span>
+            <h3 style="margin:0 0 8px;text-align:left;font-size:18px">🎭 Ejemplos de demostración</h3>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px">
+              <span class="tag gray">${demoShops.length} ejemplos preparados</span>
+              <span class="tag ${state.demoExamplesEnabled ? 'dom' : 'gray'}">${state.demoExamplesEnabled ? 'Visibles para todos' : 'Ocultos para todos'}</span>
             </div>
             <p class="m" style="margin:0 0 12px">
-              Cargá de una sola vez 35 comercios, emprendimientos y servicios ficticios de San Nicolás de los Arroyos (almacenes, carnicerías, verdulerías, panaderías, comidas caseras desde el hogar, ropa, electrónica, ferretería, estética y 10 oficios a domicilio) para mostrar la plataforma completa mientras se suman los comercios reales.
+              Son 8 perfiles ficticios con direcciones reales para los locales y atención a domicilio para los oficios. Incluyen fotos, productos, servicios, horarios, envíos y ofertas ilustrativas. No tienen teléfonos ni WhatsApp reales.
             </p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="btn g btn-admin-sm" style="flex:1;min-width:170px" onclick="loadAllDemoShops()">↻ Actualizar ejemplos cargados</button>
-              <button class="btn r btn-admin-sm" style="flex:1;min-width:170px" onclick="confirmDeleteAllDemoShops()">🗑️ Eliminar todos los ejemplos</button>
-            </div>
+            <button class="btn ${state.demoExamplesEnabled ? 'r' : 'g'}" style="width:100%" onclick="toggleDemoExamples()">
+              ${state.demoExamplesEnabled ? 'Ocultar ejemplos a los visitantes' : 'Mostrar ejemplos a todos los visitantes'}
+            </button>
+            <p class="m" style="margin:8px 0 0">Por defecto permanecen ocultos. Ninguno está destacado; vos elegís cuáles destacar desde la lista de comercios aprobados.</p>
           </div>
 
           <div class="card">
@@ -3375,7 +3418,7 @@
             <div class="shop-card-info">📍 ${esc(s.address || 'San Nicolás de los Arroyos')}</div>
             <div class="shop-card-info">🕒 ${esc(getScheduleSummary(s))}</div>
             ${s.desc ? `<p class="shop-card-description">${esc(s.desc)}</p>` : ''}
-            ${s.demo ? '<div class="tag demo" style="display:block;white-space:normal;margin:8px 0">Ejemplo de demostración · Dirección, precios y datos de contacto ilustrativos. No contactar ni trasladarse.</div>' : ''}
+            ${s.demo ? '<div class="tag demo" style="display:block;white-space:normal;margin:8px 0">Comercio ficticio de demostración · Precios ilustrativos. No contactar ni trasladarse.</div>' : ''}
           </div>
           <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px">
             <button class="btn b" style="width:100%" onclick="openShopDetailModal(${jsArg(s.id)})">🛍️ Ver ficha y publicaciones (${prodsCount})</button>
@@ -3448,7 +3491,7 @@
             ${s.desc ? `<p class="shop-detail-description">${esc(s.desc)}</p>` : ''}
             <div class="shop-detail-line"><span class="tag">${s.envios === 'si' ? '🚚 Hace envíos / entregas' : s.envios === 'no' ? '📍 Retiro o atención en el local' : '🚚 Consultar envíos'}</span></div>
           </div>
-          ${s.demo ? '<div class="tag demo" style="display:block;white-space:normal;margin:8px 0">Comercio de demostración · Dirección, precios y datos de contacto ilustrativos. No contactar ni trasladarse.</div>' : ''}
+          ${s.demo ? '<div class="tag demo" style="display:block;white-space:normal;margin:8px 0">Comercio ficticio de demostración · Precios ilustrativos. No contactar ni trasladarse.</div>' : ''}
 
         <div class="shop-detail-actions">
           ${!s.demo ? `<button class="btn s" onclick="shareShop(${jsArg(s.id)})">↗️ Compartir</button>` : ''}
@@ -3606,7 +3649,8 @@
             schedule: { note: row.horarios || '' },
             envios: row.envios || 'consultar',
             serviceMode: null,
-            demo: Boolean(row.es_demo)
+            demo: Boolean(row.es_demo),
+          demoPublicable: Boolean(row.demo_publicable ?? row.es_demo)
           };
         });
         if (!mappedOwnedShops.length) {
@@ -3655,8 +3699,8 @@
     }
 
     function renderInicio() {
-      const approvedShops = state.shops.filter(s => s.status === 'aprobado');
-      const featuredShops = [...approvedShops].sort((a,b) => Number(Boolean(b.featured))-Number(Boolean(a.featured))).slice(0, 6);
+      const approvedShops = state.shops.filter(s => s.status === 'aprobado' && (!s.demo || (state.demoExamplesEnabled && s.demoPublicable)));
+      const featuredShops = approvedShops.filter(s => s.featured).slice(0, 6);
       const homeRubros = RUBROS;
       return `
         <section class="mn-hero">
@@ -3778,6 +3822,7 @@
       const q = state.exploreSearch.trim();
       let list = state.shops.filter(s => {
         if (s.status !== 'aprobado') return false;
+        if (s.demo && (!state.demoExamplesEnabled || !s.demoPublicable)) return false;
         if (state.exploreRubro && !shopMatchesRubro(s.category, state.exploreRubro)) return false;
         if (state.exploreOnlyOpen && isShopOpenNow(s) !== true) return false;
         if (q) {
