@@ -3706,7 +3706,7 @@
 
     function renderUsados() {
       const preview = state.usadosPreview;
-      return \`
+      return `
         <section class="mn-used-page">
           <div style="text-align:center;margin:4px 0 16px">
             <div style="font-size:35px">🏷️</div>
@@ -3730,7 +3730,7 @@
             <h3 style="margin:0 0 5px;text-align:left;font-size:19px">¿Querés vender algo?</h3>
             <p class="m" style="margin:0 0 12px">No necesitás tener un comercio ni registrarte como comerciante.</p>
             <button type="button" class="btn" style="width:100%" onclick="state.usadosFormOpen=!state.usadosFormOpen;render()">＋ Probar publicación como particular</button>
-            \${state.usadosFormOpen ? \`
+            ${state.usadosFormOpen ? `
               <form class="mn-used-form" onsubmit="event.preventDefault();submitUsadoDemo(this)">
                 <label for="used-title">¿Qué querés vender?</label>
                 <input id="used-title" name="title" required maxlength="90" placeholder="Ej.: Renault Clio 1.9 diésel">
@@ -3760,27 +3760,27 @@
                 <button class="btn" type="submit">Ver cómo quedaría mi publicación</button>
                 <p class="m" style="margin:8px 0 0">Prueba: los datos y las fotos no se envían ni se publican.</p>
               </form>
-            \` : ''}
+            ` : ''}
           </div>
-          \${preview ? \`
+          ${preview ? `
             <div class="card" style="border:2px solid #258b91">
               <span class="tag dom">Vista previa · No publicada</span>
-              \${preview.photos && preview.photos.length ? \`
+              ${preview.photos && preview.photos.length ? `
                 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px">
-                  \${preview.photos.map(src => \`<img src="\${src}" alt="Foto del artículo" style="width:100%;height:135px;object-fit:cover;border-radius:10px">\`).join('')}
+                  ${preview.photos.map(src => `<img src="${src}" alt="Foto del artículo" style="width:100%;height:135px;object-fit:cover;border-radius:10px">`).join('')}
                 </div>
-              \` : ''}
-              <h3 style="margin:9px 0 5px;text-align:left">\${esc(preview.title)}</h3>
-              <div class="mn-used-demo-price">$ \${Number(preview.price).toLocaleString('es-AR')}</div>
-              <p class="m" style="margin:5px 0">\${esc(preview.category)} · San Nicolás de los Arroyos</p>
-              <p style="margin:8px 0">\${esc(preview.description || 'Sin descripción')}</p>
+              ` : ''}
+              <h3 style="margin:9px 0 5px;text-align:left">${esc(preview.title)}</h3>
+              <div class="mn-used-demo-price">$ ${Number(preview.price).toLocaleString('es-AR')}</div>
+              <p class="m" style="margin:5px 0">${esc(preview.category)} · San Nicolás de los Arroyos</p>
+              <p style="margin:8px 0">${esc(preview.description || 'Sin descripción')}</p>
               <span class="tag gray">Vende un particular</span>
-              \${preview.whatsapp ? \`<a class="btn g" style="display:block;text-align:center;margin-top:12px;text-decoration:none" href="https://wa.me/\${esc(preview.whatsappLink)}" target="_blank" rel="noopener">💬 Consultar por WhatsApp</a>\` : ''}
+              ${preview.whatsapp ? `<a class="btn g" style="display:block;text-align:center;margin-top:12px;text-decoration:none" href="https://wa.me/${esc(preview.whatsappLink)}" target="_blank" rel="noopener">💬 Consultar por WhatsApp</a>` : ''}
               <p class="m" style="margin:10px 0 0">Esta vista previa solo existe durante esta prueba. No se publicó ni se guardó.</p>
             </div>
-          \` : ''}
+          ` : ''}
         </section>
-      \`;
+      `;
     }
 
     function submitUsadoDemo(form) {
