@@ -1,0 +1,18 @@
+{
+  "name": "Mercado Nicoleño",
+  "short_name": "Mercado Nicoleño",
+  "description": "La vidriera digital de San Nicolás. Comprá cerca, comprá local.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b2a55",
+  "theme_color": "#0b2a55",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
