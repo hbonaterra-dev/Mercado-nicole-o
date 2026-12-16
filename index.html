@@ -2797,15 +2797,10 @@
     }
 
     function renderComerciante() {
-      const dateStr = new Date().toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
       const shop = state.shops.find(s => s.id === state.merchantId);
 
       if (!shop) {
         return `
-          <div style="text-align:center;margin-bottom:10px">
-            <span class="top-pill">📅 ${esc(dateStr)}</span>
-          </div>
-
           <h2 style="font-size:23px">🏪 Sumá tu comercio gratis</h2>
           <p class="m" style="text-align:center;max-width:520px;margin:0 auto 14px">Completá estos datos desde tu celular. Tu comercio quedará pendiente de aprobación y, una vez aprobado, aparecerá en Mercado Nicoleño.</p>
 
@@ -3284,13 +3279,8 @@
     }
 
     function renderAdmin() {
-      const dateStr = new Date().toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
       if (!state.adminAuth) {
         return `
-          <div style="text-align:center;margin-bottom:10px">
-            <span class="top-pill">📅 ${esc(dateStr)}</span>
-          </div>
-
           <h2 style="font-size:23px">🛡️ Acceso Administrador</h2>
 
           <div class="card">
