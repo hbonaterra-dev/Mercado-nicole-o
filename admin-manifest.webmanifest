@@ -1,0 +1,19 @@
+{
+  "name": "Mercado Nicoleño · Administración",
+  "short_name": "MN Admin",
+  "description": "Acceso al panel de administración de Mercado Nicoleño.",
+  "id": "/?admin=1",
+  "start_url": "/?admin=1",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b2a55",
+  "theme_color": "#0b2a55",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
