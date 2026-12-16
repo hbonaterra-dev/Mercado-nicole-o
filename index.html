@@ -8,7 +8,14 @@
   <meta name="description" content="Encontrá comercios, productos y servicios de San Nicolás de los Arroyos. Descubrí negocios cercanos y comprá local. ¿Tenés un comercio? Sumate gratis.">
   <meta name="theme-color" content="#0b2a55">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
-  <link rel="manifest" href="/manifest.webmanifest">
+  <script>
+    const mnManifestLink = document.createElement('link');
+    mnManifestLink.rel = 'manifest';
+    mnManifestLink.href = new URLSearchParams(window.location.search).get('admin') === '1'
+      ? '/admin-manifest.webmanifest'
+      : '/manifest.webmanifest';
+    document.head.appendChild(mnManifestLink);
+  </script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_AR">
@@ -4324,6 +4331,7 @@
         if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
       } catch {}
       syncThemeButton();
+      if (new URLSearchParams(window.location.search).get('admin') === '1') state.tab = 'admin';
       renderDrawer();
       render();
       supabaseClient?.auth.onAuthStateChange((_event, session) => {
