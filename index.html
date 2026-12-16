@@ -2235,7 +2235,7 @@
         }
       }
       const shop = state.shops.find(item => String(item.id) === String(shopId));
-      if (!shop || shop.demo || !/^\d+$/.test(String(shopId))) return;
+      if (!shop || !/^\d+$/.test(String(shopId))) return;
       const eventMap = {
         shopViews: 'comercio_vista',
         productViews: 'publicacion_vista',
@@ -3299,6 +3299,25 @@
       }
     }
 
+    async function resetDemoAnalytics() {
+      if (!state.adminAuth || !supabaseClient) return;
+      const demoIds = state.shops.filter(shop => shop.demo === true && shop.demoPublicable).map(shop => Number(shop.id)).filter(Number.isInteger);
+      if (!demoIds.length) {
+        alertModal('Sin demostraciones', 'No hay demostraciones públicas para reiniciar.');
+        return;
+      }
+      if (!confirm('¿Poner en cero las estadísticas de las demostraciones? Las estadísticas de comercios reales no se modificarán.')) return;
+      try {
+        const { error } = await supabaseClient.from('eventos_estadisticas').delete().in('comercio_id', demoIds);
+        if (error) throw error;
+        state.analyticsEvents = state.analyticsEvents.filter(event => !demoIds.includes(Number(event.comercio_id)));
+        render();
+        alertModal('Contadores reiniciados', 'Se pusieron en cero las visitas y vistas de publicaciones de las demostraciones. Las estadísticas de comercios reales siguen intactas.');
+      } catch (err) {
+        alertModal('No se pudieron reiniciar', err.message || 'Intentá nuevamente.');
+      }
+    }
+
     function renderAdmin() {
       if (!state.adminAuth) {
         return `
@@ -3326,7 +3345,10 @@
       const pendingEdits = realShops.filter(s => s.pendingEdit);
 
       const realIds = new Set(realShops.filter(s => s.status === 'aprobado').map(s => String(s.id)));
+      const demoIds = new Set(demoShops.map(s => String(s.id)));
       const adminEvents = state.analyticsEvents.filter(e => realIds.has(String(e.comercio_id)));
+      const demoEvents = state.analyticsEvents.filter(e => demoIds.has(String(e.comercio_id)));
+      const demoStats = { shop: demoEvents.filter(e => e.tipo === 'comercio_vista').length, products: demoEvents.filter(e => e.tipo === 'publicacion_vista').length };
       const adminStats = { shop: adminEvents.filter(e => e.tipo === 'comercio_vista').length, products: adminEvents.filter(e => e.tipo === 'publicacion_vista').length, whatsapp: adminEvents.filter(e => e.tipo === 'whatsapp_click').length, instagram: adminEvents.filter(e => e.tipo === 'instagram_click').length };
       const statsByShop = realShops.filter(s => s.status === 'aprobado').map(s => {
         const events = adminEvents.filter(e => String(e.comercio_id) === String(s.id));
@@ -3440,6 +3462,17 @@
               <div style="background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:12px"><div class="m">Clics en Instagram</div><b style="font-size:24px">${adminStats.instagram}</b></div>
             </div>
             ${renderMerchantAnalyticsTrend(adminEvents)}
+          </div>
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <h3 style="margin:0;text-align:left;font-size:18px">🎭 Actividad de las demostraciones</h3>
+              <button class="btn r btn-admin-sm" onclick="resetDemoAnalytics()">↺ Poner en cero</button>
+            </div>
+            <p class="m" style="margin:5px 0 10px">Solo los perfiles de demostración visibles para los visitantes. Reiniciar estos contadores no afecta a los comercios reales.</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div style="background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:12px"><div class="m">Visitas a demostraciones</div><b style="font-size:24px">${demoStats.shop}</b></div>
+              <div style="background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:12px"><div class="m">Vistas de productos de demostración</div><b style="font-size:24px">${demoStats.products}</b></div>
+            </div>
           </div>
           <div class="card">
             <h3 style="margin-top:0;text-align:left;font-size:17px">🏪 Actividad por comercio</h3>
