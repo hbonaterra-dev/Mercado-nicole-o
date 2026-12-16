@@ -116,6 +116,22 @@
       gap: 8px;
     }
 
+    .mn-weather {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 1px;
+      min-width: 82px;
+      color: #fff;
+      line-height: 1.15;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0,0,0,.28);
+    }
+    .mn-weather-date { font-size: 10px; font-weight: 800; opacity: .9; }
+    .mn-weather-temp { font-size: 19px; font-weight: 900; letter-spacing: -.4px; }
+    .mn-weather-temp.loading { font-size: 12px; opacity: .8; }
+
     .hdr-btn {
       width: 40px;
       height: 40px;
@@ -1404,6 +1420,10 @@
     </svg><span class="mn-brand-copy"><strong>MERCADO<br>NICOLEÑO</strong><small>El marketplace nicoleño más completo</small></span>
     </div>
     <div class="hdr-actions">
+      <div class="mn-weather" aria-label="Fecha y temperatura actual">
+        <span class="mn-weather-date" id="mn-weather-date"></span>
+        <span class="mn-weather-temp loading" id="mn-weather-temp">--°</span>
+      </div>
       <button class="hdr-btn mn-menu" onclick="toggleDrawer()" title="Menú" aria-label="Abrir menú">☰</button>
     </div>
   </header>
@@ -4272,6 +4292,32 @@
     }
     window.addEventListener('scroll', updateToTopVisibility, { passive: true });
 
+    // Fecha y temperatura actual de San Nicolás (Open-Meteo, sin clave API).
+    function updateHomeWeather() {
+      const dateEl = document.getElementById('mn-weather-date');
+      const tempEl = document.getElementById('mn-weather-temp');
+      if (!dateEl || !tempEl) return;
+      const now = new Date();
+      dateEl.textContent = new Intl.DateTimeFormat('es-AR', {
+        weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires'
+      }).format(now).replace(',', '').toUpperCase();
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=-33.334&longitude=-60.226&current=temperature_2m&temperature_unit=celsius&timezone=America%2FArgentina%2FBuenos_Aires')
+        .then(response => {
+          if (!response.ok) throw new Error('No se pudo consultar el clima');
+          return response.json();
+        })
+        .then(data => {
+          const temperature = data?.current?.temperature_2m;
+          if (typeof temperature !== 'number') throw new Error('Temperatura no disponible');
+          tempEl.textContent = Math.round(temperature) + '°';
+          tempEl.classList.remove('loading');
+        })
+        .catch(() => {
+          tempEl.textContent = '--°';
+          tempEl.classList.add('loading');
+        });
+    }
+
     // --- INICIO DE LA APLICACIÓN ---
     (function init() {
       // Programar la salida de la intro antes de inicializar el resto de la app,
@@ -4281,6 +4327,8 @@
       if (introOverlay) introOverlay.addEventListener('click', dismissIntroOverlay);
 
       updateToTopVisibility();
+      updateHomeWeather();
+      setInterval(updateHomeWeather, 30 * 60 * 1000);
       try {
         const savedTheme = localStorage.getItem('mn_theme');
         if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
