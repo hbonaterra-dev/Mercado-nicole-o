@@ -2220,6 +2220,20 @@
 
     async function recordAnalyticsEvent(eventType, shopId, publicationId = null) {
       if (!supabaseClient || !shopId) return;
+      // No contabilizar navegación desde el acceso administrativo ni acciones del administrador.
+      if (state.adminAuth || new URLSearchParams(window.location.search).get('admin') === '1') return;
+      if (state.authUser) {
+        try {
+          const { data: profile } = await supabaseClient.from('perfiles').select('rol').eq('id', state.authUser.id).maybeSingle();
+          if (profile?.rol === 'admin') {
+            state.adminAuth = true;
+            return;
+          }
+        } catch (err) {
+          console.warn('No se pudo validar el rol para estadísticas:', err?.message || err);
+          return;
+        }
+      }
       const shop = state.shops.find(item => String(item.id) === String(shopId));
       if (!shop || shop.demo || !/^\d+$/.test(String(shopId))) return;
       const eventMap = {
