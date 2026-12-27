@@ -4175,6 +4175,17 @@
     }
 
     function renderComparador() {
+      return `
+        <h2>⚖️ Comparador de Precios Local</h2>
+        <div class="card">
+          <p class="m" style="margin-top:0;text-align:center">Escribí un producto (ej: <b>yerba</b>, <b>asado</b>, <b>facturas</b>, <b>cargador</b>) para comparar precios entre los comercios de San Nicolás ordenados del más económico al más alto.</p>
+          <input id="comparador-busqueda" value="${esc(state.compareQuery)}" placeholder="Ej: yerba, pan, milanesas, taladro..." oninput="state.compareQuery=this.value;renderComparadorResults()">
+        </div>
+        <div id="comparador-results">${renderComparadorResults()}</div>
+      `;
+    }
+
+    function renderComparadorResults() {
       const q = state.compareQuery.trim();
       const approvedMap = new Map(state.shops.filter(s => s.status === 'aprobado' && isShopVisibleInCatalog(s)).map(s => [s.id, s]));
       const matches = q
@@ -4183,34 +4194,26 @@
             .sort((a, b) => Number(a.price) - Number(b.price))
         : [];
 
-      return `
-        <h2>⚖️ Comparador de Precios Local</h2>
-        <div class="card">
-          <p class="m" style="margin-top:0;text-align:center">Escribí un producto (ej: <b>yerba</b>, <b>asado</b>, <b>facturas</b>, <b>cargador</b>) para comparar precios entre los comercios de San Nicolás ordenados del más económico al más alto.</p>
-          <input value="${esc(state.compareQuery)}" placeholder="Ej: yerba, pan, milanesas, taladro..." oninput="state.compareQuery=this.value;render()">
-        </div>
-
-        ${q ? (matches.length ? `
-          <div class="grid">
-            ${matches.map((p, idx) => {
-              const s = approvedMap.get(p.shopId);
-              const pImg = p.img || p.image || p.photo || '';
-              return `
-                <div class="shop-card">
-                  <div>
-                    ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" class="shop-cover" style="cursor:zoom-in" onclick="openImageLightbox(${jsArg(pImg)},${jsArg(p.name)},${jsArg(s.name + ' · $' + Number(p.price).toLocaleString('es-AR'))})">` : ''}
-                    ${idx === 0 ? '<span class="tag dom">🏆 Mejor precio encontrado</span>' : `<span class="tag b">#${idx + 1} en precio</span>`}
-                    <h3 style="margin:6px 0 4px;text-align:left;font-size:16px">${esc(p.name)}</h3>
-                    <div style="font-size:20px;font-weight:900;color:var(--o)">$${Number(p.price).toLocaleString('es-AR')}</div>
-                    <div class="m" style="margin-top:4px">🏪 <b>${esc(s.name)}</b> · 📍 ${esc(s.address || '')}</div>
-                  </div>
-                  <button class="btn b" style="width:100%;margin-top:10px" onclick="openShopDetailModal(${jsArg(s.id)})">Ver comercio</button>
+      return q ? (matches.length ? `
+        <div class="grid">
+          ${matches.map((p, idx) => {
+            const s = approvedMap.get(p.shopId);
+            const pImg = p.img || p.image || p.photo || '';
+            return `
+              <div class="shop-card">
+                <div>
+                  ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" class="shop-cover" style="cursor:zoom-in" onclick="openImageLightbox(${jsArg(pImg)},${jsArg(p.name)},${jsArg(s.name + ' · $' + Number(p.price).toLocaleString('es-AR'))})">` : ''}
+                  ${idx === 0 ? '<span class="tag dom">🏆 Mejor precio encontrado</span>' : `<span class="tag b">#${idx + 1} en precio</span>`}
+                  <h3 style="margin:6px 0 4px;text-align:left;font-size:16px">${esc(p.name)}</h3>
+                  <div style="font-size:20px;font-weight:900;color:var(--o)">$ ${Number(p.price).toLocaleString('es-AR')}</div>
+                  <div class="m" style="margin-top:4px">🏪 <b>${esc(s.name)}</b> · 📍 ${esc(s.address || '')}</div>
                 </div>
-              `;
-            }).join('')}
-          </div>
-        ` : '<div class="card"><p class="m" style="text-align:center;margin:0">No encontramos publicaciones que coincidan con esa búsqueda.</p></div>') : ''}
-      `;
+                <button class="btn b" style="width:100%;margin-top:10px" onclick="openShopDetailModal(${jsArg(s.id)})">Ver comercio</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      ` : '<div class="card"><p class="m" style="text-align:center;margin:0">No encontramos publicaciones que coincidan con esa búsqueda.</p></div>') : '';
     }
 
     let cityLeafletMap = null;
