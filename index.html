@@ -414,6 +414,22 @@
       margin-bottom: 10px;
     }
 
+    .comparador-search-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .comparador-search-form input {
+      flex: 1;
+      min-width: 0;
+    }
+    .comparador-search-form .btn {
+      flex-shrink: 0;
+      min-height: 44px;
+      padding-left: 18px;
+      padding-right: 18px;
+    }
+
     .card {
       background: var(--c-grad);
       border: 1px solid var(--l);
@@ -4179,10 +4195,21 @@
         <h2>⚖️ Comparador de Precios Local</h2>
         <div class="card">
           <p class="m" style="margin-top:0;text-align:center">Escribí un producto (ej: <b>yerba</b>, <b>asado</b>, <b>facturas</b>, <b>cargador</b>) para comparar precios entre los comercios de San Nicolás ordenados del más económico al más alto.</p>
-          <input id="comparador-busqueda" value="${esc(state.compareQuery)}" placeholder="Ej: yerba, pan, milanesas, taladro..." oninput="state.compareQuery=this.value;renderComparadorResults()">
+          <form class="comparador-search-form" onsubmit="buscarComparador(event)">
+            <input id="comparador-busqueda" value="${esc(state.compareQuery)}" placeholder="Ej: yerba, pan, milanesas, taladro..." oninput="state.compareQuery=this.value">
+            <button class="btn" type="submit">Buscar</button>
+          </form>
         </div>
         <div id="comparador-results">${renderComparadorResults()}</div>
       `;
+    }
+
+    function buscarComparador(event) {
+      if (event) event.preventDefault();
+      const input = document.getElementById('comparador-busqueda');
+      if (input) state.compareQuery = input.value;
+      const results = document.getElementById('comparador-results');
+      if (results) results.innerHTML = renderComparadorResults();
     }
 
     function renderComparadorResults() {
