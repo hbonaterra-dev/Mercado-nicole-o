@@ -4205,7 +4205,7 @@
                   ${pImg ? `<img src="${esc(pImg)}" alt="${esc(p.name)}" class="shop-cover" style="cursor:zoom-in" onclick="openImageLightbox(${jsArg(pImg)},${jsArg(p.name)},${jsArg(s.name + ' · $' + Number(p.price).toLocaleString('es-AR'))})">` : ''}
                   ${idx === 0 ? '<span class="tag dom">🏆 Mejor precio encontrado</span>' : `<span class="tag b">#${idx + 1} en precio</span>`}
                   <h3 style="margin:6px 0 4px;text-align:left;font-size:16px">${esc(p.name)}</h3>
-                  <div style="font-size:20px;font-weight:900;color:var(--o)">$ ${Number(p.price).toLocaleString('es-AR')}</div>
+                  <div style="font-size:20px;font-weight:900;color:var(--o)">${Number(p.price).toLocaleString('es-AR')}</div>
                   <div class="m" style="margin-top:4px">🏪 <b>${esc(s.name)}</b> · 📍 ${esc(s.address || '')}</div>
                 </div>
                 <button class="btn b" style="width:100%;margin-top:10px" onclick="openShopDetailModal(${jsArg(s.id)})">Ver comercio</button>
